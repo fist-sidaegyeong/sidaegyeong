@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1926 단성사 네거리 확정 배치도 (사방 150m)</title>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --card: #ffffff;
+      --content: #f3efe6;
+      --fg: #1c1917;
+      --muted: #57534e;
+      --border: #d6d3d1;
+      --primary: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .checks { display: flex; flex-wrap: wrap; gap: 12px; }
+    .checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+    .map-box { flex: 1 1 460px; max-width: 560px; }
+    svg#plan-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: crosshair;
+      user-select: none;
+    }
+    .side { flex: 1 1 260px; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pill {
+      border: 0;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title { font-weight: 700; font-size: 14px; }
+    .badge { padding: 2px 7px; border-radius: 4px; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .legend {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-row { display: flex; align-items: center; gap: 8px; }
+    .swatch { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="checks">
+        <label style="font-weight:600"><input id="tog-story" type="checkbox" checked /> 이야기 장소(5)</label>
+        <label><input id="tog-shops" type="checkbox" checked /> 1924 실제 가게(31)</label>
+        <label><input id="tog-nums" type="checkbox" checked /> 번호</label>
+        <label><input id="tog-grid" type="checkbox" checked /> 25m 격자</label>
+      </div>
+      <div id="coord-readout" class="mono muted">장소를 클릭하거나 가리켜 확인</div>
+    </div>
+
+    <div class="layout">
+      <div class="map-box">
+        <svg id="plan-svg" viewBox="-172 -172 344 344" role="img" aria-label="1926 단성사 네거리 확정 배치도">
+          <defs>
+            <clipPath id="map-clip"><rect x="-150" y="-150" width="300" height="300" /></clipPath>
+          </defs>
+          <rect x="-150" y="-150" width="300" height="300" fill="var(--content)" />
+
+          <g clip-path="url(#map-clip)">
+            <g id="layer-alleys" fill="none" stroke-linecap="butt" stroke-linejoin="miter">
+              <g stroke="#a8a29e" stroke-width="4.4">
+                <polyline points="-11,-95 2,-95 2,-150" />
+                <polyline points="29,-128 47,-150" />
+                <polyline points="78,-150 127,-42 127,-22" />
+                <polyline points="101,-102 148,-128" />
+                <polyline points="115,-150 148,-114" />
+                <polyline points="51,-20 51,-38" />
+                <polyline points="-44,-150 -41,-14" />
+                <polyline points="-42,-77 -95,-92 -116,-118 -150,-82" />
+                <polyline points="-116,-118 -103,-132 -103,-150" />
+                <polyline points="-150,-145 -103,-145" />
+                <polyline points="-103,-120 -43,-120" />
+                <polyline points="-96,-11 -96,-25" />
+                <polyline points="-142,-8 -142,-23" />
+                <polyline points="10,25 150,17" />
+                <polyline points="48,23 48,125" />
+                <polyline points="97,20 97,123 108,150" />
+                <polyline points="14,125 150,123" />
+                <polyline points="56,22 56,9" />
+                <polyline points="126,18 126,5" />
+                <polyline points="-10,32 -150,38" />
+                <polyline points="-10,53 -150,59" />
+                <polyline points="-84,35 -84,125" />
+                <polyline points="-124,58 -124,125" />
+                <polyline points="-150,82 -84,82" />
+                <polyline points="-150,124 -74,124 -66,133 13,131" />
+                <polyline points="-100,124 -100,150" />
+                <polyline points="-65,133 -65,150" />
+                <polyline points="-136,37 -136,20" />
+              </g>
+              <g stroke="#d6cfc2" stroke-width="3.0">
+                <polyline points="-11,-95 2,-95 2,-150" />
+                <polyline points="29,-128 47,-150" />
+                <polyline points="78,-150 127,-42 127,-22" />
+                <polyline points="101,-102 148,-128" />
+                <polyline points="115,-150 148,-114" />
+                <polyline points="51,-20 51,-38" />
+                <polyline points="-44,-150 -41,-14" />
+                <polyline points="-42,-77 -95,-92 -116,-118 -150,-82" />
+                <polyline points="-116,-118 -103,-132 -103,-150" />
+                <polyline points="-150,-145 -103,-145" />
+                <polyline points="-103,-120 -43,-120" />
+                <polyline points="-96,-11 -96,-25" />
+                <polyline points="-142,-8 -142,-23" />
+                <polyline points="10,25 150,17" />
+                <polyline points="48,23 48,125" />
+                <polyline points="97,20 97,123 108,150" />
+                <polyline points="14,125 150,123" />
+                <polyline points="56,22 56,9" />
+                <polyline points="126,18 126,5" />
+                <polyline points="-10,32 -150,38" />
+                <polyline points="-10,53 -150,59" />
+                <polyline points="-84,35 -84,125" />
+                <polyline points="-124,58 -124,125" />
+                <polyline points="-150,82 -84,82" />
+                <polyline points="-150,124 -74,124 -66,133 13,131" />
+                <polyline points="-100,124 -100,150" />
+                <polyline points="-65,133 -65,150" />
+                <polyline points="-136,37 -136,20" />
+              </g>
+            </g>
+
+            <g id="layer-water" fill="none" stroke-linejoin="round" stroke-linecap="butt">
+              <polyline points="19,-150 64,-40" stroke="#0369a1" stroke-width="7.6" />
+              <polyline points="19,-150 64,-40" stroke="#38bdf8" stroke-width="6.0" />
+              <polyline points="64,-40 150,-42" stroke="#0369a1" stroke-width="5.4" />
+              <polyline points="64,-40 150,-42" stroke="#38bdf8" stroke-width="4.0" />
+              <polyline points="64,-40 5,-37" stroke="#0369a1" stroke-width="3.4" />
+              <polyline points="64,-40 5,-37" stroke="#7dd3fc" stroke-width="2.2" />
+              <polyline points="-18,-32 -75,-27 -150,-23" stroke="#0369a1" stroke-width="3.4" />
+              <polyline points="-18,-32 -75,-27 -150,-23" stroke="#7dd3fc" stroke-width="2.2" />
+              <line x1="25" y1="-130" x2="34" y2="-126" stroke="#78716c" stroke-width="3.0" />
+              <line x1="127" y1="-46" x2="127" y2="-37" stroke="#78716c" stroke-width="3.4" />
+            </g>
+
+            <g id="layer-roads" fill="none" stroke-linecap="butt">
+              <g stroke="#78716c">
+                <line x1="-155" y1="6.8" x2="155" y2="-9.3" stroke-width="31.4" />
+                <line x1="0" y1="0" x2="-36" y2="-156" stroke-width="23.2" />
+                <line x1="0" y1="0" x2="15" y2="156" stroke-width="20.9" />
+              </g>
+              <g stroke="#e7dfd1">
+                <line x1="-155" y1="6.8" x2="155" y2="-9.3" stroke-width="30.0" />
+                <line x1="0" y1="0" x2="-36" y2="-156" stroke-width="21.8" />
+                <line x1="0" y1="0" x2="15" y2="156" stroke-width="19.5" />
+              </g>
+              <line x1="0" y1="-14" x2="-36" y2="-156" stroke="#b5aa98" stroke-width="14.5" stroke-opacity="0.32" />
+              <line x1="5" y1="-37" x2="-18" y2="-32" stroke="#0284c7" stroke-width="2.0" stroke-dasharray="2.4 2.4" />
+            </g>
+
+            <g id="layer-tram" fill="none" pointer-events="none">
+              <line x1="-155" y1="6.8" x2="155" y2="-9.3" stroke="#b91c1c" stroke-width="1.2" />
+              <line x1="-155" y1="6.8" x2="155" y2="-9.3" stroke="#b91c1c" stroke-width="4.0" stroke-dasharray="1.0 7.5" />
+              <ellipse cx="-34" cy="0.5" rx="10" ry="3.0" transform="rotate(-3 -34 0.5)" fill="#e7dfd1" stroke="#b91c1c" stroke-width="1.2" />
+            </g>
+
+            <g id="layer-grid" pointer-events="none"></g>
+            <g id="layer-shops"></g>
+            <g id="layer-nums" pointer-events="none"></g>
+            <g id="layer-story"></g>
+
+            <g font-size="11" font-weight="600" fill="#57534e" pointer-events="none">
+              <text x="-102" y="7.8" text-anchor="middle" transform="rotate(-3 -102 7.8)">종로 3정목</text>
+              <text x="-17" y="-102" text-anchor="middle" transform="rotate(76.2 -17 -102)">돈화문로</text>
+              <text x="8" y="82" text-anchor="middle" transform="rotate(84.2 8 82)">남쪽 대로</text>
+            </g>
+
+            <g pointer-events="none">
+              <circle cx="0" cy="0" r="2.6" fill="none" stroke="#dc2626" stroke-width="1.1" />
+              <line x1="-5" y1="0" x2="5" y2="0" stroke="#dc2626" stroke-width="0.9" />
+              <line x1="0" y1="-5" x2="0" y2="5" stroke="#dc2626" stroke-width="0.9" />
+            </g>
+          </g>
+
+          <rect x="-150" y="-150" width="300" height="300" fill="none" stroke="#dc2626" stroke-width="1.4" />
+          <g id="axis-ticks" font-size="10.8" fill="#57534e" font-family="ui-monospace, monospace"></g>
+          <g transform="translate(161, -142)" fill="#1c1917" stroke="#1c1917">
+            <polygon points="0,-7 -3,2 0,0 3,2" stroke-width="0.6" />
+            <text x="0" y="13" font-size="11" font-weight="700" stroke="none" text-anchor="middle">N</text>
+          </g>
+          <g transform="translate(-150, 162)" font-size="10.8" fill="#57534e" font-family="ui-monospace, monospace">
+            <rect x="0" y="-3" width="25" height="3" fill="#1c1917" />
+            <rect x="25" y="-3" width="25" height="3" fill="none" stroke="#1c1917" stroke-width="0.7" />
+            <text x="0" y="9" text-anchor="start">0</text>
+            <text x="25" y="9" text-anchor="middle">25</text>
+            <text x="50" y="9" text-anchor="middle">50m</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="side">
+        <div>
+          <div style="font-weight:700">이야기 장소 5곳 (확정·추정)</div>
+          <div id="story-pills" class="pills"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span id="info-title" class="card-title">S1. 설렁탕집</span>
+            <span id="info-badge" class="badge" style="background:#eab308">이야기·지정</span>
+          </div>
+          <div id="info-loc" class="muted"></div>
+          <div id="info-size" class="mono"></div>
+          <div id="info-note" class="muted"></div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-row"><span class="swatch" style="background:#f59e0b;border:2px solid #111827"></span><span>이야기 지정 (S1 설렁탕 · S2 선술집)</span></div>
+          <div class="legend-row"><span class="swatch" style="background:#d946ef;border:2px dashed #111827"></span><span>이야기 확정·추정 (S3 전당포 · S4 민가 · S5 지식인)</span></div>
+          <div class="legend-row"><span class="swatch" style="background:#dc2626"></span><span>1. 단성사 (1927 실측)</span></div>
+          <div class="legend-row"><span class="swatch" style="background:#64748b;opacity:.65"></span><span>1924 실제 가게 30곳 유지 (#2~#31)</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATS = {
+      theater:    { label: '극장',       color: '#dc2626' },
+      food:       { label: '요리·음식',   color: '#d97706' },
+      print_book: { label: '책방·인쇄',   color: '#059669' },
+      apparel:    { label: '양품·의복',   color: '#4f46e5' },
+      industry:   { label: '자동차·회사', color: '#0d9488' },
+      public:     { label: '공공·의료',   color: '#2563eb' },
+      general:    { label: '일반 상점',   color: '#78716c' }
+    };
+
+    const REAL_SHOPS = [
+      { id: '1',  name: '단성사 (團成社)', cat: 'theater', x: 21.0, y: 57.5, w: 21.5, h: 13.5, rot: 4.0, loc: '북동 · 돈화문로 동편 / 개천 서편', sizeNote: '21.5m × 13.5m (1927 실측)', note: '1927년 지도 검은 건물 실루엣 그대로 유지.' },
+      { id: '2',  name: '일반 상점 (무표기 서측)', cat: 'general', x: 16.5, y: 24.5, w: 16.0, h: 11.5, rot: 3.0, loc: '북동 · 종로 북변 (단성사 앞 1)', sizeNote: '16m × 11.5m (추정)', note: '1924 지도 무표기 2칸 중 서측.' },
+      { id: '3',  name: '일반 상점 (무표기 동측)', cat: 'general', x: 37.5, y: 25.5, w: 19.0, h: 11.5, rot: 3.0, loc: '북동 · 종로 북변 (단성사 앞 2)', sizeNote: '19m × 11.5m (추정)', note: '1924 지도 무표기 2칸 중 동측.' },
+      { id: '4',  name: '경성석감제조소', cat: 'industry', x: 71.0, y: 56.0, w: 15.5, h: 20.0, rot: 3.0, loc: '북동 · 개천 동편', sizeNote: '15.5m × 20m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '5',  name: '흥문당인쇄소', cat: 'print_book', x: 106.0, y: 30.0, w: 22.0, h: 12.5, rot: 3.0, loc: '북동 · 종로 북변 (개천 동쪽)', sizeNote: '22m × 12.5m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '6',  name: '삼산화점', cat: 'apparel', x: 17.0, y: 90.0, w: 24.0, h: 12.0, rot: 13.8, loc: '북동 · 돈화문로 동편 (남→북 1)', sizeNote: '24m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '7',  name: '□성당의원', cat: 'public', x: 16.5, y: 105.0, w: 22.0, h: 12.0, rot: 13.8, loc: '북동 · 돈화문로 동편 (남→북 2)', sizeNote: '22m × 12m (추정)', note: '맨 앞 1자 흐림. 1924 지도 유지.' },
+      { id: '8',  name: '광문사인쇄소', cat: 'print_book', x: 12.0, y: 131.0, w: 16.0, h: 13.0, rot: 13.8, loc: '북동 · 돈화문로 동편 (남→북 3)', sizeNote: '16m × 13m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '9',  name: '정옥양품점', cat: 'apparel', x: -21.5, y: 22.0, w: 11.5, h: 12.0, rot: 3.0, loc: '북서 · 네거리 코너 (동→서 1)', sizeNote: '11.5m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '10', name: '복수염료점', cat: 'apparel', x: -33.5, y: 21.5, w: 11.5, h: 12.0, rot: 3.0, loc: '북서 · 종로 북변 (동→서 2)', sizeNote: '11.5m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '11', name: '어요리 명월관', cat: 'food', x: -54.0, y: 39.0, w: 18.0, h: 20.0, rot: 3.0, loc: '북서 · 돈의동 샛골목 서편', sizeNote: '18m × 20m (추정)', note: '1924 지도 표기 유지 (1928 양옥 개축 전).' },
+      { id: '12', name: '오성자동차부', cat: 'industry', x: -62.0, y: 19.5, w: 16.0, h: 11.0, rot: 3.0, loc: '북서 · 종로 북변 (동→서 4)', sizeNote: '16m × 11m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '13', name: '경강자동차부', cat: 'industry', x: -84.0, y: 18.5, w: 18.0, h: 11.0, rot: 3.0, loc: '북서 · 종로 북변 (동→서 5)', sizeNote: '18m × 11m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '14', name: '종로금융조합', cat: 'industry', x: -109.0, y: 17.0, w: 18.0, h: 11.0, rot: 3.0, loc: '북서 · 종로 북변 (동→서 6)', sizeNote: '18m × 11m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '15', name: '경□자동차부', cat: 'industry', x: -130.0, y: 16.0, w: 17.0, h: 11.0, rot: 3.0, loc: '북서 · 종로 북변 (동→서 7)', sizeNote: '17m × 11m (추정)', note: '둘째 글자 흐림. 1924 지도 유지.' },
+      { id: '16', name: '지나요리 열빈루', cat: 'food', x: -59.0, y: 91.0, w: 24.0, h: 13.0, rot: 6.0, loc: '북서 · 돈의동 샛골목 서편 북쪽', sizeNote: '24m × 13m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '17', name: '일반 상점 (글자 흐림)', cat: 'general', x: -60.0, y: 108.0, w: 24.0, h: 13.0, rot: 6.0, loc: '북서 · 열빈루 북쪽', sizeNote: '24m × 13m (추정)', note: '글자 흐려 일반 상점으로 유지.' },
+      { id: '18', name: '경관파출소 (북서)', cat: 'public', x: -56.0, y: 132.0, w: 16.0, h: 12.0, rot: 6.0, loc: '북서 · 돈의동 북쪽 갈림길', sizeNote: '16m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '19', name: '경관파출소 (남동)', cat: 'public', x: 18.0, y: -17.5, w: 11.5, h: 10.0, rot: 3.0, loc: '남동 · 네거리 코너', sizeNote: '11.5m × 10m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '20', name: '일반 상점 (金□□商店)', cat: 'general', x: 35.5, y: -16.5, w: 19.0, h: 10.0, rot: 3.0, loc: '남동 · 종로 남변', sizeNote: '19m × 10m (추정)', note: '업종 미상·흐림 → 일반 상점 유지.' },
+      { id: '21', name: '일반 상점 (□□□三□洋行)', cat: 'general', x: 29.0, y: -40.0, w: 28.0, h: 15.0, rot: 3.0, loc: '남동 · 남쪽 대로 동편', sizeNote: '28m × 15m (추정)', note: '글자 흐려 일반 상점 유지.' },
+      { id: '22', name: '일반 상점 (□□材木店)', cat: 'general', x: 34.0, y: -138.0, w: 26.0, h: 15.0, rot: 3.0, loc: '남동 · 남쪽 대로 동편 (남단)', sizeNote: '26m × 15m (추정)', note: '앞 글자 흐림. 1924 지도 유지.' },
+      { id: '23', name: '대(태)□서림', cat: 'print_book', x: 76.0, y: -14.0, w: 32.0, h: 11.0, rot: 3.0, loc: '남동 · 종로 남변 (장사동)', sizeNote: '32m × 11m (추정)', note: '책방. 1924 지도 표기 유지.' },
+      { id: '24', name: '동양염직 주식회사', cat: 'industry', x: 72.5, y: -48.0, w: 38.0, h: 26.0, rot: 3.0, loc: '남동 · 장사동 안쪽', sizeNote: '38m × 26m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '25', name: '중앙인쇄소', cat: 'print_book', x: 72.5, y: -106.0, w: 38.0, h: 20.0, rot: 3.0, loc: '남동 · 장사동 안쪽 남쪽', sizeNote: '38m × 20m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '26', name: '한성양복점', cat: 'apparel', x: -21.0, y: -22.5, w: 18.0, h: 12.0, rot: 3.0, loc: '남서 · 종로 남변 (동→서 1)', sizeNote: '18m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '27', name: '지신양화점', cat: 'apparel', x: -45.0, y: -23.5, w: 20.0, h: 12.0, rot: 3.0, loc: '남서 · 종로 남변 (동→서 2)', sizeNote: '20m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '28', name: '일반 상점 (글자 흐림)', cat: 'general', x: -67.0, y: -44.0, w: 22.0, h: 14.0, rot: 3.0, loc: '남서 · 관수동 이면골목', sizeNote: '22m × 14m (추정)', note: '글자 흐려 일반 상점 유지.' },
+      { id: '29', name: '진흥상점 (일반 상점)', cat: 'general', x: -97.0, y: -26.5, w: 18.0, h: 12.0, rot: 3.0, loc: '남서 · 종로 남변 (동→서 4)', sizeNote: '18m × 12m (추정)', note: '업종 미상 → 일반 상점 유지.' },
+      { id: '30', name: '양품유신상회', cat: 'apparel', x: -120.0, y: -27.5, w: 20.0, h: 12.0, rot: 3.0, loc: '남서 · 종로 남변 (동→서 5)', sizeNote: '20m × 12m (추정)', note: '1924 지도 표기 유지.' },
+      { id: '31', name: '요리 국일관', cat: 'food', x: -85.0, y: -138.0, w: 22.0, h: 15.0, rot: 3.0, loc: '남서 · 관수동 남쪽 이면길 건너', sizeNote: '22m × 15m (추정)', note: '1924 지도 표기 유지.' }
+    ];
+
+    const STORY_PLACES = [
+      { id: 'S1', short: '설렁탕', name: '설렁탕집', badge: '이야기·지정', color: '#eab308', dashed: false,
+        x: -26.0, y: 45.0, w: 11.5, h: 13.5, rot: 13.8,
+        loc: '돈화문로 서편 · 단성사 길 건너편 (나란히 남쪽)',
+        sizeNote: '약 11.5m × 13.5m (추정 · 1927 빈 필지 띠)',
+        note: '실제 가게(#9·#10·#11)와 겹치지 않는 돈화문로 맞은편 빈 필지에 배치. 1926년 설렁탕 10~15전·목로 걸상 근거.' },
+      { id: 'S2', short: '선술집', name: '선술집', badge: '이야기·지정', color: '#f97316', dashed: false,
+        x: -29.5, y: 60.5, w: 11.5, h: 13.5, rot: 13.8,
+        loc: '돈화문로 서편 · 단성사 길 건너편 (설렁탕집 북쪽 옆)',
+        sizeNote: '약 11.5m × 13.5m (추정 · 1927 빈 필지 띠)',
+        note: '설렁탕집과 어깨를 맞대고 단성사 정면을 마주 보는 자리. 1926년 『시대일보』 선술집 직공·주모 기사 참고.' },
+      { id: 'S3', short: '전당포', name: '전당포 (典當舖)', badge: '이야기·확정', color: '#d946ef', dashed: true,
+        x: -29.0, y: -43.5, w: 15.0, h: 12.5, rot: 3.0,
+        loc: '남서(관수동) · 한성양복점(#26)·지신양화점(#27) 바로 뒤 이면골목',
+        sizeNote: '약 15m × 12.5m (추정 · 1927 이면 필지 띠)',
+        note: '대로변 화려한 상점가 한 겹 뒤, 남쪽 대로에서 한 골목 안쪽. 급전 구하는 서민·무산자가 드나들기 자연스러운 도심 뒷골목(추정).' },
+      { id: 'S4', short: '민가', name: '형편이 빠듯한 민가', badge: '이야기·확정', color: '#ec4899', dashed: true,
+        x: -104.0, y: 76.5, w: 12.0, h: 10.5, rot: 6.0,
+        loc: '북서(돈의동) · 지식인 집(S5) 바로 서쪽 옆 안골목',
+        sizeNote: '약 12m × 10.5m (추정 · 작은 서민 살림집)',
+        note: '지식인 집(S5, 18×15m 도시형 한옥) 바로 옆에 나란히 배치. 같은 돈의동 안골목 안에서 집 규모·불빛(전등 vs 석유램프 추정)·생활환경 대비가 자연스럽게 보임.' },
+      { id: 'S5', short: '지식인', name: '지식인 집', badge: '이야기·확정', color: '#0ea5e9', dashed: true,
+        x: -84.0, y: 74.0, w: 18.0, h: 15.0, rot: 6.0,
+        loc: '북서(돈의동) · 꺾인 안골목에 면한 도심 한옥 블록',
+        sizeNote: '약 18m × 15m (추정 · 마당 있는 도시형 한옥)',
+        note: '돈화문로 일대 도시형 한옥 주거지(사료 논문 근거). 종로2가 책방가·단성사 모두 가깝고 대로 소음에서 한 걸음 떨어진 조용한 안골목.' }
+    ];
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('plan-svg');
+    const gridGroup = document.getElementById('layer-grid');
+    const ticksGroup = document.getElementById('axis-ticks');
+    const shopsGroup = document.getElementById('layer-shops');
+    const numsGroup = document.getElementById('layer-nums');
+    const storyGroup = document.getElementById('layer-story');
+    const pillsWrap = document.getElementById('story-pills');
+    const readout = document.getElementById('coord-readout');
+
+    for (let m = -150; m <= 150; m += 25) {
+      const isMajor = m % 50 === 0;
+      if (m !== -150 && m !== 150) {
+        const vLine = document.createElementNS(NS, 'line');
+        vLine.setAttribute('x1', m); vLine.setAttribute('y1', -150);
+        vLine.setAttribute('x2', m); vLine.setAttribute('y2', 150);
+        vLine.setAttribute('stroke', '#1c1917');
+        vLine.setAttribute('stroke-opacity', isMajor ? '0.16' : '0.06');
+        vLine.setAttribute('stroke-width', isMajor ? '0.6' : '0.4');
+        if (!isMajor) vLine.setAttribute('stroke-dasharray', '2 2');
+        gridGroup.appendChild(vLine);
+
+        const hLine = document.createElementNS(NS, 'line');
+        hLine.setAttribute('x1', -150); hLine.setAttribute('y1', m);
+        hLine.setAttribute('x2', 150); hLine.setAttribute('y2', m);
+        hLine.setAttribute('stroke', '#1c1917');
+        hLine.setAttribute('stroke-opacity', isMajor ? '0.16' : '0.06');
+        hLine.setAttribute('stroke-width', isMajor ? '0.6' : '0.4');
+        if (!isMajor) hLine.setAttribute('stroke-dasharray', '2 2');
+        gridGroup.appendChild(hLine);
+      }
+      if (isMajor) {
+        const tx = document.createElementNS(NS, 'text');
+        tx.setAttribute('x', m); tx.setAttribute('y', -155);
+        tx.setAttribute('text-anchor', 'middle');
+        tx.textContent = m === 0 ? '0' : (m > 0 ? '+' + m : String(m));
+        ticksGroup.appendChild(tx);
+
+        const ty = document.createElementNS(NS, 'text');
+        ty.setAttribute('x', -154); ty.setAttribute('y', -m + 3);
+        ty.setAttribute('text-anchor', 'end');
+        ty.textContent = m === 0 ? '0' : (m > 0 ? '+' + m : String(m));
+        ticksGroup.appendChild(ty);
+      }
+    }
+
+    let pinnedKey = 'S1';
+    const allRects = new Map();
+    const allItems = new Map();
+
+    function showItem(item, isStory) {
+      const key = item.id;
+      document.getElementById('info-title').textContent = `${key}. ${item.name}`;
+      const badge = document.getElementById('info-badge');
+      badge.textContent = isStory ? item.badge : CATS[item.cat].label;
+      badge.style.background = isStory ? item.color : CATS[item.cat].color;
+      document.getElementById('info-loc').textContent = item.loc;
+      document.getElementById('info-size').textContent = item.sizeNote;
+      document.getElementById('info-note').textContent = item.note;
+      readout.textContent = `${key} ${item.name.split(' (')[0]} (${item.x >= 0 ? '+' : ''}${Math.round(item.x)}m, ${item.y >= 0 ? '+' : ''}${Math.round(item.y)}m)`;
+
+      allRects.forEach((meta, k) => {
+        const active = k === key;
+        if (meta.isStory) {
+          meta.el.setAttribute('stroke-width', active ? '2.8' : '1.6');
+          meta.el.setAttribute('fill-opacity', active ? '1' : '0.92');
+        } else {
+          meta.el.setAttribute('stroke-width', active ? '2.0' : '0.8');
+          meta.el.setAttribute('fill-opacity', active ? '0.92' : (k === '1' ? '0.88' : '0.45'));
+        }
+      });
+
+      document.querySelectorAll('#story-pills button').forEach((btn) => {
+        btn.style.outline = btn.dataset.id === key ? '2px solid #1c1917' : 'none';
+      });
+    }
+
+    REAL_SHOPS.forEach((s) => {
+      allItems.set(s.id, { item: s, isStory: false });
+      const sx = s.x, sy = -s.y, svgRot = -s.rot;
+      const fillCol = s.id === '1' ? '#dc2626' : CATS[s.cat].color;
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('transform', `rotate(${svgRot} ${sx} ${sy})`);
+      g.style.cursor = 'pointer';
+
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', sx - s.w / 2); r.setAttribute('y', sy - s.h / 2);
+      r.setAttribute('width', s.w); r.setAttribute('height', s.h);
+      r.setAttribute('rx', '1.1');
+      r.setAttribute('fill', fillCol);
+      r.setAttribute('fill-opacity', s.id === '1' ? '0.88' : '0.45');
+      r.setAttribute('stroke', '#334155');
+      r.setAttribute('stroke-width', '0.8');
+      g.appendChild(r);
+      allRects.set(s.id, { el: r, isStory: false });
+      g.addEventListener('mouseenter', () => showItem(s, false));
+      g.addEventListener('click', (e) => { e.stopPropagation(); pinnedKey = s.id; showItem(s, false); });
+      shopsGroup.appendChild(g);
+
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', sx); t.setAttribute('y', sy + 3.2);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', s.id === '1' ? '10.8' : '9.8');
+      t.setAttribute('font-weight', s.id === '1' ? '700' : '600');
+      t.setAttribute('fill', s.id === '1' ? '#ffffff' : '#1e293b');
+      t.textContent = s.id;
+      numsGroup.appendChild(t);
+    });
+
+    STORY_PLACES.forEach((s) => {
+      allItems.set(s.id, { item: s, isStory: true });
+      const sx = s.x, sy = -s.y, svgRot = -s.rot;
+      const g = document.createElementNS(NS, 'g');
+      g.style.cursor = 'pointer';
+
+      const rg = document.createElementNS(NS, 'g');
+      rg.setAttribute('transform', `rotate(${svgRot} ${sx} ${sy})`);
+
+      const halo = document.createElementNS(NS, 'rect');
+      halo.setAttribute('x', sx - s.w / 2 - 1.4); halo.setAttribute('y', sy - s.h / 2 - 1.4);
+      halo.setAttribute('width', s.w + 2.8); halo.setAttribute('height', s.h + 2.8);
+      halo.setAttribute('rx', '2'); halo.setAttribute('fill', 'none');
+      halo.setAttribute('stroke', '#ffffff'); halo.setAttribute('stroke-width', '2.4');
+      rg.appendChild(halo);
+
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', sx - s.w / 2); r.setAttribute('y', sy - s.h / 2);
+      r.setAttribute('width', s.w); r.setAttribute('height', s.h);
+      r.setAttribute('rx', '1.4');
+      r.setAttribute('fill', s.color); r.setAttribute('fill-opacity', '0.92');
+      r.setAttribute('stroke', '#111827'); r.setAttribute('stroke-width', '1.6');
+      if (s.dashed) r.setAttribute('stroke-dasharray', '3 1.8');
+      rg.appendChild(r);
+      allRects.set(s.id, { el: r, isStory: true });
+      g.appendChild(rg);
+
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', sx); t.setAttribute('y', sy + 3.6);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', '10.6'); t.setAttribute('font-weight', '800');
+      t.setAttribute('fill', '#ffffff'); t.setAttribute('stroke', '#111827');
+      t.setAttribute('stroke-width', '0.45'); t.setAttribute('paint-order', 'stroke');
+      t.textContent = s.id;
+      g.appendChild(t);
+
+      g.addEventListener('mouseenter', () => showItem(s, true));
+      g.addEventListener('click', (e) => { e.stopPropagation(); pinnedKey = s.id; showItem(s, true); });
+      storyGroup.appendChild(g);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.id = s.id;
+      btn.className = 'pill';
+      btn.style.background = s.color;
+      btn.textContent = `${s.id} ${s.short}`;
+      btn.addEventListener('click', () => { pinnedKey = s.id; showItem(s, true); });
+      btn.addEventListener('mouseenter', () => showItem(s, true));
+      pillsWrap.appendChild(btn);
+    });
+
+    svg.addEventListener('mouseleave', () => {
+      const p = allItems.get(pinnedKey);
+      if (p) showItem(p.item, p.isStory);
+    });
+
+    const bindToggle = (id, layerId) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        document.getElementById(layerId).style.display = e.target.checked ? '' : 'none';
+      });
+    };
+    bindToggle('tog-story', 'layer-story');
+    bindToggle('tog-shops', 'layer-shops');
+    bindToggle('tog-nums', 'layer-nums');
+    bindToggle('tog-grid', 'layer-grid');
+
+    showItem(STORY_PLACES[0], true);
+  </script>
+</body>
+</html>
