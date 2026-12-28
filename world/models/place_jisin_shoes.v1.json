@@ -1,0 +1,104 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_jisin_shoes",
+  "canonical_id": "place_jisin_shoes",
+  "place_id": "place_jisin_shoes",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 지신/화신양화점 (#27 □□洋靴店 · 1924 지도 판독쟁점 양화점)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -10.0,
+      "maxX": 10.0,
+      "minY": -6.0,
+      "maxY": 6.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/10_shops_fashion_dye.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#27",
+    "center_m": [
+      -45.0,
+      -23.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      20.0,
+      12.0
+    ]
+  },
+  "included_entities": [
+    "item_jisin_shoe_calendar",
+    "item_jisin_sign_ambiguity",
+    "place_jisin_shoes"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_jisin_shoes__i_01",
+      "filename": "place_jisin_shoes.v1.glb",
+      "git_path": "world/models/place_jisin_shoes.v1.glb",
+      "r2_key": "models/place_jisin_shoes.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "size_bytes": 3700916,
+      "size_kb": 3614.2,
+      "size_mib": 3.53,
+      "triangles": 4574,
+      "draco_compressed": true,
+      "embedded_textures": 25,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 1024
+      },
+      "sha256": "b3e7b511a33af41fea5ad9bcab0669f577cbfd26be2ce237e165351d5bfb09e8",
+      "nodes": [
+        "item_jisin_shoe_calendar__i_01",
+        "item_jisin_sign_ambiguity__i_01",
+        "place_jisin_shoes",
+        "place_jisin_shoes__body",
+        "place_jisin_shoes__collider",
+        "place_jisin_shoes__focus",
+        "place_jisin_shoes__lamp_evening",
+        "place_jisin_shoes__roof",
+        "place_jisin_shoes__shutter_day",
+        "place_jisin_shoes__shutter_evening",
+        "place_jisin_shoes__signboard"
+      ],
+      "focus_point_blender_m": [
+        3.2,
+        13.5,
+        2.9
+      ],
+      "focus_point_threejs_m": [
+        3.2,
+        2.9,
+        -13.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
