@@ -1,10 +1,15 @@
 :root {
-  --bg: #11100e;
+  --bg: #0f1318;
   --surface: #1b1915;
-  --text: #f3efe6;
+  --text: #fffaf0;
   --muted: #b2aa9a;
   --accent: #c9974c;
+  --vermilion: #d14836;
   --border: #2f2a22;
+  --font-ui: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo",
+    -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+  --font-display: var(--font-serif-kr), "AppleMyungjo", "Batang", Georgia, serif;
+  --font-numeral: var(--font-serif-num), Georgia, var(--font-serif-kr), serif;
 }
 
 * {
@@ -18,8 +23,9 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    "Noto Sans KR", sans-serif;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
