@@ -18,6 +18,7 @@ import {
   getActiveNpcCrowd,
   type NpcActorId,
   type NpcAnimationClip,
+  type NpcSeatPedestalSpec,
   type ResolvedNpcSeatInstance,
   type ResolvedNpcSpotInstance,
   type ResolvedNpcWalkerInstance,
@@ -120,12 +121,14 @@ function StaticNpcInstance({
   position,
   rotationYRad,
   animOffset,
+  seatPedestal,
 }: {
   gltf: GLTF;
   clipName: "idle" | "browse" | "sit";
   position: Vec3Tuple;
   rotationYRad: number;
   animOffset: number;
+  seatPedestal?: NpcSeatPedestalSpec;
 }) {
   const { camera } = useThree();
   const groupRef = useRef<Group | null>(null);
@@ -171,12 +174,59 @@ function StaticNpcInstance({
     pendingDtRef.current = 0;
   });
 
+  const cushionThickness = seatPedestal
+    ? Math.min(0.06, seatPedestal.heightM * 0.25)
+    : 0;
+  const daisHeight = seatPedestal
+    ? Math.max(0.04, seatPedestal.heightM - cushionThickness)
+    : 0;
+
   return (
     <group
       ref={groupRef}
       position={[position[0], position[1], position[2]]}
       rotation={[0, rotationYRad, 0]}
     >
+      {seatPedestal && (
+        <group name="npc_seat_pedestal">
+          {/* Traditional dark-wood pyeongsang dais */}
+          <mesh
+            position={[0, -cushionThickness - daisHeight / 2, 0]}
+            castShadow
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          >
+            <boxGeometry
+              args={[seatPedestal.widthM, daisHeight, seatPedestal.depthM]}
+            />
+            <meshStandardMaterial
+              color="#4a3423"
+              roughness={0.86}
+              metalness={0.04}
+            />
+          </mesh>
+          {/* Seated cotton bangseok cushion */}
+          <mesh
+            position={[0, -cushionThickness / 2, 0.01]}
+            castShadow
+            receiveShadow
+            raycast={NOOP_RAYCAST}
+          >
+            <boxGeometry
+              args={[
+                seatPedestal.widthM * 0.78,
+                cushionThickness,
+                seatPedestal.depthM * 0.86,
+              ]}
+            />
+            <meshStandardMaterial
+              color="#3a414c"
+              roughness={0.92}
+              metalness={0.0}
+            />
+          </mesh>
+        </group>
+      )}
       <primitive object={clonedScene} />
     </group>
   );
@@ -363,6 +413,7 @@ export function NpcCrowdLayer({ diurnalPhase }: NpcCrowdLayerProps) {
             position={spot.position}
             rotationYRad={spot.rotationYRad}
             animOffset={spot.animOffset}
+            seatPedestal={spot.seatPedestal}
           />
         );
       })}

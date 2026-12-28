@@ -111,21 +111,56 @@ describe("world-npc-schedule (1926 Jongno crowd & Danseongsa audience)", () => {
     assert.equal(usedIds.size, 20);
   });
 
-  it("places book merchant and reader inside place_bookstore and 5 merchants at evening night market", () => {
+  it("places book merchant on raised dais behind bookstore counter, reader inside bookstore, and 4 night-market merchants in evening only", () => {
     const dayCrowd = getActiveNpcCrowd("day");
     const eveningCrowd = getActiveNpcCrowd("evening");
 
     for (const crowd of [dayCrowd, eveningCrowd]) {
       const bookstoreSpots = crowd.spots.filter((s) => s.placeId === "place_bookstore");
+      const bookMerchant = bookstoreSpots.find(
+        (s) => s.actorId === "actor_19_book_merchant",
+      );
       assert.ok(
-        bookstoreSpots.some((s) => s.actorId === "actor_19_book_merchant"),
+        bookMerchant,
         `Expected book merchant inside place_bookstore in ${crowd.phase}`,
+      );
+      assert.ok(
+        bookMerchant.position[1] >= 0.6,
+        `Expected bookstore book merchant raised behind counter (y >= 0.6m), got ${bookMerchant.position[1]}`,
+      );
+      assert.ok(
+        bookMerchant.seatPedestal && bookMerchant.seatPedestal.heightM >= 0.45,
+        "Expected raised wooden dais/cushion pedestal under bookstore book merchant",
       );
       assert.ok(
         bookstoreSpots.some((s) => s.actorId === "actor_20_bookstore_reader"),
         `Expected bookstore reader inside place_bookstore in ${crowd.phase}`,
       );
     }
+
+    // All 4 night-market stall merchants appear at place_night_market ONLY in evening;
+    // the 3 dedicated night-market merchants (brassware, sundries, fruit/snack) have 0 daytime instances.
+    const dayActorIds = new Set([
+      ...dayCrowd.walkers.map((w) => w.actorId),
+      ...dayCrowd.spots.map((s) => s.actorId),
+      ...dayCrowd.seats.map((s) => s.actorId),
+    ]);
+    for (const eveningOnlyMerchant of [
+      "actor_15_brassware_merchant",
+      "actor_17_sundries_merchant",
+      "actor_18_fruit_snack_merchant",
+    ] as const) {
+      assert.equal(
+        dayActorIds.has(eveningOnlyMerchant),
+        false,
+        `Night-market merchant ${eveningOnlyMerchant} must not appear during daytime`,
+      );
+    }
+    assert.equal(
+      dayCrowd.spots.filter((s) => s.placeId === "place_night_market").length,
+      0,
+      "Night market stalls must not have daytime NPCs",
+    );
 
     const nmEvening = eveningCrowd.spots.filter((s) => s.placeId === "place_night_market");
     for (const merchantId of [
@@ -140,5 +175,18 @@ describe("world-npc-schedule (1926 Jongno crowd & Danseongsa audience)", () => {
         `Expected ${merchantId} at evening place_night_market`,
       );
     }
+
+    // Yeot peddler appears on Jongno street & Danseongsa plaza in daytime, and at night market & Danseongsa plaza in evening
+    assert.ok(
+      dayCrowd.walkers.some((w) => w.actorId === "actor_16_yeot_peddler"),
+      "Expected yeot peddler walking Jongno South sidewalk in daytime",
+    );
+    assert.ok(
+      dayCrowd.spots.some(
+        (s) =>
+          s.actorId === "actor_16_yeot_peddler" && s.placeId === "place_danseongsa",
+      ),
+      "Expected yeot peddler at Danseongsa plaza in daytime",
+    );
   });
 });

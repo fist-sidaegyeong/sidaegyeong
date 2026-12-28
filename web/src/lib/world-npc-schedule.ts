@@ -83,6 +83,13 @@ export interface NpcWalkerSpec {
   animOffset: number;
 }
 
+export interface NpcSeatPedestalSpec {
+  /** Total height from floor to seated actor base (meters). */
+  heightM: number;
+  widthM: number;
+  depthM: number;
+}
+
 export interface NpcSpotSpec {
   id: string;
   actorId: NpcActorId;
@@ -94,6 +101,8 @@ export interface NpcSpotSpec {
   /** Local Three.js Y rotation in radians (0 faces +Z, Math.PI faces -Z). */
   localRotationYRad: number;
   animOffset: number;
+  /** Optional raised wooden dais + cushion underneath seated indoor merchants (e.g. behind a counter). */
+  seatPedestal?: NpcSeatPedestalSpec;
   noteKo: string;
 }
 
@@ -128,6 +137,7 @@ export interface ResolvedNpcSpotInstance {
   position: Vec3Tuple;
   rotationYRad: number;
   animOffset: number;
+  seatPedestal?: NpcSeatPedestalSpec;
 }
 
 export interface ResolvedNpcSeatInstance {
@@ -647,17 +657,25 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     animOffset: 0.72,
     noteKo: "책방 앞 보도에서 서적 탐색",
   },
-  // Bookstore Interior (floor y_local = 0.14): book merchant beside counter & quiet reader on west mat
+  // Bookstore Interior (floor y_local = 0.14):
+  // - Book merchant seated behind counter (`item_bookstore_counter` desk top y=1.03, back z=2.57, rear wall z=3.20)
+  //   on a 0.52m raised wooden pyeongsang + cushion so torso, open book, and head appear cleanly above the counter.
+  // - Quiet reader seated on west side of interior floor.
   {
     id: "spot_bookstore_interior_book_merchant",
     actorId: "actor_19_book_merchant",
     placeId: "place_bookstore",
     phases: ["day", "evening"],
     clip: "browse",
-    localPosition: [0.35, 0.14, 2.45],
+    localPosition: [1.75, 0.66, 2.88],
     localRotationYRad: Math.PI,
     animOffset: 0.12,
-    noteKo: "책방 실내 카운터 옆 좌식 책 상인",
+    seatPedestal: {
+      heightM: 0.52,
+      widthM: 0.96,
+      depthM: 0.58,
+    },
+    noteKo: "책방 실내 카운터 바로 뒤 높은 평상·방석 위 좌식 책 상인",
   },
   {
     id: "spot_bookstore_interior_reader",
@@ -671,7 +689,7 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     noteKo: "책방 실내 서편에서 책 읽는 손님",
   },
 
-  // Geumseongjong shop (front faces -Z local, focusLocal z=-5.2) + daytime street mat merchants
+  // Geumseongjong shop (front faces -Z local, focusLocal z=-5.2)
   {
     id: "spot_geumseongjong_elderly",
     actorId: "actor_01_elderly_gat",
@@ -682,28 +700,6 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     localRotationYRad: 0.1,
     animOffset: 0.33,
     noteKo: "금성종 상점 진열대 구경",
-  },
-  {
-    id: "spot_geumseongjong_brassware_day",
-    actorId: "actor_15_brassware_merchant",
-    placeId: "place_geumseongjong_shop",
-    phases: ["day"],
-    clip: "idle",
-    localPosition: [3.2, 0, -5.65],
-    localRotationYRad: Math.PI,
-    animOffset: 0.22,
-    noteKo: "낮 종로 남측 상점가 앞 놋그릇 상인",
-  },
-  {
-    id: "spot_geumseongjong_sundries_day",
-    actorId: "actor_17_sundries_merchant",
-    placeId: "place_geumseongjong_shop",
-    phases: ["day"],
-    clip: "browse",
-    localPosition: [-3.4, 0, -5.65],
-    localRotationYRad: Math.PI,
-    animOffset: 0.54,
-    noteKo: "낮 종로 남측 상점가 앞 잡화 상인",
   },
 
   // Police boxes (SE & NW)
@@ -1096,26 +1092,15 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     noteKo: "단성사 광장 서편 대기 인력거꾼",
   },
   {
-    id: "spot_danseongsa_plaza_fruit_merchant",
-    actorId: "actor_18_fruit_snack_merchant",
-    placeId: "place_danseongsa",
-    phases: ["day", "evening"],
-    clip: "browse",
-    localPosition: [6.8, 0, 15.6],
-    localRotationYRad: -Math.PI * 0.35,
-    animOffset: 0.48,
-    noteKo: "단성사 앞 광장 동편 과일·과자 상인",
-  },
-  {
     id: "spot_danseongsa_plaza_yeot_peddler",
     actorId: "actor_16_yeot_peddler",
     placeId: "place_danseongsa",
-    phases: ["day"],
+    phases: ["day", "evening"],
     clip: "browse",
-    localPosition: [-5.6, 0, 15.5],
-    localRotationYRad: Math.PI * 0.35,
+    localPosition: [5.4, 0, 15.4],
+    localRotationYRad: -Math.PI * 0.38,
     animOffset: 0.27,
-    noteKo: "단성사 앞 광장 낮 엿장수",
+    noteKo: "단성사 앞 광장 동편 엿장수 (주간·저녁 극장 앞 행상)",
   },
 ];
 
@@ -1425,6 +1410,7 @@ export function getActiveNpcCrowd(phase: DiurnalPhase): ActiveNpcCrowd {
       position: localToWorldPoint(building, spec.localPosition),
       rotationYRad: localRotationToWorld(building, spec.localRotationYRad),
       animOffset: spec.animOffset,
+      ...(spec.seatPedestal ? { seatPedestal: spec.seatPedestal } : {}),
     });
   }
 

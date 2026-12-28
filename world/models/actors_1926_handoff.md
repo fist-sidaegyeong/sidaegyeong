@@ -18,7 +18,9 @@ Per archival verification limits (1926 monochrome photographs):
 2. **Rare & Contextual Constraints**:
    - `actor_10_modern_woman` (`양장 여성`, `entity_id: actor_modern_woman`) is capped at **≤ 1 active instance per diurnal phase** to reflect the rarity of Western-dressed Korean women on 1926 Jongno streets.
    - `actor_06_jige_carrier` (`지게꾼`), `actor_07_rickshaw_puller` (`인력거꾼`), `actor_15_brassware_merchant` (`놋그릇 상인`), `actor_16_yeot_peddler` (`엿장수`), `actor_17_sundries_merchant` (`잡화 상인`), and `actor_18_fruit_snack_merchant` (`과일 과자 상인`) have `allow_indoor_seat: false` and are restricted to outdoor streets, night market mats, and plaza curb spots.
-   - `actor_19_book_merchant` (`책 상인`) staffs both the bookstore interior (`place_bookstore`) and the evening night-market books mat (`item_nightmarket_books_toys`).
+   - All four night-market seated stall merchants (`actor_15_brassware_merchant`, `actor_17_sundries_merchant`, `actor_18_fruit_snack_merchant`, and `actor_19_book_merchant`'s night-market stall) appear at `place_night_market` in `evening` only (zero daytime appearances for `actor_15`, `actor_17`, and `actor_18`).
+   - `actor_16_yeot_peddler` (`엿장수`) walks the Jongno South sidewalk in `day`, hawks at Danseongsa front plaza in `day` & `evening`, and staffs the Night Market's `item_street_yeot_vendor` spot in `evening`.
+   - `actor_19_book_merchant` (`책 상인`) sits behind `place_bookstore`'s counter (`item_bookstore_counter`) on a raised 0.52 m wooden *pyeongsang* & *bangseok* cushion (`day` & `evening`) so his torso, open book, and head appear cleanly above the counter, and also staffs the evening night-market books mat (`item_nightmarket_books_toys`).
    - `actor_20_bookstore_reader` (`책방에서 책 읽는 사람`) sits quietly reading inside `place_bookstore`.
    - `actor_13_police_officer` (`순사`, `entity_id: actor_japanese_minority`) occupies the SE/NW police box posts, street patrols, and the elevated 1F East Danseongsa police inspection seat (`item_danseong_police_seat`).
    - `actor_09_gisaeng` (`기생`) is scheduled around Myeongwolgwan / Gugilgwan / Yeolbinru primarily in `evening`.
