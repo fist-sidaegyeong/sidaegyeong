@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_lumber_shop",
+  "canonical_id": "place_lumber_shop",
+  "place_id": "place_lumber_shop",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 □□재목점 (#22 남쪽 대로 동편 · 도심형 원목·각재 야적장 + 양손 켜는 톱·닳은 材木店 간판)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -7.0,
+      "maxY": 7.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/13_shops_general_lumber.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#22",
+    "center_m": [
+      36.5,
+      -138.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      22.0,
+      14.0
+    ]
+  },
+  "included_entities": [
+    "item_lumber_frame_saw",
+    "item_lumber_log_stacks",
+    "place_lumber_shop"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_lumber_shop_01",
+      "filename": "place_lumber_shop.v1.glb",
+      "git_path": "world/models/place_lumber_shop.v1.glb",
+      "r2_key": "models/place_lumber_shop.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 80356,
+      "size_kb": 78.5,
+      "size_mib": 0.077,
+      "draco_compressed": true,
+      "embedded_textures": 28,
+      "pbr_maps": {
+        "normal_map_materials": 9,
+        "roughness_map_materials": 9,
+        "max_texture_px": 512
+      },
+      "sha256": "b85957146308aa9355671e1849532621704075ba24cb577668fb04bef5fde8e4",
+      "nodes": [
+        "item_lumber_frame_saw",
+        "item_lumber_log_stacks",
+        "place_lumber_shop",
+        "place_lumber_shop__body",
+        "place_lumber_shop__collider",
+        "place_lumber_shop__focus",
+        "place_lumber_shop__lamp_evening",
+        "place_lumber_shop__roof",
+        "place_lumber_shop__shutter_day",
+        "place_lumber_shop__shutter_evening",
+        "place_lumber_shop__signboard"
+      ],
+      "focus_point_blender_m": [
+        -12.5,
+        0,
+        2
+      ],
+      "focus_point_threejs_m": [
+        -12.5,
+        2,
+        0
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

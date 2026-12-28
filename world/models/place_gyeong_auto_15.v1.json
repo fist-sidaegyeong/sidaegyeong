@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_gyeong_auto_15",
+  "canonical_id": "place_gyeong_auto_15",
+  "place_id": "place_gyeong_auto_15",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 경□자동차부 (#15 종로 북변 · 둘째 글자 닳은 간판 + 1.5층 소규모 빈 차고)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": -4.75,
+      "maxY": 4.75
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/12_shops_police_clinic_auto.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#15",
+    "center_m": [
+      -130.0,
+      15.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      17.0,
+      9.5
+    ]
+  },
+  "included_entities": [
+    "item_gyeongauto15_garage_bay",
+    "item_gyeongauto15_weathered_sign",
+    "place_gyeong_auto_15"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_gyeong_auto_15_01",
+      "filename": "place_gyeong_auto_15.v1.glb",
+      "git_path": "world/models/place_gyeong_auto_15.v1.glb",
+      "r2_key": "models/place_gyeong_auto_15.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 72652,
+      "size_kb": 70.9,
+      "size_mib": 0.069,
+      "draco_compressed": true,
+      "embedded_textures": 22,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 512
+      },
+      "sha256": "3aff6e465e30939992cd581c0ac24f2804ab5ec64148cfadc046e1ec86389544",
+      "nodes": [
+        "item_gyeongauto15_garage_bay",
+        "item_gyeongauto15_weathered_sign",
+        "place_gyeong_auto_15",
+        "place_gyeong_auto_15__body",
+        "place_gyeong_auto_15__collider",
+        "place_gyeong_auto_15__focus",
+        "place_gyeong_auto_15__lamp_evening",
+        "place_gyeong_auto_15__roof",
+        "place_gyeong_auto_15__shutter_day",
+        "place_gyeong_auto_15__shutter_evening",
+        "place_gyeong_auto_15__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        -6.35,
+        2
+      ],
+      "focus_point_threejs_m": [
+        0,
+        2,
+        6.35
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

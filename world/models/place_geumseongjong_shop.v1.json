@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_geumseongjong_shop",
+  "canonical_id": "place_geumseongjong_shop",
+  "place_id": "place_geumseongjong_shop",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 금□□상점 (#20 종로 남변 · 낮은 1층 조선식 기와·돌박힌 흙벽 + 대나무 광주리·낮 좌판)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -9.25,
+      "maxX": 9.25,
+      "minY": -3.8,
+      "maxY": 3.8
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/13_shops_general_lumber.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#20",
+    "center_m": [
+      35.5,
+      -17.6
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      18.5,
+      7.6
+    ]
+  },
+  "included_entities": [
+    "item_geumseongjong_baskets",
+    "item_geumseongjong_low_stall",
+    "place_geumseongjong_shop"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_geumseongjong_shop_01",
+      "filename": "place_geumseongjong_shop.v1.glb",
+      "git_path": "world/models/place_geumseongjong_shop.v1.glb",
+      "r2_key": "models/place_geumseongjong_shop.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 77656,
+      "size_kb": 75.8,
+      "size_mib": 0.074,
+      "draco_compressed": true,
+      "embedded_textures": 22,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 512
+      },
+      "sha256": "db1c8b7977cee37b5290135466423faebe9b1d039150b0181aaac1328ea656a4",
+      "nodes": [
+        "item_geumseongjong_baskets",
+        "item_geumseongjong_low_stall",
+        "place_geumseongjong_shop",
+        "place_geumseongjong_shop__body",
+        "place_geumseongjong_shop__collider",
+        "place_geumseongjong_shop__focus",
+        "place_geumseongjong_shop__lamp_evening",
+        "place_geumseongjong_shop__roof",
+        "place_geumseongjong_shop__shutter_day",
+        "place_geumseongjong_shop__shutter_evening",
+        "place_geumseongjong_shop__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        5.2,
+        1.7
+      ],
+      "focus_point_threejs_m": [
+        0,
+        1.7,
+        -5.2
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
