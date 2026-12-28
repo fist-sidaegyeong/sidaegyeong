@@ -13,6 +13,33 @@ from pydantic import BaseModel, Field
 
 ExecutionBackend = Literal["local_symbolic", "virtual_llm", "live_llm"]
 
+SpatialTier = Literal[
+    "tier_1_enterable",
+    "tier_2_exterior_interactive",
+    "tier_3_background_infill",
+    "horizon_zone",
+]
+
+PlacementScope = Literal["interior", "exterior_facade", "public_street"]
+
+SynthesisOrigin = Literal[
+    "kg_direct",
+    "kg_signboard",
+    "kg_discontinuity_slot",
+    "kg_role_synthesized",
+    "llm_grounded_synthesized",
+]
+
+OFFICIAL_OBJECT_CATEGORIES: tuple[str, ...] = (
+    "Furniture",
+    "Publication",
+    "FoodAndUtensil",
+    "EverydayItem",
+    "Equipment",
+    "Vehicle",
+    "AbsentObjectSlot",
+)
+
 InteractionFunctionType = Literal[
     "show_info",
     "open_source",
@@ -82,13 +109,79 @@ class CustomMapLot(BaseModel):
     faces_road: Optional[str] = Field(None, description="Optional road ID for historical road-axis bearing verification")
 
 
+class StoryPlaceRequest(BaseModel):
+    """Domain-agnostic inferred/narrative building request placed autonomously into open urban lots."""
+    id: str = Field(..., description="Unique identifier (e.g. story_eatery_1)")
+    label: str = Field(..., description="Display label")
+    role: str = Field(..., description="Functional role token (e.g. eatery, tavern, pawnshop, modest_residence, scholar_residence)")
+    width_m: float = Field(11.0, gt=2.0, le=40.0)
+    depth_m: float = Field(11.0, gt=2.0, le=40.0)
+    height_m: float = Field(4.5, gt=1.8, le=25.0)
+    enterable: bool = Field(True, description="Whether interior space reconstruction (Tier 1) is enabled for this place")
+    placement_hint: Literal[
+        "auto",
+        "near_focal_frontage",
+        "secondary_back_alley",
+        "quiet_interior_alley",
+        "contrast_pair",
+    ] = Field("auto", description="Urban-morphology placement preference")
+    pair_with_id: Optional[str] = Field(None, description="Optional ID of another story place to pair adjacent to for spatial/lighting contrast")
+    contrast_tier: Optional[Literal["modest", "affluent"]] = Field(None, description="Optional socioeconomic/lighting contrast tier")
+    historical_basis: Optional[str] = Field(None, description="Evidence or rationale note")
+
+
+class StreetEventRequest(BaseModel):
+    """Domain-agnostic time-dependent sidewalk/street event zone (e.g. evening market stalls)."""
+    id: str = Field(..., description="Unique event zone ID")
+    label: str = Field(..., description="Display label")
+    role: str = Field("night_market", description="Functional event role")
+    active_window: Literal["day", "evening", "both"] = Field("evening")
+    stall_count: int = Field(12, ge=1, le=40)
+    preferred_side: Literal["south", "north", "east", "west", "auto"] = Field("auto")
+    light_source: str = Field("gas_lamp", description="Evening point light source type")
+    historical_basis: Optional[str] = None
+
+
+class PreservedEmptyZoneRequest(BaseModel):
+    """Explicit unbuilt open zone (e.g. courtyard, temple precinct, map blank area) protected from procedural infill."""
+    id: str
+    label: str
+    x_min: float
+    x_max: float
+    y_min: float
+    y_max: float
+    reason: str = Field("preserved_unbuilt_zone")
+
+
 class BlueprintRequest(BaseModel):
     """Unified generalized spatial model request (era/date-based, 100% domain-agnostic)."""
     space_id: str = Field("", description="Target spatial block ID defined in the loaded Fact KG (defaults to first TargetBlock in KG)")
     era: str = Field("", description="Target ISO date (YYYY-MM-DD), 4-digit year, or decade token; derives modal year from KG if omitted")
+    block_size_override_m: Optional[float] = Field(
+        None,
+        gt=40.0,
+        le=600.0,
+        description="Optional spatial block diameter override in meters (e.g. 300.0 for [-150, +150]). Defaults to KG TargetBlock blockSizeM.",
+    )
     enterable_building_ids: Optional[List[str]] = Field(
         None,
-        description="Explicit list of building IDs to reconstruct interiors for. If omitted, uses the KG's enterable buildings.",
+        description="Explicit list of building IDs to reconstruct interiors for (Tier 1 compute gating). If omitted, uses KG enterable buildings.",
+    )
+    requested_story_places: List[StoryPlaceRequest] = Field(
+        default_factory=list,
+        description="Inferred narrative/functional places placed autonomously via urban-morphology rules without deleting existing real buildings.",
+    )
+    requested_street_events: List[StreetEventRequest] = Field(
+        default_factory=list,
+        description="Time-dependent street/sidewalk event zones (e.g. evening stalls with point lights).",
+    )
+    preserved_empty_zones: List[PreservedEmptyZoneRequest] = Field(
+        default_factory=list,
+        description="Explicitly preserved unbuilt zones excluded from procedural infill.",
+    )
+    enable_procedural_urban_infill: bool = Field(
+        True,
+        description="Synthesize collision-free procedural urban infill (frontage shops + interior residential typology + micro-alleys) in world_layout.",
     )
     building_overrides: Dict[str, BuildingOverride] = Field(
         default_factory=dict,
@@ -105,6 +198,14 @@ class BlueprintRequest(BaseModel):
     stage_backends: Dict[str, ExecutionBackend] = Field(
         default_factory=dict,
         description="Optional per-stage backend mode override (local_symbolic | virtual_llm | live_llm). Guardrail stages 3/4/5/8/9 stay local_symbolic.",
+    )
+    llm_model: Optional[str] = Field(
+        None,
+        description="Optional Gemini model ID override for live_llm stages (defaults to GEMINI_MODEL env or gemini-4-hydrogen).",
+    )
+    strict_live_llm: bool = Field(
+        False,
+        description="If true, live_llm stages raise an error instead of falling back to local_symbolic when API key is missing or Gemini fails.",
     )
     injected_test_violations: List[Dict[str, Any]] = Field(
         default_factory=list,
@@ -194,9 +295,13 @@ class BuildingPlacementItem(BaseModel):
     label: str
     building_role: str
     render_zone: str  # walkable | exterior_only | horizon_only
+    spatial_tier: SpatialTier = "tier_2_exterior_interactive"
+    interactive: bool = True
     is_enterable: bool
     is_evidence_gap_default: bool = False
     user_overridden: bool = False
+    default_era_variant: Optional[str] = None
+    day_evening_states: Dict[str, str] = Field(default_factory=dict)
     x: float
     y: float
     wgs84_lat: float = 0.0
@@ -227,6 +332,7 @@ class BuildingPlacementOutput(BaseModel):
     exterior_only_ids: List[str]
     horizon_landmark_ids: List[str]
     evidence_gap_default_ids: List[str]
+    tier_counts: Dict[str, int] = Field(default_factory=dict)
     buildings: List[BuildingPlacementItem]
 
 
@@ -285,6 +391,11 @@ class InteriorRoomSpec(BaseModel):
     uri: Optional[str] = None
     label: str
     room_name: str
+    zone_role: Optional[str] = None
+    bounds_local_m: Dict[str, float] = Field(default_factory=dict)
+    floor_finish: Optional[str] = None
+    wall_finish: Optional[str] = None
+    lighting_fixture: Optional[str] = None
     environment_conditions: List[Dict[str, Any]] = Field(default_factory=list)
 
 
@@ -296,6 +407,8 @@ class InteriorSpaceItem(BaseModel):
     room_specs: List[InteriorRoomSpec] = Field(default_factory=list)
     circulation: Optional[str] = None
     wall_finish: Optional[str] = None
+    floor_finish: Optional[str] = None
+    interior_envelope_m: Dict[str, float] = Field(default_factory=dict)
     epistemic_note: Optional[str] = None
     allowed_object_scope_roles: List[str] = Field(default_factory=list)
     allowed_object_catalog: List[AllowedCatalogItem] = Field(default_factory=list)
@@ -312,13 +425,23 @@ class PlacedObjectItem(BaseModel):
     uri: str
     label: str
     category: str  # Furniture | Publication | FoodAndUtensil | EverydayItem | Equipment | Vehicle | AbsentObjectSlot
-    building_id: str
+    building_id: Optional[str] = None
     interior_space_id: Optional[str] = None
-    building_label: str
-    building_role: str
+    placement_scope: PlacementScope = "interior"
+    local_pos_m: Optional[List[float]] = None
+    size_m: Optional[List[float]] = None
+    rot_deg: Optional[float] = None
+    placement_surface: Optional[str] = None
+    synthesis_origin: SynthesisOrigin = "kg_direct"
+    building_label: str = ""
+    building_role: str = "public_street"
     allowed_roles: List[str] = Field(default_factory=list)
     price_text: Optional[str] = None
     publication_status: Optional[str] = None
+    evidence_tier: str = "verified_primary"  # verified_primary | curated_or_estimated | general_context
+    era_note: Optional[str] = None
+    analogy_rationale: Optional[str] = None
+    day_evening_transitions: Dict[str, str] = Field(default_factory=dict)
     state: ObjectStateSpec = Field(default_factory=ObjectStateSpec)
     is_absent_slot: bool = False
     user_customized: bool = False
@@ -330,6 +453,8 @@ class PlacedObjectItem(BaseModel):
 class ObjectCompositionOutput(BaseModel):
     placed_count: int
     absent_slot_count: int
+    category_counts: Dict[str, int] = Field(default_factory=dict)
+    placement_scope_counts: Dict[str, int] = Field(default_factory=dict)
     objects: List[PlacedObjectItem]
     rejected_object_overrides: List[Dict[str, str]] = Field(default_factory=list)
     temporally_excluded_objects: List[Dict[str, str]] = Field(default_factory=list)
@@ -382,7 +507,7 @@ class BehaviorMovementOutput(BaseModel):
 class InteractionCard(BaseModel):
     target_id: str
     target_label: str
-    building_id: str
+    building_id: Optional[str] = None
     category: str
     interaction_type: InteractionFunctionType
     display_title: str
@@ -410,6 +535,7 @@ class EnvironmentProfileOutput(BaseModel):
     lighting_profile: str
     surface_profile: str
     climate_baseline: Dict[str, Any] = Field(default_factory=dict)
+    seasonal_diurnal_context: Dict[str, Any] = Field(default_factory=dict)
     district_contrast_note: str
 
 
@@ -446,8 +572,15 @@ class HierarchicalObjectNode(BaseModel):
     uri: str
     label: str
     category: str
-    building_id: str
+    building_id: Optional[str] = None
     interior_space_id: Optional[str] = None
+    placement_scope: PlacementScope = "interior"
+    local_pos_m: Optional[List[float]] = None
+    size_m: Optional[List[float]] = None
+    rot_deg: Optional[float] = None
+    placement_surface: Optional[str] = None
+    evidence_tier: str = "verified_primary"
+    era_note: Optional[str] = None
     attributes: Dict[str, Any] = Field(default_factory=dict)
     state: ObjectStateSpec = Field(default_factory=ObjectStateSpec)
     provenance: ProvenanceGuard
@@ -459,8 +592,12 @@ class HierarchicalInteriorSpaceNode(BaseModel):
     uri: Optional[str] = None
     label: str
     room_name: str
+    zone_role: Optional[str] = None
+    bounds_local_m: Dict[str, float] = Field(default_factory=dict)
     circulation: Optional[str] = None
+    floor_finish: Optional[str] = None
     wall_finish: Optional[str] = None
+    lighting_fixture: Optional[str] = None
     environment_conditions: List[Dict[str, Any]] = Field(default_factory=list)
     objects: List[HierarchicalObjectNode] = Field(default_factory=list)
 
@@ -471,10 +608,15 @@ class HierarchicalBuildingNode(BaseModel):
     label: str
     building_role: str
     render_zone: str
+    spatial_tier: SpatialTier = "tier_2_exterior_interactive"
+    interactive: bool = True
     is_enterable: bool
     is_evidence_gap_default: bool = False
+    default_era_variant: Optional[str] = None
+    day_evening_states: Dict[str, str] = Field(default_factory=dict)
     footprint: Dict[str, Any] = Field(default_factory=dict)
     exterior_structure: Dict[str, Any] = Field(default_factory=dict)
+    exterior_objects: List[HierarchicalObjectNode] = Field(default_factory=list)
     interior_spaces: List[HierarchicalInteriorSpaceNode] = Field(default_factory=list)
     provenance: ProvenanceGuard
 
@@ -514,9 +656,12 @@ class SpaceHierarchyTree(BaseModel):
     era_ref_year: int
     cultural_context: str
     terrain_infrastructure: List[Dict[str, Any]] = Field(default_factory=list)
+    zones: List[Dict[str, Any]] = Field(default_factory=list)
     buildings: List[HierarchicalBuildingNode] = Field(default_factory=list)
+    public_street_objects: List[HierarchicalObjectNode] = Field(default_factory=list)
     actors: List[HierarchicalActorNode] = Field(default_factory=list)
     environment: HierarchicalEnvironmentTree = Field(default_factory=HierarchicalEnvironmentTree)
+    seasonal_diurnal_context: Dict[str, Any] = Field(default_factory=dict)
 
 
 class NodeExecutionTrace(BaseModel):
@@ -541,8 +686,8 @@ class StageExecutionRecord(BaseModel):
 
 
 class SpatialBlueprint(BaseModel):
-    schema_version: str = "HSO-Blueprint-2.0"
-    pipeline_version: str = "HSO-9Stage-2.0"
+    schema_version: str = "HSO-Blueprint-4.0"
+    pipeline_version: str = "HSO-9Stage-3.0"
     spec_only_boundary: bool = True
     space_id: str
     space_label: str
@@ -562,6 +707,11 @@ class SpatialBlueprint(BaseModel):
     space_tree: SpaceHierarchyTree
     # Stage 9 PR #8 World Adapter Handoff (Three.js +Z=South, Blender GLB subparts, canonical IDs)
     world_adapter_handoff: Dict[str, Any] = Field(default_factory=dict)
+    # World-Aligned Spatial Layout, Procedural Infill, 6-Level Illumination & 3-Tier GLB Assembly Plan
+    world_layout: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Domain-agnostic 2D/3D spatial blueprint matching world/layout + 3-Tier GLB assembly + 6-level diurnal illumination.",
+    )
     geojson: Dict[str, Any] = Field(
         default_factory=dict,
         description="RFC 7946 GeoJSON FeatureCollection (EPSG:4326) of the verified block, roads, waterways, and building footprints.",

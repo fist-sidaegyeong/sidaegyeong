@@ -5,8 +5,10 @@ and the domain-agnostic reasoning engines.
 """
 from __future__ import annotations
 
+from datetime import date
 import json
 import math
+import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, XSD
@@ -38,6 +40,7 @@ from ax_nodes.schemas import (
     InteriorRoomSpec,
     InteriorSpaceItem,
     InteriorSpaceOutput,
+    OFFICIAL_OBJECT_CATEGORIES,
     ObjectCompositionOutput,
     ObjectFunctionBinding,
     ObjectStateSpec,
@@ -63,8 +66,15 @@ from ontology.reasoner import run_owl2_rl_reasoner, run_shacl_validation
 from reasoning.environment_reasoner import EnvironmentReasoner
 from reasoning.epistemic_engine import EpistemicEngine
 from reasoning.generalization_engine import GeneralizationEngine
+from reasoning.interior_layout_reasoner import (
+    InteriorLayoutReasoner,
+    catalog_role_priority,
+    classify_functional_family,
+    infer_default_exterior_spec,
+)
 from reasoning.spatial_reasoner import SpatialFootprint, SpatialReasoner
 from reasoning.temporal_reasoner import TemporalReasoner
+from reasoning.urban_layout_reasoner import UrbanLayoutReasoner
 
 HSO = Namespace("https://w3id.org/hso/core#")
 INST = Namespace("https://w3id.org/hso/resource/")
@@ -73,6 +83,179 @@ GEO = Namespace("http://www.opengis.net/ont/geosparql#")
 def _is_unidentified_role(role: str) -> bool:
     r = (role or "").strip().lower()
     return r == "unidentified_map_parcel" or r.startswith("unknown_")
+
+
+def _classify_evidence_tier(epistemic_status: str) -> str:
+    if epistemic_status == "Confirmed":
+        return "verified_primary"
+    if epistemic_status in ("Generalized", "Estimated"):
+        return "curated_or_estimated"
+    return "general_context"
+
+
+def _slugify_token(text: str) -> str:
+    s = re.sub(r"[^a-z0-9_]+", "_", (text or "").strip().lower())
+    s = re.sub(r"_+", "_", s).strip("_")
+    return s or "item"
+
+
+def _build_day_evening_state(
+    day_desc: str,
+    evening_desc: str,
+    sunset_hour: float = 18.0,
+) -> Tuple[ObjectStateSpec, Dict[str, str]]:
+    h_int = int(sunset_hour)
+    m_int = int(round((sunset_hour - h_int) * 60))
+    sunset_txt = f"{h_int:02d}:{m_int:02d}"
+    spec = ObjectStateSpec(
+        initial_state="day",
+        allowed_states=["day", "evening"],
+        state_descriptions={
+            "day": day_desc,
+            "evening": evening_desc,
+        },
+        transitions=[
+            ObjectStateTransition(
+                from_state="day",
+                to_state="evening",
+                trigger_function="change_state",
+                visual_change_spec=f"일몰({sunset_txt}) 이후 야간 상태 전환: {evening_desc}",
+            ),
+            ObjectStateTransition(
+                from_state="evening",
+                to_state="day",
+                trigger_function="change_state",
+                visual_change_spec=f"주간 상태 복귀: {day_desc}",
+            ),
+        ],
+    )
+    return spec, {"day": day_desc, "evening": evening_desc}
+
+
+def _generic_role_functional_slots(
+    role: str,
+    *,
+    is_enterable: bool,
+    has_electric: bool,
+    heating_active: bool,
+) -> List[Dict[str, Any]]:
+    """Domain-agnostic functional object slot inference from generic building_role tokens.
+
+    ZERO hardcoded place names, eras, or region-specific nouns. Uses only universal
+    architectural/functional typology tokens so any era/region KG synthesizes balanced
+    7-category interior/exterior interactive objects with Day<->Evening state specs.
+    """
+    r = (role or "").strip().lower()
+    light_term = "전등" if has_electric else "등화"
+    slots: List[Dict[str, Any]] = []
+
+    is_hospitality = any(k in r for k in ("restaurant", "eatery", "tavern", "food", "grocery", "dining", "cafe", "inn"))
+    is_cultural = any(k in r for k in ("theater", "cinema", "auditorium", "bookstore", "library", "print", "press", "publisher"))
+    is_transport = any(k in r for k in ("auto", "garage", "transport", "port", "dock", "station", "carriage", "stable", "warehouse"))
+    is_civic = any(k in r for k in ("police", "post", "bank", "finance", "credit", "civic", "office", "hall", "court", "clinic", "medical"))
+    is_residential = any(k in r for k in ("residential", "house", "hanok", "dwelling", "home"))
+
+    if is_enterable:
+        # Tier 1 enterable: cover core interior & exterior facade categories
+        slots.append({
+            "slug_suffix": "facade_lighting",
+            "label_suffix": f"출입구 {light_term}·셔터 설비",
+            "category": "Equipment",
+            "placement_scope": "exterior_facade",
+            "day_desc": "주간 영업 개방 및 자연광 노출 상태",
+            "evening_desc": f"일몰 이후 출입구 {light_term} 점등 및 야간 운영 상태",
+        })
+        slots.append({
+            "slug_suffix": "primary_furniture",
+            "label_suffix": "실내 주 집기·좌석/진열대",
+            "category": "Furniture",
+            "placement_scope": "interior",
+            "day_desc": "주간 방문객 이용 배치 상태",
+            "evening_desc": "야간 실내 조명 아래 정돈·이용 상태",
+        })
+        slots.append({
+            "slug_suffix": "daily_counter_item",
+            "label_suffix": "영업·생활 일상 소품",
+            "category": "EverydayItem",
+            "placement_scope": "interior",
+            "day_desc": "주간 사용 중 배치 상태",
+            "evening_desc": "야간 정리·보관 상태",
+        })
+        if is_hospitality or is_residential:
+            slots.append({
+                "slug_suffix": "food_utensil_set",
+                "label_suffix": "식기·음식 상차림 도구",
+                "category": "FoodAndUtensil",
+                "placement_scope": "interior",
+                "day_desc": "주간 조리·제공 준비 상태",
+                "evening_desc": "저녁 식사·접객 상차림 상태",
+            })
+        if is_cultural or is_civic:
+            slots.append({
+                "slug_suffix": "posted_notice_print",
+                "label_suffix": "게시·안내 인쇄물",
+                "category": "Publication",
+                "placement_scope": "exterior_facade",
+                "day_desc": "주간 외부 게시·열람 상태",
+                "evening_desc": f"야간 {light_term} 아래 게시 상태",
+            })
+        if heating_active:
+            slots.append({
+                "slug_suffix": "seasonal_heating_fixture",
+                "label_suffix": "계절 난방·화기 설비",
+                "category": "Equipment",
+                "placement_scope": "interior",
+                "day_desc": "주간 저온 대비 보온 대기 상태",
+                "evening_desc": "야간 기온 하강 대응 난방 가동 상태",
+            })
+    else:
+        # Tier 2 exterior-interactive: 1-2 exterior-facing interactive props (plus KG Signboard = 2-3 total)
+        slots.append({
+            "slug_suffix": "exterior_shutter_lamp",
+            "label_suffix": f"외부 점두 {light_term}·차양 설비",
+            "category": "Equipment",
+            "placement_scope": "exterior_facade",
+            "day_desc": "주간 점두 개방·차양 전개 상태",
+            "evening_desc": f"일몰 이후 외부 {light_term} 점등·덧문 전환 상태",
+        })
+        if is_transport:
+            slots.append({
+                "slug_suffix": "exterior_service_vehicle",
+                "label_suffix": "전면 대기 운송 차량/수레",
+                "category": "Vehicle",
+                "placement_scope": "exterior_facade",
+                "day_desc": "주간 전면 도로변 대기·출입 상태",
+                "evening_desc": "야간 차고 입고·등화 점등 상태",
+            })
+        elif is_hospitality:
+            slots.append({
+                "slug_suffix": "exterior_service_utensil",
+                "label_suffix": "점두 차림·가마/식기 진열",
+                "category": "FoodAndUtensil",
+                "placement_scope": "exterior_facade",
+                "day_desc": "주간 점두 조리·안내 상태",
+                "evening_desc": "저녁 영업 호객·점등 상태",
+            })
+        elif is_cultural or is_civic:
+            slots.append({
+                "slug_suffix": "exterior_display_stand",
+                "label_suffix": "전면 진열·게시 게시판",
+                "category": "Furniture",
+                "placement_scope": "exterior_facade",
+                "day_desc": "주간 외부 열람 개방 상태",
+                "evening_desc": "야간 마감·덧문 보호 상태",
+            })
+        else:
+            slots.append({
+                "slug_suffix": "exterior_goods_display",
+                "label_suffix": "점두 상품·일상 진열품",
+                "category": "EverydayItem",
+                "placement_scope": "exterior_facade",
+                "day_desc": "주간 도로변 진열 상태",
+                "evening_desc": "야간 실내 반입·정리 상태",
+            })
+
+    return slots
 
 
 CATEGORY_DEFAULT_STATES: Dict[str, Dict[str, Any]] = {
@@ -127,7 +310,10 @@ class AXNodeEngine:
         self.generalizer = GeneralizationEngine(graph=self.raw_g)
         self.env_reasoner = EnvironmentReasoner(graph=self.raw_g)
         self.temporal = TemporalReasoner(inferred_graph)
+        self.interior_layout = InteriorLayoutReasoner()
+        self.urban_layout = UrbanLayoutReasoner(graph=self.raw_g)
         self.world_adapter = WorldAdapter()
+        self._last_placed_story_places: Dict[str, Dict[str, Any]] = {}
 
     def _provenance(
         self,
@@ -170,7 +356,12 @@ class AXNodeEngine:
     # =========================================================================
     # STAGE 7a (Node 1): 지리·지형·도로·수로·교량
     # =========================================================================
-    def node_01_geography_terrain(self, block_id: str, era: str) -> GeographyTerrainOutput:
+    def node_01_geography_terrain(
+        self,
+        block_id: str,
+        era: str,
+        block_size_override_m: Optional[float] = None,
+    ) -> GeographyTerrainOutput:
         era_info = self.generalizer.resolve_temporal_anchor(era, self.raw_g)
         resolved_block_id = self.resolve_block_id(block_id)
         block_uri = str(INST[f"space/{resolved_block_id}"])
@@ -248,7 +439,11 @@ class AXNodeEngine:
             block_id=resolved_block_id,
             block_uri=block_uri,
             block_label=str(meta["label"]),
-            block_size_m=float(meta["size"] or 150.0),
+            block_size_m=(
+                float(block_size_override_m)
+                if block_size_override_m is not None
+                else float(meta["size"] or 150.0)
+            ),
             origin_lat=origin_lat,
             origin_lon=origin_lon,
             cultural_context=str(meta["ctx"] or "generic_historical"),
@@ -371,6 +566,32 @@ class AXNodeEngine:
             lat = float(r["lat"]) if r.get("lat") is not None else fallback_lat
             lon = float(r["lon"]) if r.get("lon") is not None else fallback_lon
 
+            vf_str = str(r["vf"]) if r.get("vf") else None
+            vt_str = str(r["vt"]) if r.get("vt") else None
+            ref_yr_str = str(era_info["ref_year"])
+            default_era_variant = (
+                vf_str[:4] if (vf_str and len(vf_str) >= 4 and vf_str[:4].isdigit()) else ref_yr_str
+            )
+            if zone == "horizon_only" or tname in ("HorizonLandmark", "OpenAirZone"):
+                spatial_tier = "horizon_zone"
+                is_interactive = True
+            elif is_enterable:
+                spatial_tier = "tier_1_enterable"
+                is_interactive = True
+            elif not is_gap_default or user_overridden:
+                spatial_tier = "tier_2_exterior_interactive"
+                is_interactive = True
+            else:
+                spatial_tier = "tier_3_background_infill"
+                is_interactive = False
+
+            day_evening_states: Dict[str, str] = {}
+            if spatial_tier in ("tier_1_enterable", "tier_2_exterior_interactive"):
+                day_evening_states = {
+                    "day": "주간 영업·개방 상태 (자연광·출입구 개방·덧문 해제)",
+                    "evening": "일몰 이후 야간 상태 (외부·실내 등화 점등, 일부 점포 덧문·셔터 전환)",
+                }
+
             items.append(
                 BuildingPlacementItem(
                     id=bid,
@@ -378,9 +599,13 @@ class AXNodeEngine:
                     label=label,
                     building_role=role,
                     render_zone=zone,
+                    spatial_tier=spatial_tier,
+                    interactive=is_interactive,
                     is_enterable=is_enterable,
                     is_evidence_gap_default=is_gap_default,
                     user_overridden=user_overridden,
+                    default_era_variant=default_era_variant,
+                    day_evening_states=day_evening_states,
                     x=x,
                     y=y,
                     wgs84_lat=lat,
@@ -397,8 +622,8 @@ class AXNodeEngine:
                     map_verification_status=str(r["mapStatus"]) if r.get("mapStatus") else None,
                     wkt_footprint=wkt,
                     geojson_ring=ring,
-                    valid_from=str(r["vf"]) if r.get("vf") else None,
-                    valid_to=str(r["vt"]) if r.get("vt") else None,
+                    valid_from=vf_str,
+                    valid_to=vt_str,
                     raw_facade_spec=facade_spec,
                     raw_interior_spec=interior_spec,
                     override_note=override_note,
@@ -452,6 +677,11 @@ class AXNodeEngine:
 
             ring = rotated_rect_wgs84_ring(geo.block_id, lx, ly, lot.width_m, lot.depth_m, orient) if geo_cfg else []
             wkt = wgs84_wkt_polygon(geo.block_id, lx, ly, lot.width_m, lot.depth_m, orient) if geo_cfg else ""
+            custom_tier = (
+                "tier_1_enterable"
+                if is_ent
+                else ("tier_2_exterior_interactive" if not _is_unidentified_role(role) else "tier_3_background_infill")
+            )
             items.append(
                 BuildingPlacementItem(
                     id=lot.id,
@@ -459,9 +689,17 @@ class AXNodeEngine:
                     label=label,
                     building_role=role,
                     render_zone="walkable" if is_ent else "exterior_only",
+                    spatial_tier=custom_tier,
+                    interactive=(custom_tier != "tier_3_background_infill"),
                     is_enterable=is_ent,
                     is_evidence_gap_default=_is_unidentified_role(role),
                     user_overridden=True,
+                    default_era_variant=str(era_info["ref_year"]),
+                    day_evening_states=(
+                        {"day": "주간 영업·개방 상태", "evening": "일몰 이후 야간 등화 상태"}
+                        if custom_tier != "tier_3_background_infill"
+                        else {}
+                    ),
                     x=lx,
                     y=ly,
                     wgs84_lat=round(lot.lat, 7),
@@ -489,13 +727,119 @@ class AXNodeEngine:
                 )
             )
 
+        # Autonomously place requested narrative/story places via urban-morphology rules (zero deletions)
+        self._last_placed_story_places = {}
+        if req.requested_story_places:
+            placed_stories = self.urban_layout.place_story_places(
+                story_requests=req.requested_story_places,
+                geo=geo,
+                existing_buildings=items,
+                preserved_empty_zones=req.preserved_empty_zones,
+                block_size_m=geo.block_size_m,
+            )
+            for sp_rec in placed_stories:
+                sp_id = sp_rec["id"]
+                self._last_placed_story_places[sp_id] = sp_rec
+                role = sp_rec["role"]
+                label = sp_rec["label"]
+                is_ent = bool(sp_rec["enterable"])
+                h = float(sp_rec["height_m"])
+                sx, sy = float(sp_rec["x"]), float(sp_rec["y"])
+                sw, sd = float(sp_rec["width_m"]), float(sp_rec["depth_m"])
+                orient = float(sp_rec["orientation_deg"])
+                inferred = self.generalizer.infer_typology_from_kg(
+                    int(era_info["ref_year"]), geo.cultural_context, role=role
+                )
+                vb = inferred.get("variance_bounds", {})
+                facade_spec = {
+                    "roof": (vb.get("roof_types") or [None])[0],
+                    "walls": (vb.get("wall_materials") or [None])[0],
+                    "windows": (vb.get("window_styles") or [None])[0],
+                    "entrance": (vb.get("entrance_types") or [None])[0],
+                }
+                facade_spec = {k: v for k, v in facade_spec.items() if v is not None}
+                interior_spec = {"rooms": vb.get("interior_rooms", []) or ["주 공간"]} if is_ent else None
+
+                if sp_id in req.building_overrides:
+                    ov = req.building_overrides[sp_id]
+                    if ov.role:
+                        role = ov.role
+                    if ov.label:
+                        label = ov.label
+                    if ov.enterable is not None:
+                        is_ent = ov.enterable
+                    if ov.height_m is not None:
+                        h = float(ov.height_m)
+                    if ov.facade_patch:
+                        facade_spec.update(ov.facade_patch)
+                    if ov.interior_patch:
+                        interior_spec = dict(interior_spec or {})
+                        interior_spec.update(ov.interior_patch)
+
+                if geo_cfg:
+                    slat, slon = local_to_wgs84(geo.block_id, sx, sy)
+                    sring = rotated_rect_wgs84_ring(geo.block_id, sx, sy, sw, sd, orient)
+                    swkt = wgs84_wkt_polygon(geo.block_id, sx, sy, sw, sd, orient)
+                else:
+                    slat, slon = geo.origin_lat, geo.origin_lon
+                    sring = []
+                    swkt = ""
+                sp_tier = "tier_1_enterable" if is_ent else "tier_2_exterior_interactive"
+                items.append(
+                    BuildingPlacementItem(
+                        id=sp_id,
+                        uri=str(INST[f"story_place/{sp_id}"]),
+                        label=label,
+                        building_role=role,
+                        render_zone="walkable" if is_ent else "exterior_only",
+                        spatial_tier=sp_tier,
+                        interactive=True,
+                        is_enterable=is_ent,
+                        is_evidence_gap_default=False,
+                        user_overridden=False,
+                        default_era_variant=str(era_info["ref_year"]),
+                        day_evening_states={
+                            "day": "주간 영업·생활 개방 상태 (자연광·출입구 개방)",
+                            "evening": "일몰 이후 야간 상태 (실내·출입구 등화 점등)",
+                        },
+                        x=sx,
+                        y=sy,
+                        wgs84_lat=slat,
+                        wgs84_lon=slon,
+                        width_m=sw,
+                        depth_m=sd,
+                        height_m=h,
+                        orientation_deg=orient,
+                        distance_from_center_m=round(math.hypot(sx, sy), 1),
+                        faces_road=sp_rec.get("faces_road"),
+                        archetype_uri=inferred.get("archetype_uri"),
+                        map_verification_status="autonomous_morphology_placed",
+                        wkt_footprint=swkt,
+                        geojson_ring=sring,
+                        raw_facade_spec=facade_spec,
+                        raw_interior_spec=interior_spec,
+                        override_note=sp_rec.get("placement_rationale"),
+                        provenance=ProvenanceGuard(
+                            epistemic_status="Generalized",
+                            tier="L2",
+                            confidence_score=0.65,
+                            requires_disclosure=True,
+                            disclosure_badge="서사 추정 배치",
+                        ),
+                    )
+                )
+
         items.sort(key=lambda b: (0 if b.is_enterable else (1 if b.render_zone == "exterior_only" else 2), b.id))
+        tier_counts: Dict[str, int] = {}
+        for b in items:
+            tier_counts[b.spatial_tier] = tier_counts.get(b.spatial_tier, 0) + 1
         return BuildingPlacementOutput(
             total_footprints=len(items),
             enterable_ids=[b.id for b in items if b.is_enterable],
             exterior_only_ids=[b.id for b in items if not b.is_enterable and b.render_zone != "horizon_only"],
             horizon_landmark_ids=[b.id for b in items if b.render_zone == "horizon_only"],
             evidence_gap_default_ids=[b.id for b in items if b.is_evidence_gap_default],
+            tier_counts=tier_counts,
             buildings=items,
         )
 
@@ -596,8 +940,10 @@ class AXNodeEngine:
         self,
         placement: BuildingPlacementOutput,
         generalization: StructureGeneralizationOutput,
+        geo: Optional[GeographyTerrainOutput] = None,
     ) -> BuildingExteriorOutput:
         gen_by_id = {g.building_id: g for g in generalization.items}
+        cultural_ctx = geo.cultural_context if geo else ""
         exteriors: List[ExteriorSpecItem] = []
 
         for b in placement.buildings:
@@ -606,6 +952,19 @@ class AXNodeEngine:
                 gen_fac = gen_by_id[b.id].default_template.get("facade", {})
                 for k, v in gen_fac.items():
                     if k not in spec or spec[k] is None:
+                        spec[k] = v
+
+            # Fill missing exterior architectural fields domain-agnostically (never overwrite KG triples!)
+            if b.spatial_tier != "horizon_zone":
+                sp_meta = self._last_placed_story_places.get(b.id, {})
+                defaults = infer_default_exterior_spec(
+                    building_role=b.building_role,
+                    cultural_context=cultural_ctx,
+                    height_m=b.height_m,
+                    contrast_tier=sp_meta.get("contrast_tier"),
+                )
+                for k, v in defaults.items():
+                    if not spec.get(k):
                         spec[k] = v
 
             signboards = spec.get("signboards", [])
@@ -658,41 +1017,41 @@ class AXNodeEngine:
                 continue
 
             ispec = dict(b.raw_interior_spec or {})
-            room_specs: List[InteriorRoomSpec] = []
-            for rs in ispec.get("room_specs", []):
-                room_specs.append(
-                    InteriorRoomSpec(
-                        interior_space_id=str(rs["id"]),
-                        uri=rs.get("uri"),
-                        label=str(rs["label"]),
-                        room_name=str(rs["room_name"]),
-                        environment_conditions=list(rs.get("environment_conditions", [])),
-                    )
+            sp_meta = self._last_placed_story_places.get(b.id, {})
+            contrast_tier = sp_meta.get("contrast_tier")
+            part = self.interior_layout.partition_building_interior(
+                building_id=b.id,
+                building_label=b.label,
+                building_role=b.building_role,
+                width_m=b.width_m,
+                depth_m=b.depth_m,
+                height_m=b.height_m,
+                cultural_context=geo.cultural_context,
+                contrast_tier=contrast_tier,
+                existing_kg_rooms=ispec.get("room_specs", []),
+            )
+
+            room_specs: List[InteriorRoomSpec] = [
+                InteriorRoomSpec(
+                    interior_space_id=str(rm["interior_space_id"]),
+                    uri=rm.get("uri"),
+                    label=str(rm["label"]),
+                    room_name=str(rm["room_name"]),
+                    zone_role=rm.get("zone_role"),
+                    bounds_local_m=dict(rm.get("bounds_local_m", {})),
+                    floor_finish=rm.get("floor_finish"),
+                    wall_finish=rm.get("wall_finish"),
+                    lighting_fixture=rm.get("lighting_fixture"),
+                    environment_conditions=list(rm.get("environment_conditions", [])),
                 )
-
-            rooms = list(ispec.get("rooms", []))
-            if not rooms and b.id in gen_by_id:
-                rooms = list(gen_by_id[b.id].default_template.get("interior", {}).get("rooms", []))
-            if not rooms:
-                inferred = self.generalizer.infer_typology_from_kg(int(era_info["ref_year"]), geo.cultural_context, role=b.building_role)
-                rooms = list(inferred.get("variance_bounds", {}).get("interior_rooms", [])) or ["주 공간"]
-
-            if not room_specs:
-                for idx, rname in enumerate(rooms, start=1):
-                    room_specs.append(
-                        InteriorRoomSpec(
-                            interior_space_id=f"{b.id}_room_{idx}",
-                            uri=None,
-                            label=f"{b.label} {rname}",
-                            room_name=rname,
-                            environment_conditions=[],
-                        )
-                    )
+                for rm in part["rooms"]
+            ]
+            rooms = [rs.room_name for rs in room_specs]
 
             allowed_catalog: List[AllowedCatalogItem] = []
             for oid, cr in sorted(catalog_by_id.items()):
                 aroles = _parse_allowed_roles(cr.get("allowedRoles"))
-                if not aroles or b.building_role in aroles or "general" in aroles:
+                if catalog_role_priority(b.building_role, aroles, item_category=_short_id(cr["type"])) is not None:
                     allowed_catalog.append(
                         AllowedCatalogItem(
                             id=oid,
@@ -712,8 +1071,10 @@ class AXNodeEngine:
                     building_role=b.building_role,
                     rooms=rooms,
                     room_specs=room_specs,
-                    circulation=ispec.get("circulation"),
-                    wall_finish=ispec.get("walls"),
+                    circulation=ispec.get("circulation") or part["circulation"],
+                    wall_finish=ispec.get("walls") or part["wall_finish"],
+                    floor_finish=part["floor_finish"],
+                    interior_envelope_m=part["envelope_m"],
                     epistemic_note=ispec.get("epistemic_note"),
                     allowed_object_scope_roles=[b.building_role],
                     allowed_object_catalog=allowed_catalog,
@@ -724,7 +1085,7 @@ class AXNodeEngine:
         return InteriorSpaceOutput(enterable_count=len(interiors), interiors=interiors)
 
     # =========================================================================
-    # STAGE 7c (Node 6): 객체 구성 + 1st-Class ObjectState + InteriorSpace 귀속
+    # STAGE 7c (Node 6): 객체 구성 + 1st-Class ObjectState + 3-Tier/7-Category 합성
     # =========================================================================
     def node_06_object_composition(
         self,
@@ -732,51 +1093,151 @@ class AXNodeEngine:
         geo: GeographyTerrainOutput,
         placement: BuildingPlacementOutput,
         interiors: Optional[InteriorSpaceOutput] = None,
+        environment: Optional[EnvironmentProfileOutput] = None,
+        remediation_directives: Optional[Dict[str, Any]] = None,
     ) -> ObjectCompositionOutput:
         era_info = self.generalizer.resolve_temporal_anchor(req.era, self.raw_g)
+        ref_date_str = str(era_info["ref_date"])
+        ref_date_obj = self.temporal.parse_iso_date(ref_date_str)
         b_by_id = {b.id: b for b in placement.buildings}
+        story_tier_by_id = {sp.id: sp.contrast_tier for sp in req.requested_story_places}
+        room_specs_by_bldg: Dict[str, List[InteriorRoomSpec]] = {}
         room_by_bldg: Dict[str, List[str]] = {}
         if interiors:
             for item in interiors.interiors:
+                room_specs_by_bldg[item.building_id] = list(item.room_specs)
                 room_by_bldg[item.building_id] = [rs.interior_space_id for rs in item.room_specs]
 
-        catalog_rows = self.sparql.get_allowed_object_catalog(era_info["ref_date"])
+        # Per-(building_id, room_id) metric collision & host-surface trackers
+        room_floor_polys: Dict[Tuple[str, str], List[List[Tuple[float, float]]]] = {}
+        room_host_surfaces: Dict[Tuple[str, str], Dict[str, Tuple[float, float, float]]] = {}
+        room_surface_slot_idx: Dict[Tuple[str, str, str], int] = {}
+
+        def _pick_room_and_place(
+            bid: str,
+            preferred_zone: str,
+            size_m: Sequence[float],
+            surface: str,
+            anchor: str = "center",
+        ) -> Tuple[str, List[float], List[float], float]:
+            specs = room_specs_by_bldg.get(bid, [])
+            b_ref = b_by_id.get(bid)
+            chosen_rs: Optional[InteriorRoomSpec] = None
+            if specs:
+                chosen_rs = next((rs for rs in specs if rs.zone_role == preferred_zone), None)
+                if chosen_rs is None and preferred_zone in ("counter", "kitchen"):
+                    chosen_rs = next((rs for rs in specs if rs.zone_role == "main"), None)
+                if chosen_rs is None:
+                    chosen_rs = next((rs for rs in specs if rs.zone_role == "main"), specs[0])
+            rm_id = chosen_rs.interior_space_id if chosen_rs else f"{bid}_room_1"
+            if chosen_rs and chosen_rs.bounds_local_m:
+                rbounds = chosen_rs.bounds_local_m
+            else:
+                bw = float(b_ref.width_m) if b_ref else 8.0
+                bd = float(b_ref.depth_m) if b_ref else 8.0
+                rbounds = {
+                    "x_min": round(-bw / 2.0 + 0.35, 2),
+                    "x_max": round(bw / 2.0 - 0.35, 2),
+                    "y_min": round(-bd / 2.0 + 0.35, 2),
+                    "y_max": round(bd / 2.0 - 0.35, 2),
+                    "ceiling_h_m": round(min(max((float(b_ref.height_m) if b_ref else 4.0) - 0.8, 2.6), 4.0), 2),
+                }
+            rk = (bid, rm_id)
+            polys = room_floor_polys.setdefault(rk, [])
+            hosts = room_host_surfaces.setdefault(rk, {})
+            sk = (bid, rm_id, surface)
+            s_idx = room_surface_slot_idx.get(sk, 0)
+            room_surface_slot_idx[sk] = s_idx + 1
+            pos, clamped_sz, rot = self.interior_layout.assign_item_placement_in_room(
+                room_bounds=rbounds,
+                size_m=size_m,
+                surface=surface,
+                anchor=anchor,
+                occupied_floor_polys=polys,
+                host_surfaces=hosts,
+                slot_index=s_idx,
+            )
+            return rm_id, pos, clamped_sz, rot
+
+        def _facade_anchor_pos(b_ref: PlacedBuildingItem, size_m: Sequence[float], anchor: str = "front_center") -> List[float]:
+            bw = float(b_ref.width_m)
+            bd = float(b_ref.depth_m)
+            bh = float(b_ref.height_m)
+            fx = 0.0
+            if anchor == "front_right":
+                fx = round(bw * 0.25, 2)
+            elif anchor == "left":
+                fx = round(-bw * 0.25, 2)
+            fy = round(-bd / 2.0 - float(size_m[1]) / 2.0, 2)
+            fz = round(min(max(bh * 0.55, 1.8), 3.2), 2)
+            return [fx, fy, fz]
+
+        # Extract seasonal/diurnal cues (domain-agnostic, from EnvironmentReasoner)
+        sd_ctx = (environment.seasonal_diurnal_context if environment else {}) or {}
+        diurnal = sd_ctx.get("diurnal_cycle") or {}
+        sunset_hour = float(diurnal.get("sunset_hour", 18.0))
+        has_electric = diurnal.get("evening_lighting_mode", "electric_and_lamp") == "electric_and_lamp"
+        heating_active = bool(sd_ctx.get("heating_active", False))
+        pruned_uris: Set[str] = set((remediation_directives or {}).get("prune_object_uris", []))
+
+        catalog_rows = self.sparql.get_allowed_object_catalog(ref_date_str)
         catalog_by_id: Dict[str, Dict[str, Any]] = {}
         for r in catalog_rows:
             oid = _short_id(r["uri"])
             if oid not in catalog_by_id:
                 catalog_by_id[oid] = r
 
-        excluded_rows = self.sparql.get_temporally_excluded_objects(geo.block_uri, era_info["ref_date"])
+        excluded_rows = self.sparql.get_temporally_excluded_objects(geo.block_uri, ref_date_str)
         temporally_excluded = [
             {
                 "id": _short_id(r["uri"]),
+                "uri": str(r["uri"]),
                 "label": str(r["label"]),
+                "category": _short_id(r.get("type")) or "Publication",
                 "valid_from": str(r["vf"] or ""),
                 "valid_to": str(r["vt"] or ""),
-                "reason": f"요청 시대 기준({era_info['ref_date']})과 시간 구간 불일치",
+                "reason": f"요청 시대 기준({ref_date_str})과 시간 구간 불일치",
             }
             for r in excluded_rows
         ]
         excluded_by_id = {e["id"]: e for e in temporally_excluded}
 
-        placed_per_bldg: Dict[str, List[Tuple[str, bool]]] = {b.id: [] for b in placement.buildings if b.is_enterable}
+        # 1) Layer 1 Routing: KG Direct Objects for Tier 1 Enterable Buildings (primary-role affinity routing!)
+        enterable_bldgs = [b for b in placement.buildings if b.is_enterable]
+        placed_per_bldg: Dict[str, List[Tuple[str, bool]]] = {b.id: [] for b in enterable_bldgs}
+        assigned_kg_oids: Set[str] = set()
+
+        # Pass 1a: Directly pinned KG items (hso:locatedIn an enterable building)
         for oid, r in sorted(catalog_by_id.items()):
             loc_id = _short_id(r.get("loc"))
             if loc_id in placed_per_bldg:
                 b = b_by_id[loc_id]
                 aroles = _parse_allowed_roles(r.get("allowedRoles"))
-                if not aroles or b.building_role in aroles or "general" in aroles:
+                cat = _short_id(r["type"])
+                if catalog_role_priority(b.building_role, aroles, item_category=cat) is not None:
                     placed_per_bldg[loc_id].append((oid, False))
+                    assigned_kg_oids.add(oid)
 
-        # Seed role-matched KG catalog items for enterable buildings that have no directly pinned items
-        for bid, obj_list in placed_per_bldg.items():
-            if not obj_list:
-                b = b_by_id[bid]
-                for oid, r in sorted(catalog_by_id.items()):
-                    aroles = _parse_allowed_roles(r.get("allowedRoles"))
-                    if b.building_role in aroles:
-                        obj_list.append((oid, False))
+        # Pass 1b: Unpinned KG items -> route to the highest-priority (lowest-rank) enterable building
+        # (e.g., bookstore beats theater for Publication items instead of alphabetical stealing!)
+        for oid, r in sorted(catalog_by_id.items()):
+            if oid in assigned_kg_oids:
+                continue
+            aroles = _parse_allowed_roles(r.get("allowedRoles"))
+            cat = _short_id(r["type"])
+            best_bid: Optional[str] = None
+            best_rank: Optional[Tuple[int, str]] = None
+            for b in enterable_bldgs:
+                pr = catalog_role_priority(b.building_role, aroles, item_category=cat)
+                if pr is None:
+                    continue
+                cand_key = (pr, b.id)
+                if best_rank is None or cand_key < best_rank:
+                    best_rank = cand_key
+                    best_bid = b.id
+            if best_bid is not None:
+                placed_per_bldg[best_bid].append((oid, False))
+                assigned_kg_oids.add(oid)
 
         rejected: List[Dict[str, str]] = []
         for bid, ov in req.object_overrides.items():
@@ -832,18 +1293,137 @@ class AXNodeEngine:
             placed_per_bldg[bid] = validated_list
 
         placed_items: List[PlacedObjectItem] = []
+        seen_obj_ids: Set[str] = set()
         absent_count = 0
+
+        def _append_item(item: PlacedObjectItem) -> None:
+            nonlocal absent_count
+            if item.uri in pruned_uris or item.id in seen_obj_ids:
+                return
+            seen_obj_ids.add(item.id)
+            if item.is_absent_slot or item.category == "AbsentObjectSlot":
+                item.is_absent_slot = True
+                absent_count += 1
+            placed_items.append(item)
+
+        # 2) Layer 2: 1st-Class RDF Signboard parts -> Exterior Interactive Equipment items (Tier 1 & Tier 2)
+        for b in placement.buildings:
+            if b.spatial_tier not in ("tier_1_enterable", "tier_2_exterior_interactive"):
+                continue
+            sb_list = b.raw_facade_spec.get("signboards") or []
+            if isinstance(sb_list, str):
+                sb_list = [sb_list]
+            if not sb_list:
+                continue
+            sb_text = str(sb_list[0]).strip()
+            if not sb_text:
+                continue
+            sb_id = f"signboard_{_slugify_token(b.id)}"
+            st_spec, de_tr = _build_day_evening_state(
+                day_desc=f"주간 자연광 아래 '{sb_text}' 간판 판독 상태",
+                evening_desc=f"일몰 이후 외부 등화 아래 '{sb_text}' 간판 야간 조명 상태",
+                sunset_hour=sunset_hour,
+            )
+            sb_prov = b.provenance.model_copy(deep=True)
+            sb_sz = [round(min(max(b.width_m * 0.45, 1.4), 3.6), 2), 0.18, 0.55]
+            _append_item(
+                PlacedObjectItem(
+                    id=sb_id,
+                    uri=str(INST[f"item/{sb_id}"]),
+                    label=f"{b.label} 간판 ({sb_text})",
+                    category="Equipment",
+                    building_id=b.id,
+                    interior_space_id=None,
+                    placement_scope="exterior_facade",
+                    synthesis_origin="kg_signboard",
+                    building_label=b.label,
+                    building_role=b.building_role,
+                    allowed_roles=[b.building_role],
+                    evidence_tier=_classify_evidence_tier(sb_prov.epistemic_status),
+                    era_note=f"{ref_date_str} 기준 KG 1급 Signboard 부재 귀속 ({geo.signboard_direction} 표기)",
+                    analogy_rationale="건물 1급 RDF Signboard 부재로부터 도출된 외부 상호작용 간판",
+                    day_evening_transitions=de_tr,
+                    state=st_spec,
+                    local_pos_m=_facade_anchor_pos(b, sb_sz, "front_center"),
+                    size_m=sb_sz,
+                    rot_deg=0.0,
+                    placement_surface="wall_south",
+                    valid_from=b.valid_from,
+                    valid_to=b.valid_to,
+                    provenance=sb_prov,
+                )
+            )
+
+        # 3) Layer 4A: Tier 1 Role-Differentiated Architectural Furniture & Equipment FIRST
+        # (establishes floor footprints + tabletop/countertop/shelf host surfaces inside each room!)
+        for b in enterable_bldgs:
+            contrast_tier = story_tier_by_id.get(b.id)
+            role_slots = self.interior_layout.get_role_interior_slots(
+                building_role=b.building_role,
+                contrast_tier=contrast_tier,
+                cultural_context=geo.cultural_context,
+                has_electric=has_electric,
+                heating_active=heating_active,
+            )
+            for sl in role_slots:
+                scope = sl["scope"]
+                item_id = f"{_slugify_token(b.id)}_{sl['slug']}"
+                st_spec, de_tr = _build_day_evening_state(
+                    day_desc=sl["day"],
+                    evening_desc=sl["evening"],
+                    sunset_hour=sunset_hour,
+                )
+                synth_prov = ProvenanceGuard(
+                    epistemic_status="Generalized",
+                    tier="L2",
+                    confidence_score=0.66,
+                    requires_disclosure=True,
+                    disclosure_badge="일반화 추정",
+                    source_ids=list(b.provenance.source_ids),
+                )
+                if scope == "interior":
+                    rm_id, lpos, lsz, lrot = _pick_room_and_place(
+                        b.id, sl["zone"], sl["size"], sl["surface"], sl.get("anchor", "center")
+                    )
+                else:
+                    rm_id = None
+                    lsz = [round(float(v), 2) for v in sl["size"]]
+                    lpos = _facade_anchor_pos(b, lsz, sl.get("anchor", "front_center"))
+                    lrot = 0.0
+                _append_item(
+                    PlacedObjectItem(
+                        id=item_id,
+                        uri=str(INST[f"item/{item_id}"]),
+                        label=f"{b.label} {sl['label']}",
+                        category=sl["category"],
+                        building_id=b.id,
+                        interior_space_id=rm_id,
+                        placement_scope=scope,
+                        synthesis_origin="kg_role_synthesized",
+                        building_label=b.label,
+                        building_role=b.building_role,
+                        allowed_roles=[b.building_role],
+                        evidence_tier="curated_or_estimated",
+                        era_note=f"{ref_date_str} 기준 {b.building_role} 유형·실내 구획({sl['zone']})·계절/주야 조건 일반화 추론",
+                        analogy_rationale=f"건물 역할({b.building_role})·기능 구획({sl['zone']}) 및 계절·조도 맥락({sd_ctx.get('season_band', 'general')}) 기반 범용 실내 객체 배치",
+                        day_evening_transitions=de_tr,
+                        state=st_spec,
+                        local_pos_m=lpos,
+                        size_m=lsz,
+                        rot_deg=lrot,
+                        placement_surface=sl["surface"],
+                        provenance=synth_prov,
+                    )
+                )
+
+        # 4) Layer 1 Placement: Mount routed KG Direct Catalog items onto each Tier 1 room's host furniture!
         for bid, pairs in placed_per_bldg.items():
             b = b_by_id[bid]
-            room_ids = room_by_bldg.get(bid, [])
-            default_room_id = room_ids[0] if room_ids else f"{bid}_room_1"
             for oid, is_custom in pairs:
                 r = catalog_by_id[oid]
                 obj_uri = str(r["uri"])
                 cat = _short_id(r["type"])
                 is_absent = (cat == "AbsentObjectSlot")
-                if is_absent:
-                    absent_count += 1
                 raw_state = self.sparql.get_object_states(obj_uri)
                 if not raw_state["allowed_states"] and cat in CATEGORY_DEFAULT_STATES:
                     d_st = CATEGORY_DEFAULT_STATES[cat]
@@ -876,31 +1456,415 @@ class AXNodeEngine:
                     ],
                 )
                 pub_status = _short_id(r["pubStatus"]) if r.get("pubStatus") else None
-                placed_items.append(
+                prov = self._provenance(obj_uri, r["ep"], r["conf"], r["disc"])
+                era_note = f"{ref_date_str} 기준 유효"
+                if is_absent:
+                    era_note = f"{ref_date_str} 기준 실물 미배치 — 의도적 빈자리(AbsentObjectSlot)"
+                surf = "table_top" if cat in ("Publication", "AbsentObjectSlot", "EverydayItem", "FoodAndUtensil") else "floor"
+                sz_hint = [0.28, 0.22, 0.05] if cat in ("Publication", "AbsentObjectSlot") else [0.6, 0.5, 0.6]
+                rm_id, lpos, lsz, lrot = _pick_room_and_place(bid, "main", sz_hint, surf, "center")
+                _append_item(
                     PlacedObjectItem(
                         id=oid,
                         uri=obj_uri,
                         label=str(r["label"]),
                         category=cat,
                         building_id=bid,
-                        interior_space_id=default_room_id,
+                        interior_space_id=rm_id,
+                        placement_scope="interior",
+                        synthesis_origin="kg_direct",
                         building_label=b.label,
                         building_role=b.building_role,
                         allowed_roles=_parse_allowed_roles(r.get("allowedRoles")),
                         price_text=str(r["price"]) if r.get("price") else None,
                         publication_status=pub_status,
+                        evidence_tier=_classify_evidence_tier(prov.epistemic_status),
+                        era_note=era_note,
+                        analogy_rationale="KG 1차 사료 직접 귀속 객체" if prov.epistemic_status == "Confirmed" else "동시대 동일 권역 KG 카탈로그 일반화",
                         state=state_spec,
+                        local_pos_m=lpos,
+                        size_m=lsz,
+                        rot_deg=lrot,
+                        placement_surface=surf,
                         is_absent_slot=is_absent,
                         user_customized=is_custom,
                         valid_from=str(r["vf"]) if r.get("vf") else None,
                         valid_to=str(r["vt"]) if r.get("vt") else None,
-                        provenance=self._provenance(obj_uri, r["ep"], r["conf"], r["disc"]),
+                        provenance=prov,
                     )
                 )
+
+        # 4b) Curated reading copies for affluent/scholar residences when KG publications went to bookstore
+        for b in enterable_bldgs:
+            fam = classify_functional_family(b.building_role, contrast_tier=story_tier_by_id.get(b.id))
+            if fam != "affluent_residence":
+                continue
+            existing_pubs = [o for o in placed_items if o.building_id == b.id and o.category == "Publication"]
+            if existing_pubs:
+                continue
+            added_reads = 0
+            for oid, r in sorted(catalog_by_id.items()):
+                if added_reads >= 2:
+                    break
+                if _short_id(r["type"]) != "Publication":
+                    continue
+                aroles = _parse_allowed_roles(r.get("allowedRoles"))
+                if catalog_role_priority(b.building_role, aroles, item_category="Publication") is None:
+                    continue
+                copy_id = f"{_slugify_token(b.id)}_study_{_slugify_token(oid)}"
+                st_spec, de_tr = _build_day_evening_state(
+                    day_desc="주간 서재 책상·책장 비치 열람 상태",
+                    evening_desc="야간 밝은 서재 전등 아래 독서·참고 상태",
+                    sunset_hour=sunset_hour,
+                )
+                p_prov = self._provenance(str(r["uri"]), r["ep"], r["conf"], r["disc"])
+                p_prov.epistemic_status = "Generalized"
+                p_prov.tier = "L2"
+                p_prov.requires_disclosure = True
+                p_prov.disclosure_badge = "서재 비치 일반화"
+                rm_id, lpos, lsz, lrot = _pick_room_and_place(b.id, "main", [0.26, 0.2, 0.04], "table_top", "center")
+                _append_item(
+                    PlacedObjectItem(
+                        id=copy_id,
+                        uri=str(INST[f"item/{copy_id}"]),
+                        label=f"{b.label} 서재 비치 {r['label']}",
+                        category="Publication",
+                        building_id=b.id,
+                        interior_space_id=rm_id,
+                        placement_scope="interior",
+                        synthesis_origin="kg_role_synthesized",
+                        building_label=b.label,
+                        building_role=b.building_role,
+                        allowed_roles=list(dict.fromkeys([b.building_role] + aroles)),
+                        price_text=str(r["price"]) if r.get("price") else None,
+                        publication_status=_short_id(r["pubStatus"]) if r.get("pubStatus") else None,
+                        evidence_tier="curated_or_estimated",
+                        era_note=f"{ref_date_str} 기준 동시대 유효 KG 간행물 서재 비치 일반화",
+                        analogy_rationale=f"KG 유효 간행물({r['label']})을 지식인/부유 주거 서재 구획에 일반화 배치",
+                        day_evening_transitions=de_tr,
+                        state=st_spec,
+                        local_pos_m=lpos,
+                        size_m=lsz,
+                        rot_deg=lrot,
+                        placement_surface="table_top",
+                        valid_from=str(r["vf"]) if r.get("vf") else None,
+                        valid_to=str(r["vt"]) if r.get("vt") else None,
+                        provenance=p_prov,
+                    )
+                )
+                added_reads += 1
+
+        # 5) Layer 3: Automatic KG Discontinuity AbsentObjectSlot synthesis (primary-role routed!)
+        if absent_count == 0 and ref_date_obj is not None:
+            active_rules = [
+                e for e in self.sparql.get_events(geo.block_uri, ref_date_str, limit=20)
+                if _short_id(e["type"]) == "RegulatoryRule"
+            ]
+            for er in excluded_rows:
+                vt_d = self.temporal.parse_iso_date(er.get("vt"))
+                if vt_d is None:
+                    continue
+                delta_days = (ref_date_obj - vt_d).days
+                pub_st = _short_id(er.get("pubStatus")) if er.get("pubStatus") else ""
+                is_recent_discontinued = (
+                    0 < delta_days <= 365
+                    and (pub_st in ("StatusDiscontinued", "StatusSuspended", "StatusConfiscated", "StatusBanned") or bool(active_rules))
+                )
+                if not is_recent_discontinued:
+                    continue
+                aroles = _parse_allowed_roles(er.get("allowedRoles"))
+                ranked_targets: List[Tuple[int, str, PlacedBuildingItem]] = []
+                for b in placement.buildings:
+                    if b.spatial_tier not in ("tier_1_enterable", "tier_2_exterior_interactive"):
+                        continue
+                    pr = catalog_role_priority(b.building_role, aroles, item_category="AbsentObjectSlot")
+                    if pr is None:
+                        continue
+                    tier_bias = 0 if b.is_enterable else 100
+                    ranked_targets.append((tier_bias + pr, b.id, b))
+                ranked_targets.sort(key=lambda t: (t[0], t[1]))
+                target_b = (
+                    ranked_targets[0][2]
+                    if ranked_targets
+                    else next((b for b in placement.buildings if b.spatial_tier == "tier_1_enterable"), None)
+                )
+                if target_b is None:
+                    continue
+                oid_base = _slugify_token(_short_id(er["uri"]))
+                slot_id = f"absent_slot_{oid_base}"
+                scope = "interior" if target_b.is_enterable else "exterior_facade"
+                if scope == "interior":
+                    rm_id, lpos, lsz, lrot = _pick_room_and_place(
+                        target_b.id, "main", [0.34, 0.24, 0.06], "table_top", "center"
+                    )
+                    surf = "table_top"
+                else:
+                    rm_id = None
+                    lsz = [0.34, 0.24, 0.06]
+                    lpos = _facade_anchor_pos(target_b, lsz, "front_center")
+                    lrot = 0.0
+                    surf = "wall_south"
+                slot_prov = ProvenanceGuard(
+                    epistemic_status="Generalized",
+                    tier="L2",
+                    confidence_score=0.82,
+                    requires_disclosure=True,
+                    disclosure_badge="단절 빈자리(AbsentObjectSlot)",
+                    source_ids=target_b.provenance.source_ids,
+                )
+                _append_item(
+                    PlacedObjectItem(
+                        id=slot_id,
+                        uri=str(INST[f"item/{slot_id}"]),
+                        label=f"{er['label']} 단절·부재 슬롯 (빈자리)",
+                        category="AbsentObjectSlot",
+                        building_id=target_b.id,
+                        interior_space_id=rm_id,
+                        placement_scope=scope,
+                        synthesis_origin="kg_discontinuity_slot",
+                        building_label=target_b.label,
+                        building_role=target_b.building_role,
+                        allowed_roles=aroles or [target_b.building_role],
+                        publication_status=pub_st or "StatusDiscontinued",
+                        evidence_tier="curated_or_estimated",
+                        era_note=f"{ref_date_str} 기준 {vt_d.isoformat()} 종료/단절({pub_st or 'ceased'})로 실물 미배치 — 의도적 빈자리(AbsentObjectSlot)",
+                        analogy_rationale=f"KG 시간 단절 객체({er['label']}, validTo={vt_d.isoformat()})를 시대착오 없이 부재 슬롯으로 표현",
+                        state=ObjectStateSpec(
+                            initial_state="absent_marker",
+                            allowed_states=["absent_marker"],
+                            state_descriptions={"absent_marker": f"{vt_d.isoformat()} 이후 실물 부재 안내 슬롯"},
+                        ),
+                        local_pos_m=lpos,
+                        size_m=lsz,
+                        rot_deg=lrot,
+                        placement_surface=surf,
+                        is_absent_slot=True,
+                        provenance=slot_prov,
+                    )
+                )
+                break  # Synthesize primary recent discontinuity slot without over-populating
+
+        # 6) Layer 4B: Tier 2 Exterior-Only Landmark Interactive Items (strictly 0 interior objects, concise <= 3 total)
+        for b in placement.buildings:
+            if b.spatial_tier != "tier_2_exterior_interactive":
+                continue
+            existing_for_b = [o for o in placed_items if o.building_id == b.id]
+            existing_cats = {o.category for o in existing_for_b}
+
+            if "Publication" not in existing_cats:
+                for oid, r in sorted(catalog_by_id.items()):
+                    if _short_id(r["type"]) != "Publication":
+                        continue
+                    aroles = _parse_allowed_roles(r.get("allowedRoles"))
+                    if catalog_role_priority(b.building_role, aroles, item_category="Publication") is not None and b.building_role in aroles:
+                        ext_pub_id = f"ext_{_slugify_token(b.id)}_{_slugify_token(oid)}"
+                        st_spec, de_tr = _build_day_evening_state(
+                            day_desc="주간 점두 진열·표지 노출 상태",
+                            evening_desc="일몰 이후 실내 반입·덧문 마감 상태",
+                            sunset_hour=sunset_hour,
+                        )
+                        p_prov = self._provenance(str(r["uri"]), r["ep"], r["conf"], r["disc"])
+                        if p_prov.epistemic_status == "Confirmed":
+                            p_prov.epistemic_status = "Generalized"
+                            p_prov.tier = "L2"
+                            p_prov.requires_disclosure = True
+                            p_prov.disclosure_badge = "일반화 추정"
+                        pub_sz = [0.6, 0.35, 0.8]
+                        _append_item(
+                            PlacedObjectItem(
+                                id=ext_pub_id,
+                                uri=str(INST[f"item/{ext_pub_id}"]),
+                                label=f"{b.label} 점두 진열 {r['label']}",
+                                category="Publication",
+                                building_id=b.id,
+                                interior_space_id=None,
+                                placement_scope="exterior_facade",
+                                synthesis_origin="kg_role_synthesized",
+                                building_label=b.label,
+                                building_role=b.building_role,
+                                allowed_roles=aroles,
+                                price_text=str(r["price"]) if r.get("price") else None,
+                                publication_status=_short_id(r["pubStatus"]) if r.get("pubStatus") else None,
+                                evidence_tier="curated_or_estimated",
+                                era_note=f"{ref_date_str} 기준 업종({b.building_role}) 정합 KG 간행물 점두 배치",
+                                analogy_rationale=f"KG 유효 간행물({r['label']})을 동일 업종({b.building_role}) 외부 진열대로 일반화 배치",
+                                day_evening_transitions=de_tr,
+                                state=st_spec,
+                                local_pos_m=_facade_anchor_pos(b, pub_sz, "front_right"),
+                                size_m=pub_sz,
+                                rot_deg=0.0,
+                                placement_surface="wall_south",
+                                valid_from=str(r["vf"]) if r.get("vf") else None,
+                                valid_to=str(r["vt"]) if r.get("vt") else None,
+                                provenance=p_prov,
+                            )
+                        )
+                        existing_cats.add("Publication")
+                        break
+
+            slots = _generic_role_functional_slots(
+                b.building_role,
+                is_enterable=False,
+                has_electric=has_electric,
+                heating_active=heating_active,
+            )
+            max_new = max(0, 3 - len([o for o in placed_items if o.building_id == b.id]))
+            added_here = 0
+            for sl in slots:
+                if added_here >= max_new:
+                    break
+                item_id = f"{_slugify_token(b.id)}_{sl['slug_suffix']}"
+                st_spec, de_tr = _build_day_evening_state(
+                    day_desc=sl["day_desc"],
+                    evening_desc=sl["evening_desc"],
+                    sunset_hour=sunset_hour,
+                )
+                synth_prov = ProvenanceGuard(
+                    epistemic_status="Generalized",
+                    tier="L2",
+                    confidence_score=0.62,
+                    requires_disclosure=True,
+                    disclosure_badge="일반화 추정",
+                    source_ids=list(b.provenance.source_ids),
+                )
+                ext_sz = [1.2, 0.35, 0.45]
+                _append_item(
+                    PlacedObjectItem(
+                        id=item_id,
+                        uri=str(INST[f"item/{item_id}"]),
+                        label=f"{b.label} {sl['label_suffix']}",
+                        category=sl["category"],
+                        building_id=b.id,
+                        interior_space_id=None,
+                        placement_scope="exterior_facade",
+                        synthesis_origin="kg_role_synthesized",
+                        building_label=b.label,
+                        building_role=b.building_role,
+                        allowed_roles=[b.building_role],
+                        evidence_tier="curated_or_estimated",
+                        era_note=f"{ref_date_str} 기준 {b.building_role} 유형·계절/주야 조건 일반화 추론",
+                        analogy_rationale=f"건물 역할({b.building_role}) 및 계절·조도 맥락({sd_ctx.get('season_band', 'general')})에 기반한 범용 외부 기능 객체 일반화",
+                        day_evening_transitions=de_tr,
+                        state=st_spec,
+                        local_pos_m=_facade_anchor_pos(b, ext_sz, "front_center"),
+                        size_m=ext_sz,
+                        rot_deg=0.0,
+                        placement_surface="wall_south",
+                        provenance=synth_prov,
+                    )
+                )
+                added_here += 1
+
+        # 5) Layer 5: Public Street / Infrastructure Interactive Objects (building_id=None, placement_scope="public_street")
+        infra_kinds = {inf.kind for inf in geo.infrastructure}
+        pub_street_specs: List[Dict[str, Any]] = []
+        if ("Road" in infra_kinds or "UtilityPole" in infra_kinds) and has_electric:
+            pub_street_specs.append({
+                "id": "street_wood_pole",
+                "label": f"{geo.block_label} 가로 전신주·가등 설비",
+                "category": "Equipment",
+                "day_desc": "주간 가로 전신주·가선 및 소등 가로등 상태",
+                "evening_desc": "일몰 이후 가로등 점등 및 야간 도로 조명 상태",
+                "rationale": "KG 도로 인프라 및 동시대 전력 통계 지표 기반 공공 가로 설비 일반화",
+            })
+        if "TransitTrack" in infra_kinds:
+            pub_street_specs.append({
+                "id": "street_transit_vehicle",
+                "label": f"{geo.block_label} 궤도 노면 전차 차량",
+                "category": "Vehicle",
+                "day_desc": "주간 궤도 운행 및 정류장 승하차 상태",
+                "evening_desc": "일몰 이후 전조등·차내등 점등 야간 운행 상태",
+                "rationale": "KG TransitTrack 궤도 및 통행량 관측 사료 기반 공공 교통 차량 일반화",
+            })
+        active_reg_rules = [
+            e for e in self.sparql.get_events(geo.block_uri, ref_date_str, limit=10)
+            if _short_id(e["type"]) == "RegulatoryRule"
+        ]
+        if active_reg_rules and "Road" in infra_kinds:
+            pub_street_specs.append({
+                "id": "street_regulatory_notice",
+                "label": f"{geo.block_label} 가로 통행·규범 게시물 ({active_reg_rules[0]['label']})",
+                "category": "Publication",
+                "day_desc": "주간 가로변 규범·안내 게시 상태",
+                "evening_desc": "야간 가로등 아래 게시 상태",
+                "rationale": f"KG 활성 RegulatoryRule({active_reg_rules[0]['label']}) 기반 가로 게시물 일반화",
+            })
+
+        # Time-dependent street/sidewalk event zones (e.g. evening stalls) -> public_street objects (building_id=None)
+        for ev in req.requested_street_events:
+            ev_slug = _slugify_token(ev.id)
+            day_active = ev.active_window in ("day", "both")
+            eve_active = ev.active_window in ("evening", "both")
+            pub_street_specs.append({
+                "id": f"{ev_slug}_stall_furniture",
+                "label": f"{ev.label} 노점 좌판·진열대 ({ev.stall_count}개소)",
+                "category": "Furniture",
+                "day_desc": "주간 보도 개방·좌판 전개 상태" if day_active else "주간 좌판 철수·보도 통행 개방 상태",
+                "evening_desc": "일몰 이후 보도변 좌판 전개·야간 개장 상태" if eve_active else "야간 철수 상태",
+                "rationale": ev.historical_basis or f"요청 가로 행사({ev.role}) 기반 주야 전환 보도 좌판 일반화",
+            })
+            pub_street_specs.append({
+                "id": f"{ev_slug}_evening_lamp",
+                "label": f"{ev.label} 가로 행사 조명 ({ev.light_source})",
+                "category": "Equipment",
+                "day_desc": "주간 소등·철수 대기 상태" if not day_active else "주간 보조 조명 대기 상태",
+                "evening_desc": f"일몰 이후 {ev.light_source} 점화·보도변 집중 조명 상태" if eve_active else "야간 소등 상태",
+                "rationale": ev.historical_basis or f"요청 가로 행사({ev.role}) 야간 점광원({ev.light_source}) 설비 일반화",
+            })
+            pub_street_specs.append({
+                "id": f"{ev_slug}_street_wares",
+                "label": f"{ev.label} 가로 진열·생활 판매품",
+                "category": "EverydayItem",
+                "day_desc": "주간 판매 진열 상태" if day_active else "주간 미배치(야간 개장 대기) 상태",
+                "evening_desc": "야간 노점 진열·호객 판매 상태" if eve_active else "야간 정리·보관 상태",
+                "rationale": ev.historical_basis or f"요청 가로 행사({ev.role}) 진열 소품 일반화",
+            })
+
+        for ps in pub_street_specs:
+            st_spec, de_tr = _build_day_evening_state(
+                day_desc=ps["day_desc"],
+                evening_desc=ps["evening_desc"],
+                sunset_hour=sunset_hour,
+            )
+            _append_item(
+                PlacedObjectItem(
+                    id=ps["id"],
+                    uri=str(INST[f"item/{ps['id']}"]),
+                    label=ps["label"],
+                    category=ps["category"],
+                    building_id=None,
+                    interior_space_id=None,
+                    placement_scope="public_street",
+                    synthesis_origin="kg_role_synthesized",
+                    building_label="공공 가로·인프라",
+                    building_role="public_street",
+                    allowed_roles=["public_street"],
+                    evidence_tier="curated_or_estimated",
+                    era_note=f"{ref_date_str} 기준 공공 가로 배치 (place_id=null 허용)",
+                    analogy_rationale=ps["rationale"],
+                    day_evening_transitions=de_tr,
+                    state=st_spec,
+                    provenance=ProvenanceGuard(
+                        epistemic_status="Generalized",
+                        tier="L2",
+                        confidence_score=0.72,
+                        requires_disclosure=True,
+                        disclosure_badge="일반화 추정",
+                    ),
+                )
+            )
+
+        cat_counts: Dict[str, int] = {}
+        scope_counts: Dict[str, int] = {}
+        for it in placed_items:
+            cat_counts[it.category] = cat_counts.get(it.category, 0) + 1
+            scope_counts[it.placement_scope] = scope_counts.get(it.placement_scope, 0) + 1
 
         return ObjectCompositionOutput(
             placed_count=len(placed_items),
             absent_slot_count=absent_count,
+            category_counts=cat_counts,
+            placement_scope_counts=scope_counts,
             objects=placed_items,
             rejected_object_overrides=rejected,
             temporally_excluded_objects=temporally_excluded,
@@ -977,12 +1941,17 @@ class AXNodeEngine:
         placement: Optional[BuildingPlacementOutput] = None,
         behaviors_out: Optional[BehaviorMovementOutput] = None,
         objects_out: Optional[ObjectCompositionOutput] = None,
+        environment: Optional[EnvironmentProfileOutput] = None,
     ) -> ActorPersonaOutput:
         era_info = self.generalizer.resolve_temporal_anchor(era, self.raw_g)
         rows = self.sparql.get_actors_for_block(geo.block_uri, era_info["ref_date"])
         if not rows:
             # Fallback without date filter if demographic records use year-span or timeless bindings
             rows = self.sparql.get_actors_for_block(geo.block_uri, None)
+
+        sd_ctx = (environment.seasonal_diurnal_context if environment else {}) or {}
+        attire_hint = str(sd_ctx.get("attire_layer_hint", "layered_transitional"))
+        season_band = str(sd_ctx.get("season_band", "general"))
 
         corridor_ids = [r["corridor_id"] for r in (behaviors_out.pedestrian_routes if behaviors_out else [])][:5]
         waypoints = [
@@ -996,6 +1965,7 @@ class AXNodeEngine:
 
         actors: List[ActorPersonaItem] = []
         seen: Set[str] = set()
+        seen_roles: Set[str] = set()
         for r in rows:
             uri = str(r["uri"])
             if uri in seen:
@@ -1039,21 +2009,73 @@ class AXNodeEngine:
                 )
             ]
 
+            kind_tok = _short_id(r["type"])
+            seen_roles.add(kind_tok)
             actors.append(
                 ActorPersonaItem(
                     id=aid,
                     uri=uri,
                     label=str(r["label"]),
-                    kind=_short_id(r["type"]),
+                    kind=kind_tok,
                     location_id=_short_id(r["loc"]),
                     population_ratio=round(float(r["ratio"] or 0.1), 4),
-                    roles=[_short_id(r["type"])],
-                    costume_norm="KG 원천 인구·복식 사료 기준 (세부 착장은 출처 사료 확인)",
+                    roles=[kind_tok],
+                    costume_norm=f"KG 원천 인구·복식 사료 기준 (계절={season_band}, 착장단계={attire_hint})",
                     behaviors=actor_behaviors,
                     movement_paths=actor_paths,
                     provenance=prov,
                 )
             )
+
+        # Synthesize grounded CharacterRole actors for Tier 1 enterable venues lacking an explicit role actor
+        for eb in enterable_bldgs[:3]:
+            role_key = f"role_{_slugify_token(eb.building_role)}"
+            if role_key in seen_roles:
+                continue
+            seen_roles.add(role_key)
+            role_aid = f"role_{_slugify_token(eb.building_role)}_{_slugify_token(eb.id)}"
+            eb_obj = next((o.id for o in (objects_out.objects if objects_out else []) if o.building_id == eb.id), None)
+            actors.append(
+                ActorPersonaItem(
+                    id=role_aid,
+                    uri=str(INST[f"actor/{role_aid}"]),
+                    label=f"{eb.label} 운영·진행 역할 인물 ({eb.building_role})",
+                    kind="CharacterRole",
+                    location_id=eb.id,
+                    population_ratio=0.05,
+                    roles=["CharacterRole", eb.building_role],
+                    costume_norm=f"역할({eb.building_role})·계절({season_band}, {attire_hint}) 기반 일반화 복식 명세",
+                    behaviors=[
+                        ActorBehaviorSpec(
+                            behavior_id=f"{role_aid}_venue_duty",
+                            label=f"{eb.label} 방문객 안내 및 공간 운영",
+                            condition=f"venue={eb.id};diurnal=day_evening",
+                            target_space_id=eb.id,
+                            target_object_id=eb_obj,
+                            rule_source_ids=list(eb.provenance.source_ids),
+                        )
+                    ],
+                    movement_paths=[
+                        ActorMovementPathSpec(
+                            path_id=f"{role_aid}_venue_loop",
+                            label=f"{eb.label} 출입구·내부 동선",
+                            corridor_ids=[eb.id] + corridor_ids[:1],
+                            traffic_rule=geo.traffic_side,
+                            waypoints=[{"space_id": eb.id, "label": eb.label, "x": eb.x, "y": eb.y}],
+                            transit_reference=transit_ref,
+                        )
+                    ],
+                    provenance=ProvenanceGuard(
+                        epistemic_status="Generalized",
+                        tier="L2",
+                        confidence_score=0.65,
+                        requires_disclosure=True,
+                        disclosure_badge="일반화 추정",
+                        source_ids=list(eb.provenance.source_ids),
+                    ),
+                )
+            )
+
         return ActorPersonaOutput(actors=actors)
 
     # =========================================================================
@@ -1076,7 +2098,7 @@ class AXNodeEngine:
         cards: List[InteractionCard] = []
         fn_counts: Dict[str, int] = {}
 
-        def _add_binding(b: ObjectFunctionBinding, target_label: str, building_id: str, category: str, price: Optional[str]) -> None:
+        def _add_binding(b: ObjectFunctionBinding, target_label: str, building_id: Optional[str], category: str, price: Optional[str]) -> None:
             bindings.append(b)
             fn_counts[b.function_type] = fn_counts.get(b.function_type, 0) + 1
             cards.append(
@@ -1101,16 +2123,18 @@ class AXNodeEngine:
 
         for obj in objects.objects:
             ev_rows = self.sparql.get_evidence_chain(obj.uri)
-            parent_b = b_by_id.get(obj.building_id)
+            parent_b = b_by_id.get(obj.building_id) if obj.building_id else None
 
             # 1) show_info — always bound to confirmed object_id
-            info_parts = [f"분류: {obj.category}", f"소속 공간: {obj.building_label}"]
+            info_parts = [f"분류: {obj.category}", f"소속 공간: {obj.building_label or '공공 가로·인프라'}", f"배치 범위: {obj.placement_scope}"]
             if obj.valid_from or obj.valid_to:
                 info_parts.append(f"유효 기간: {obj.valid_from or '?'} ~ {obj.valid_to or '?'}")
             if obj.publication_status:
                 info_parts.append(f"간행 상태: {obj.publication_status}")
             if obj.price_text:
                 info_parts.append(f"가격 사료: {obj.price_text}")
+            if obj.era_note:
+                info_parts.append(f"시기 주석: {obj.era_note}")
             _add_binding(
                 ObjectFunctionBinding(
                     object_id=obj.id,
@@ -1204,14 +2228,39 @@ class AXNodeEngine:
                     obj.price_text,
                 )
 
-            # 5) show_process — bound to food/craft/equipment objects
-            if obj.category in ("FoodAndUtensil", "Equipment"):
+            # 5) show_process — strictly bound ONLY to FoodAndUtensil or operational craft/cooking/machinery Equipment
+            # (never bind cooking/production processes to static signboards, facade shutters, ceiling lamps, or street poles!)
+            obj_tok = f"{obj.id} {obj.label}".lower()
+            is_operational_equipment = (
+                obj.category == "Equipment"
+                and obj.synthesis_origin != "kg_signboard"
+                and obj.placement_scope == "interior"
+                and obj.placement_surface != "ceiling"
+                and any(
+                    k in obj_tok
+                    for k in (
+                        "stove", "cauldron", "hearth", "brazier", "grill", "pot", "oven", "furnace",
+                        "projection", "scale", "abacus", "phonograph", "press", "loom", "craft", "mill",
+                        "화덕", "가마솥", "화로", "석쇠", "아궁이", "솥", "영사", "저울", "유성기", "인쇄", "조리", "제작",
+                    )
+                )
+            )
+            if obj.category == "FoodAndUtensil" or is_operational_equipment:
+                is_culinary = obj.category == "FoodAndUtensil" or any(
+                    k in obj_tok for k in ("stove", "cauldron", "hearth", "brazier", "grill", "pot", "화덕", "가마솥", "화로", "석쇠", "아궁이", "솥", "조리")
+                )
+                proc_title = f"{obj.label} 조리·배식 과정" if is_culinary else f"{obj.label} 기기 운용·감정 공정"
+                proc_payload = (
+                    f"{obj.building_role} 공간 내 {obj.label} 조리·제공 단계 명세"
+                    if is_culinary
+                    else f"{obj.building_role} 공간 내 {obj.label} 작동·운용 절차 명세"
+                )
                 _add_binding(
                     ObjectFunctionBinding(
                         object_id=obj.id,
                         function_type="show_process",
-                        title=f"{obj.label} 제작·조리 과정",
-                        payload=f"{obj.building_role} 공간 내 {obj.label} 조리/운용 공정 명세",
+                        title=proc_title,
+                        payload=proc_payload,
                         epistemic_tier=obj.provenance.tier,
                         disclosure_badge=obj.provenance.disclosure_badge,
                         source_ids=obj.provenance.source_ids,
@@ -1315,11 +2364,12 @@ class AXNodeEngine:
             lighting_profile=env_res.summary_lighting,
             surface_profile=env_res.summary_surface,
             climate_baseline=climate,
+            seasonal_diurnal_context=env_res.seasonal_diurnal_context,
             district_contrast_note=f"KG 실측 기상·전력·공간별 환경 조건 {sum(len(v) for v in env_res.per_space_conditions.values())}건 기반 산출",
         )
 
     # =========================================================================
-    # STAGE 8 (Node 11): 고증 검증 가드레일 (W3C OWL 2 RL + SHACL + ObjectState/Function Check)
+    # STAGE 8 (Node 11): 고증 검증 가드레일 (W3C OWL 2 RL + Full SHACL Scene Graph)
     # =========================================================================
     def node_11_historical_verification(
         self,
@@ -1329,6 +2379,7 @@ class AXNodeEngine:
         generalization: StructureGeneralizationOutput,
         objects: ObjectCompositionOutput,
         functions: Optional[FunctionInteractionOutput] = None,
+        actors: Optional[ActorPersonaOutput] = None,
     ) -> VerificationResult:
         era_info = self.generalizer.resolve_temporal_anchor(req.era, self.raw_g)
         scene_g = Graph()
@@ -1353,9 +2404,39 @@ class AXNodeEngine:
             "Prohibited": HSO.Prohibited,
         }
 
+        emitted_sources: Set[str] = set()
+
+        def _emit_source_chain(entity_uri: URIRef, kg_uri_str: str) -> List[URIRef]:
+            ev_rows = self.sparql.get_evidence_chain(kg_uri_str)
+            linked: List[URIRef] = []
+            for ev in ev_rows:
+                su_str = str(ev["src"])
+                su = URIRef(su_str)
+                linked.append(su)
+                scene_g.add((entity_uri, HSO.supportedBy, su))
+                if su_str in emitted_sources:
+                    continue
+                emitted_sources.add(su_str)
+                scene_g.add((su, RDF.type, HSO.HistoricalSource))
+                scene_g.add((su, RDFS.label, Literal(str(ev.get("label") or su_str), lang="ko")))
+                dsem = ev.get("dsem")
+                scene_g.add((su, HSO.hasDateSemantics, URIRef(str(dsem)) if dsem else HSO.CaptureOrEventDate))
+                lic = ev.get("lic")
+                scene_g.add((su, HSO.hasLicensePolicy, URIRef(str(lic)) if lic else HSO.KOGL1))
+                if ev.get("publish_ok") is False or str(ev.get("publish_ok")).lower() == "false":
+                    scene_g.add((su, HSO.publishOk, Literal(False)))
+                if ev.get("pii") is True or str(ev.get("pii")).lower() == "true":
+                    scene_g.add((su, HSO.exposesRealPersonPII, Literal(True)))
+            return linked
+
         for b in placement.buildings:
             bu = URIRef(b.uri)
-            scene_g.add((bu, RDF.type, HSO.EnterableBuilding if b.is_enterable else HSO.ExteriorOnlyBuilding))
+            b_cls = (
+                HSO.HorizonLandmark
+                if b.render_zone == "horizon_only"
+                else (HSO.EnterableBuilding if b.is_enterable else HSO.ExteriorOnlyBuilding)
+            )
+            scene_g.add((bu, RDF.type, b_cls))
             scene_g.add((bu, RDFS.label, Literal(b.label, lang="ko")))
             scene_g.add((bu, HSO.placedInScene, sc_uri))
             scene_g.add((bu, HSO.renderZone, Literal(b.render_zone)))
@@ -1370,12 +2451,15 @@ class AXNodeEngine:
             if b.provenance.epistemic_status == "Generalized":
                 rat = gen_by_id[b.id].analogy_rationale if b.id in gen_by_id else "동시대 유형 일반화"
                 scene_g.add((bu, HSO.analogyRationale, Literal(rat, lang="ko")))
+            _emit_source_chain(bu, b.uri)
 
         obj_uri_by_id: Dict[str, URIRef] = {}
+        obj_sources_by_id: Dict[str, List[URIRef]] = {}
         for obj in objects.objects:
             ou = URIRef(obj.uri)
             obj_uri_by_id[obj.id] = ou
-            scene_g.add((ou, RDF.type, HSO[obj.category]))
+            cat_cls = obj.category if obj.category in OFFICIAL_OBJECT_CATEGORIES else "EverydayItem"
+            scene_g.add((ou, RDF.type, HSO[cat_cls]))
             scene_g.add((ou, RDFS.label, Literal(obj.label, lang="ko")))
             scene_g.add((ou, HSO.placedInScene, sc_uri))
             scene_g.add((ou, HSO.hasEpistemicStatus, ep_map.get(obj.provenance.epistemic_status, HSO.Estimated)))
@@ -1386,7 +2470,9 @@ class AXNodeEngine:
             if obj.valid_to:
                 scene_g.add((ou, HSO.validTo, Literal(obj.valid_to, datatype=XSD.date)))
             if obj.provenance.epistemic_status == "Generalized":
-                scene_g.add((ou, HSO.analogyRationale, Literal("동시대 동일 권역 사료 일반화", lang="ko")))
+                rat = obj.analogy_rationale or "동시대 동일 권역 사료 일반화"
+                scene_g.add((ou, HSO.analogyRationale, Literal(rat, lang="ko")))
+            obj_sources_by_id[obj.id] = _emit_source_chain(ou, obj.uri)
 
             # Emit 1st-class ObjectState nodes into scene_g for SHACL ObjectStateShape & ChangeStateBindingShape!
             for idx_st, sk in enumerate(obj.state.allowed_states):
@@ -1397,6 +2483,23 @@ class AXNodeEngine:
                 scene_g.add((ou, HSO.hasState, stu))
                 if obj.state.initial_state == sk:
                     scene_g.add((ou, HSO.initialState, stu))
+
+        # Emit Actors into scene_g for SHACL DisclosureMandateShape & PrivacyPIIGateShape!
+        if actors:
+            for act in actors.actors:
+                au = URIRef(act.uri) if act.uri else INST[f"scene_actor/{act.id}"]
+                a_cls = HSO.CharacterRole if act.kind == "CharacterRole" else HSO.DemographicGroup
+                scene_g.add((au, RDF.type, a_cls))
+                scene_g.add((au, RDFS.label, Literal(act.label, lang="ko")))
+                scene_g.add((au, HSO.placedInScene, sc_uri))
+                scene_g.add((au, HSO.hasEpistemicStatus, ep_map.get(act.provenance.epistemic_status, HSO.Estimated)))
+                if act.provenance.disclosure_badge:
+                    scene_g.add((au, HSO.disclosureLabel, Literal(act.provenance.disclosure_badge, lang="ko")))
+                if act.provenance.epistemic_status == "Generalized":
+                    scene_g.add((au, HSO.analogyRationale, Literal(act.costume_norm or "동시대 역할 인물 일반화", lang="ko")))
+                if act.provenance.pii_flagged:
+                    scene_g.add((au, HSO.exposesRealPersonPII, Literal(True)))
+                _emit_source_chain(au, act.uri)
 
         # Emit Stage 7d Function bindings into scene_g for SHACL InteractionFunctionShape & ChangeStateBindingShape!
         if functions:
@@ -1409,6 +2512,10 @@ class AXNodeEngine:
                 scene_g.add((fnu, HSO.hasFunctionType, HSO[bnd.function_type]))
                 scene_g.add((fnu, HSO.interactionPayload, Literal(bnd.payload, lang="ko")))
                 scene_g.add((ou, HSO.hasInteraction, fnu))
+                # Link publish_ok=True open_source bindings to their sources so InteractionFunctionShape evaluates live!
+                if bnd.function_type == "open_source" and bnd.publish_ok:
+                    for su in obj_sources_by_id.get(bnd.object_id, []):
+                        scene_g.add((fnu, HSO.supportedBy, su))
 
         # Optional synthetic violation injection for negative verification testing
         for idx, inj in enumerate(req.injected_test_violations, 1):
@@ -1486,6 +2593,8 @@ class AXNodeEngine:
         interiors: InteriorSpaceOutput,
         objects: ObjectCompositionOutput,
         hist_ver: VerificationResult,
+        exteriors: Optional[BuildingExteriorOutput] = None,
+        functions: Optional[FunctionInteractionOutput] = None,
     ) -> IntegrationVerificationOutput:
         errors: List[str] = []
         warnings: List[str] = []
@@ -1538,20 +2647,71 @@ class AXNodeEngine:
 
         enterable_set = set(placement.enterable_ids)
         interior_set = {i.building_id for i in interiors.interiors}
+        room_bounds_by_key: Dict[Tuple[str, str], Optional[Dict[str, float]]] = {}
+        for int_item in interiors.interiors:
+            for rs in int_item.room_specs:
+                room_bounds_by_key[(int_item.building_id, rs.interior_space_id)] = rs.bounds_local_m
         obj_scope_ok = True
         if enterable_set != interior_set:
             obj_scope_ok = False
             errors.append(f"진입 가능 건물({sorted(enterable_set)})과 내부 공간 생성 목록({sorted(interior_set)}) 불일치")
 
         b_by_id = {b.id: b for b in placement.buildings}
+        interactive_bldg_set = {
+            b.id for b in placement.buildings
+            if b.spatial_tier in ("tier_1_enterable", "tier_2_exterior_interactive")
+        }
+
+        # Guardrail A: Exterior architectural completeness for all Tier 1 & Tier 2 buildings
+        if exteriors is not None:
+            ext_by_bid = {e.building_id: e for e in exteriors.exteriors}
+            for bid in sorted(interactive_bldg_set):
+                ext = ext_by_bid.get(bid)
+                if ext is None or not ext.roof or not ext.walls:
+                    errors.append(f"건물 '{bid}'의 외관 필수 스펙(roof/walls)이 누락됨")
+
         for obj in objects.objects:
-            if obj.building_id not in enterable_set:
+            if obj.category not in OFFICIAL_OBJECT_CATEGORIES:
                 obj_scope_ok = False
-                errors.append(f"외부 전용 건물 '{obj.building_id}'에 실내 객체 '{obj.label}'가 잘못 배치됨")
-            b = b_by_id.get(obj.building_id)
-            if b and obj.allowed_roles and b.building_role not in obj.allowed_roles and "general" not in obj.allowed_roles:
+                errors.append(f"객체 '{obj.label}'의 카테고리 '{obj.category}'가 공식 HSO 7종 객체 범위를 벗어남")
+            if obj.placement_scope == "public_street":
+                if obj.building_id is not None or obj.interior_space_id is not None:
+                    obj_scope_ok = False
+                    errors.append(f"공공 가로 객체 '{obj.label}'는 building_id/interior_space_id가 null이어야 합니다.")
+                continue
+            if obj.placement_scope == "interior":
+                if not obj.building_id or obj.building_id not in enterable_set:
+                    obj_scope_ok = False
+                    errors.append(f"외부 전용 건물 '{obj.building_id}'에 실내 객체 '{obj.label}'가 잘못 배치됨")
+                elif not obj.interior_space_id or (obj.building_id, obj.interior_space_id) not in room_bounds_by_key:
+                    obj_scope_ok = False
+                    errors.append(f"실내 객체 '{obj.label}'의 interior_space_id('{obj.interior_space_id}')가 건물 '{obj.building_id}'의 구획 목록과 불일치")
+                else:
+                    rb = room_bounds_by_key[(obj.building_id, obj.interior_space_id)]
+                    if rb and obj.local_pos_m and len(obj.local_pos_m) >= 2:
+                        lx, ly = float(obj.local_pos_m[0]), float(obj.local_pos_m[1])
+                        if not (rb["x_min"] - 0.05 <= lx <= rb["x_max"] + 0.05 and rb["y_min"] - 0.05 <= ly <= rb["y_max"] + 0.05):
+                            obj_scope_ok = False
+                            errors.append(f"실내 객체 '{obj.label}' 좌표({lx},{ly})가 소속 실 '{obj.interior_space_id}' 경계를 벗어남")
+            elif obj.placement_scope == "exterior_facade":
+                if not obj.building_id or obj.building_id not in interactive_bldg_set:
+                    obj_scope_ok = False
+                    errors.append(f"비상호작용 배경 필지 '{obj.building_id}'에 외부 상호작용 객체 '{obj.label}'가 잘못 배치됨")
+                if obj.interior_space_id is not None:
+                    obj_scope_ok = False
+                    errors.append(f"외부 파사드 객체 '{obj.label}'는 interior_space_id를 가질 수 없습니다.")
+            b = b_by_id.get(obj.building_id) if obj.building_id else None
+            if b and obj.allowed_roles and catalog_role_priority(b.building_role, obj.allowed_roles, item_category=obj.category) is None:
                 obj_scope_ok = False
                 errors.append(f"객체 '{obj.label}'가 건물 세팅('{b.building_role}') 허용 범위를 벗어남")
+
+        # Guardrail B: Static signboards must never receive show_process bindings
+        if functions is not None:
+            signboard_ids = {o.id for o in objects.objects if o.synthesis_origin == "kg_signboard"}
+            for bnd in functions.bindings:
+                if bnd.function_type == "show_process" and bnd.object_id in signboard_ids:
+                    obj_scope_ok = False
+                    errors.append(f"정적 간판 객체 '{bnd.object_id}'에 show_process 함수가 잘못 바인딩됨")
 
         if objects.rejected_object_overrides:
             for rej in objects.rejected_object_overrides:
@@ -1601,32 +2761,60 @@ class AXNodeEngine:
             fn_by_obj.setdefault(bnd.object_id, []).append(bnd)
 
         objs_by_room: Dict[Tuple[str, str], List[HierarchicalObjectNode]] = {}
+        ext_objs_by_bldg: Dict[str, List[HierarchicalObjectNode]] = {}
+        public_street_objs: List[HierarchicalObjectNode] = []
+
         for obj in objects.objects:
-            rm_key = (obj.building_id, obj.interior_space_id or f"{obj.building_id}_room_1")
-            objs_by_room.setdefault(rm_key, []).append(
-                HierarchicalObjectNode(
-                    object_id=obj.id,
-                    uri=obj.uri,
-                    label=obj.label,
-                    category=obj.category,
-                    building_id=obj.building_id,
-                    interior_space_id=rm_key[1],
-                    attributes={
-                        "allowed_roles": obj.allowed_roles,
-                        "price_text": obj.price_text,
-                        "publication_status": obj.publication_status,
-                        "valid_from": obj.valid_from,
-                        "valid_to": obj.valid_to,
-                        "is_absent_slot": obj.is_absent_slot,
-                    },
-                    state=obj.state,
-                    provenance=obj.provenance,
-                    functions=fn_by_obj.get(obj.id, []),
-                )
+            node = HierarchicalObjectNode(
+                object_id=obj.id,
+                uri=obj.uri,
+                label=obj.label,
+                category=obj.category,
+                building_id=obj.building_id,
+                interior_space_id=obj.interior_space_id,
+                placement_scope=obj.placement_scope,
+                evidence_tier=obj.evidence_tier,
+                era_note=obj.era_note,
+                attributes={
+                    "allowed_roles": obj.allowed_roles,
+                    "price_text": obj.price_text,
+                    "publication_status": obj.publication_status,
+                    "valid_from": obj.valid_from,
+                    "valid_to": obj.valid_to,
+                    "is_absent_slot": obj.is_absent_slot,
+                    "synthesis_origin": obj.synthesis_origin,
+                    "day_evening_transitions": obj.day_evening_transitions,
+                },
+                state=obj.state,
+                local_pos_m=obj.local_pos_m,
+                size_m=obj.size_m,
+                rot_deg=obj.rot_deg,
+                placement_surface=obj.placement_surface,
+                provenance=obj.provenance,
+                functions=fn_by_obj.get(obj.id, []),
             )
+            if obj.placement_scope == "public_street" or obj.building_id is None:
+                public_street_objs.append(node)
+            elif obj.placement_scope == "exterior_facade":
+                ext_objs_by_bldg.setdefault(obj.building_id, []).append(node)
+            else:
+                rm_key = (obj.building_id, obj.interior_space_id or f"{obj.building_id}_room_1")
+                objs_by_room.setdefault(rm_key, []).append(node)
 
         hier_buildings: List[HierarchicalBuildingNode] = []
+        hier_zones: List[Dict[str, Any]] = []
         for b in placement.buildings:
+            if b.spatial_tier == "horizon_zone":
+                hier_zones.append({
+                    "id": b.id,
+                    "uri": b.uri,
+                    "label": b.label,
+                    "render_zone": b.render_zone,
+                    "x": b.x,
+                    "y": b.y,
+                    "distance_from_center_m": b.distance_from_center_m,
+                    "orientation_deg": b.orientation_deg,
+                })
             ext = ext_by_bldg.get(b.id)
             ext_dict = (
                 {
@@ -1652,8 +2840,12 @@ class AXNodeEngine:
                             uri=rs.uri,
                             label=rs.label,
                             room_name=rs.room_name,
+                            zone_role=rs.zone_role,
+                            bounds_local_m=rs.bounds_local_m,
                             circulation=int_item.circulation,
-                            wall_finish=int_item.wall_finish,
+                            wall_finish=rs.wall_finish or int_item.wall_finish,
+                            floor_finish=rs.floor_finish or int_item.floor_finish,
+                            lighting_fixture=rs.lighting_fixture,
                             environment_conditions=rs.environment_conditions,
                             objects=objs_by_room.get((b.id, rs.interior_space_id), []),
                         )
@@ -1666,8 +2858,12 @@ class AXNodeEngine:
                     label=b.label,
                     building_role=b.building_role,
                     render_zone=b.render_zone,
+                    spatial_tier=b.spatial_tier,
+                    interactive=b.interactive,
                     is_enterable=b.is_enterable,
                     is_evidence_gap_default=b.is_evidence_gap_default,
+                    default_era_variant=b.default_era_variant,
+                    day_evening_states=b.day_evening_states,
                     footprint={
                         "x": b.x,
                         "y": b.y,
@@ -1681,6 +2877,7 @@ class AXNodeEngine:
                         "faces_road": b.faces_road,
                     },
                     exterior_structure=ext_dict,
+                    exterior_objects=ext_objs_by_bldg.get(b.id, []),
                     interior_spaces=hier_rooms,
                     provenance=b.provenance,
                 )
@@ -1739,9 +2936,60 @@ class AXNodeEngine:
                 }
                 for inf in geo.infrastructure
             ],
+            zones=hier_zones,
             buildings=hier_buildings,
+            public_street_objects=public_street_objs,
             actors=hier_actors,
             environment=hier_env,
+            seasonal_diurnal_context=environment.seasonal_diurnal_context,
+        )
+
+    def build_world_layout(
+        self,
+        req: BlueprintRequest,
+        geo: GeographyTerrainOutput,
+        placement: BuildingPlacementOutput,
+        objects: ObjectCompositionOutput,
+        environment: EnvironmentProfileOutput,
+        world_handoff: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        req_story_ids = {sp.id for sp in req.requested_story_places}
+        story_meta: List[Dict[str, Any]] = []
+        for sp in req.requested_story_places:
+            if sp.id in self._last_placed_story_places:
+                story_meta.append(self._last_placed_story_places[sp.id])
+            else:
+                b_match = next((b for b in placement.buildings if b.id == sp.id), None)
+                if b_match is not None:
+                    story_meta.append({
+                        "id": b_match.id,
+                        "label": b_match.label,
+                        "role": b_match.building_role,
+                        "x": b_match.x,
+                        "y": b_match.y,
+                        "width_m": b_match.width_m,
+                        "depth_m": b_match.depth_m,
+                        "height_m": b_match.height_m,
+                        "orientation_deg": b_match.orientation_deg,
+                        "faces_road": b_match.faces_road,
+                        "enterable": b_match.is_enterable,
+                        "placement_hint": sp.placement_hint,
+                        "pair_with_id": sp.pair_with_id,
+                        "contrast_tier": sp.contrast_tier,
+                        "placement_rationale": b_match.override_note or "",
+                        "historical_basis": sp.historical_basis,
+                        "evidence_status": "inferred",
+                    })
+        # Filter strictly to current request's story places
+        story_meta = [s for s in story_meta if s["id"] in req_story_ids]
+        return self.urban_layout.synthesize_world_layout(
+            req=req,
+            geo=geo,
+            placement=placement,
+            objects=objects,
+            environment=environment,
+            story_places_meta=story_meta,
+            world_handoff=world_handoff,
         )
 
     def build_world_adapter_handoff(
@@ -1751,6 +2999,7 @@ class AXNodeEngine:
         objects: ObjectCompositionOutput,
         actors: ActorPersonaOutput,
         functions: FunctionInteractionOutput,
+        background_ranges_override: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         fn_types_by_obj: Dict[str, List[str]] = {}
         for bnd in functions.bindings:
@@ -1761,8 +3010,36 @@ class AXNodeEngine:
         bldg_inputs = [
             {
                 "id": b.id,
+                "uri": b.uri,
                 "label": b.label,
+                "category": b.building_role,
+                "spatial_tier": b.spatial_tier,
+                "interactive": b.interactive,
                 "enterable": b.is_enterable,
+                "default_era_variant": b.default_era_variant,
+                "day_evening_states": b.day_evening_states,
+                "local_x": b.x,
+                "local_y": b.y,
+                "width_m": b.width_m,
+                "depth_m": b.depth_m,
+                "height_m": b.height_m,
+                "orientation_deg": b.orientation_deg,
+                "epistemic_status": b.provenance.epistemic_status,
+                "part_suffixes": (
+                    ("__body", "__roof", "__signboard", "__shutter_day", "__shutter_evening", "__lamp_evening")
+                    if b.day_evening_states
+                    else ("__body", "__roof", "__signboard")
+                ),
+            }
+            for b in placement.buildings
+            if b.spatial_tier in ("tier_1_enterable", "tier_2_exterior_interactive")
+        ]
+        bg_infill_inputs = [
+            {
+                "id": b.id,
+                "uri": b.uri,
+                "label": b.label,
+                "category": b.building_role,
                 "local_x": b.x,
                 "local_y": b.y,
                 "width_m": b.width_m,
@@ -1771,24 +3048,39 @@ class AXNodeEngine:
                 "orientation_deg": b.orientation_deg,
             }
             for b in placement.buildings
-            if b.render_zone != "horizon_only"
+            if b.spatial_tier == "tier_3_background_infill"
         ]
         zone_inputs = [
             {
                 "id": b.id,
+                "uri": b.uri,
                 "label": b.label,
                 "local_x": b.x,
                 "local_y": b.y,
             }
             for b in placement.buildings
-            if b.render_zone == "horizon_only"
+            if b.spatial_tier == "horizon_zone"
         ]
         obj_inputs = [
             {
                 "id": o.id,
+                "uri": o.uri,
                 "label": o.label,
+                "category": o.category,
                 "building_id": o.building_id,
                 "interior_space_id": o.interior_space_id,
+                "placement_scope": o.placement_scope,
+                "synthesis_origin": o.synthesis_origin,
+                "evidence_tier": o.evidence_tier,
+                "era_note": o.era_note,
+                "epistemic_status": o.provenance.epistemic_status,
+                "disclosure_badge": o.provenance.disclosure_badge,
+                "state": o.state.model_dump(),
+                "local_pos_m": o.local_pos_m,
+                "size_m": o.size_m,
+                "rot_deg": o.rot_deg,
+                "placement_surface": o.placement_surface,
+                "day_evening_transitions": o.day_evening_transitions,
                 "interaction_functions": fn_types_by_obj.get(o.id, ["show_info"]),
             }
             for o in objects.objects
@@ -1796,22 +3088,33 @@ class AXNodeEngine:
         infra_inputs = [
             {
                 "id": inf.id,
+                "uri": inf.uri,
                 "label": inf.label,
+                "kind": inf.kind,
                 "local_x": inf.x,
                 "local_y": inf.y,
             }
             for inf in geo.infrastructure
         ]
         actor_inputs = [
-            {"id": a.id, "label": a.label}
+            {
+                "id": a.id,
+                "uri": a.uri,
+                "label": a.label,
+                "kind": a.kind,
+                "roles": a.roles,
+            }
             for a in actors.actors
         ]
         return self.world_adapter.adapt_entities(
             buildings=bldg_inputs,
             objects=obj_inputs,
+            excluded_objects=objects.temporally_excluded_objects,
+            background_infill=bg_infill_inputs,
             infra=infra_inputs,
             zones=zone_inputs,
             actors=actor_inputs,
+            background_ranges_override=background_ranges_override,
         )
 
     def node_13_build_geojson(
@@ -1823,7 +3126,8 @@ class AXNodeEngine:
         geo_cfg = SPACE_GEO_CONFIGS.get(geo.block_id)
         obj_counts: Dict[str, int] = {}
         for o in objects.objects:
-            obj_counts[o.building_id] = obj_counts.get(o.building_id, 0) + 1
+            if o.building_id:
+                obj_counts[o.building_id] = obj_counts.get(o.building_id, 0) + 1
 
         features: List[Dict[str, Any]] = []
         if geo_cfg:
