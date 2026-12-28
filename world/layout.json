@@ -1,0 +1,1451 @@
+{
+  "meta": {
+    "title": "1926년 10월 1일 단성사 앞 거리 배치도",
+    "unit": "meter",
+    "coordinate_system": {
+      "origin": [
+        0,
+        0
+      ],
+      "origin_description": "종로와 돈화문로 네거리 가운데",
+      "x_plus": "동쪽 (East)",
+      "z_plus": "남쪽 (South, 배치도 옆 눈금의 남북 부호 반전 적용)",
+      "y_plus": "위쪽 (Up)",
+      "building_anchor": "건물 정문 앞면 한가운데 바닥 (x, z), 크기는 앞면 폭(width) × 깊이(depth)",
+      "rotation_y_convention": "Three.js Y축 회전(도). 0=남향(+z), +90=동향(+x), 180=북향(-z), -90=서향(-x)"
+    },
+    "map_bounds": {
+      "x_min": -75.5,
+      "x_max": 75.5,
+      "z_min": -91.0,
+      "z_max": 62.0
+    },
+    "source_note": "주요 19개 건물의 정문 좌표(x, z)와 크기(폭×깊이)는 1926_단성사_디테일과_사료.pdf 3·4쪽 표의 수치를 그대로 적용. 종로 폭 33m, 돈화문로 폭 19m 반영. 길·골목·물길·다리·빈터·야시장·채움 건물 56동은 배치도.png 눈금(10.26 px/m)을 실측하고 남북 부호를 웹 좌표계(+z=남쪽)로 반전해 작성."
+  },
+  "roads": [
+    {
+      "id": "jongno",
+      "name": "종로",
+      "width": 33.0,
+      "centerline": [
+        [
+          -75.5,
+          0.0
+        ],
+        [
+          75.5,
+          0.0
+        ]
+      ],
+      "bounds": {
+        "x_min": -75.5,
+        "x_max": 75.5,
+        "z_min": -16.5,
+        "z_max": 16.5
+      },
+      "tram_tracks": {
+        "description": "전차 선로 두 쌍 (종로 중심 북측)",
+        "pair_north_z": [
+          -5.5,
+          -4.5
+        ],
+        "pair_south_z": [
+          -2.5,
+          -1.5
+        ],
+        "x_min": -75.5,
+        "x_max": 75.5
+      }
+    },
+    {
+      "id": "donhwamunro",
+      "name": "돈화문로",
+      "width": 19.0,
+      "south_extension_width_est": 16.0,
+      "centerline": [
+        [
+          -14.6,
+          -91.0
+        ],
+        [
+          -10.9,
+          -75.0
+        ],
+        [
+          -7.3,
+          -60.0
+        ],
+        [
+          -4.6,
+          -40.0
+        ],
+        [
+          -2.1,
+          -16.5
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.5,
+          16.5
+        ],
+        [
+          2.2,
+          25.0
+        ],
+        [
+          4.9,
+          45.0
+        ],
+        [
+          6.8,
+          62.0
+        ]
+      ],
+      "note": "북쪽 돈화문로 기준 폭 19m 적용. 종로 남쪽 연장 구간은 배치도상 약 16m 폭으로 이어짐."
+    }
+  ],
+  "alleys": [
+    {
+      "id": "alley_west_ns",
+      "name": "명월관 앞 남북 골목",
+      "width": 3.1,
+      "centerline": [
+        [
+          -45.9,
+          -91.0
+        ],
+        [
+          -43.7,
+          -70.0
+        ],
+        [
+          -42.2,
+          -50.0
+        ],
+        [
+          -40.9,
+          -35.0
+        ],
+        [
+          -38.6,
+          -16.5
+        ]
+      ]
+    },
+    {
+      "id": "alley_nw_diag",
+      "name": "열빈루 앞 북서 골목",
+      "width": 3.0,
+      "centerline": [
+        [
+          -75.5,
+          -83.8
+        ],
+        [
+          -60.0,
+          -79.2
+        ],
+        [
+          -44.5,
+          -74.5
+        ]
+      ]
+    },
+    {
+      "id": "alley_north_ew",
+      "name": "단성사 북쪽 동서 골목 (지식인 집·민가 앞)",
+      "width": 3.0,
+      "centerline": [
+        [
+          -2.0,
+          -69.0
+        ],
+        [
+          43.9,
+          -69.0
+        ]
+      ]
+    },
+    {
+      "id": "alley_mid_bridge",
+      "name": "빈터 남쪽 중앙 골목",
+      "width": 3.0,
+      "centerline": [
+        [
+          34.0,
+          -31.0
+        ],
+        [
+          34.0,
+          -16.5
+        ]
+      ]
+    },
+    {
+      "id": "alley_east_bridge",
+      "name": "빈터 남쪽 동측 골목",
+      "width": 3.0,
+      "centerline": [
+        [
+          57.0,
+          -31.0
+        ],
+        [
+          57.0,
+          -16.5
+        ]
+      ]
+    },
+    {
+      "id": "alley_sw_ew",
+      "name": "남서 동서 골목 (목재상 앞)",
+      "width": 2.9,
+      "centerline": [
+        [
+          -75.5,
+          30.5
+        ],
+        [
+          -40.0,
+          32.5
+        ],
+        [
+          -4.5,
+          34.4
+        ]
+      ]
+    },
+    {
+      "id": "alley_se_ew",
+      "name": "남동 동서 골목 (동양염직 앞)",
+      "width": 2.9,
+      "centerline": [
+        [
+          11.0,
+          33.7
+        ],
+        [
+          40.0,
+          32.5
+        ],
+        [
+          75.5,
+          31.0
+        ]
+      ]
+    },
+    {
+      "id": "alley_se_ns",
+      "name": "책방 서측 남북 골목",
+      "width": 2.9,
+      "centerline": [
+        [
+          49.8,
+          16.5
+        ],
+        [
+          49.8,
+          62.0
+        ]
+      ]
+    }
+  ],
+  "waterways": [
+    {
+      "id": "stream_ew_west",
+      "name": "동서 물길 (서편)",
+      "width": 3.4,
+      "covered": false,
+      "centerline": [
+        [
+          -75.5,
+          -28.4
+        ],
+        [
+          -50.0,
+          -29.5
+        ],
+        [
+          -30.0,
+          -30.3
+        ],
+        [
+          -12.5,
+          -31.0
+        ]
+      ]
+    },
+    {
+      "id": "pajagyo_site",
+      "name": "파자교 자리 (복개 물길 구간)",
+      "width": 3.4,
+      "covered": true,
+      "centerline": [
+        [
+          -12.5,
+          -31.0
+        ],
+        [
+          8.5,
+          -33.0
+        ]
+      ],
+      "note": "돈화문로 아래를 점선으로 통과하는 파자교 자리 구간."
+    },
+    {
+      "id": "stream_ew_east",
+      "name": "동서 물길 (동편)",
+      "width": 3.4,
+      "covered": false,
+      "centerline": [
+        [
+          8.5,
+          -33.0
+        ],
+        [
+          25.0,
+          -33.2
+        ],
+        [
+          45.0,
+          -33.5
+        ],
+        [
+          75.5,
+          -33.8
+        ]
+      ]
+    },
+    {
+      "id": "buyeongcheon",
+      "name": "부영천",
+      "width": 4.2,
+      "covered": false,
+      "centerline": [
+        [
+          44.2,
+          -91.0
+        ],
+        [
+          48.4,
+          -75.0
+        ],
+        [
+          52.2,
+          -60.0
+        ],
+        [
+          54.3,
+          -55.0
+        ],
+        [
+          57.5,
+          -50.0
+        ],
+        [
+          64.1,
+          -40.0
+        ],
+        [
+          68.2,
+          -33.7
+        ]
+      ]
+    }
+  ],
+  "bridges": [
+    {
+      "id": "bridge_west",
+      "name": "서측 다리 (명월관 앞 골목)",
+      "x": -39.9,
+      "z": -29.7,
+      "width": 3.0,
+      "depth": 5.0,
+      "rotation_y_deg": 0.0
+    },
+    {
+      "id": "bridge_mid",
+      "name": "중앙 다리 (빈터 앞)",
+      "x": 34.0,
+      "z": -33.1,
+      "width": 3.0,
+      "depth": 4.9,
+      "rotation_y_deg": 0.0
+    },
+    {
+      "id": "bridge_east",
+      "name": "동측 다리 (빈터 동편)",
+      "x": 56.9,
+      "z": -33.5,
+      "width": 2.9,
+      "depth": 4.9,
+      "rotation_y_deg": 0.0
+    }
+  ],
+  "open_spaces": [
+    {
+      "id": "danseongsa_lot",
+      "name": "빈터",
+      "type": "empty_lot",
+      "label_pos": {
+        "x": 22.0,
+        "z": -41.0
+      },
+      "polygon": [
+        [
+          4.2,
+          -47.1
+        ],
+        [
+          59.0,
+          -47.1
+        ],
+        [
+          66.2,
+          -35.2
+        ],
+        [
+          5.8,
+          -34.7
+        ]
+      ],
+      "note": "단성사 남쪽과 동서 물길 사이, 돈화문로 동편에서 부영천 서편까지 이어지는 빈터."
+    },
+    {
+      "id": "night_market",
+      "name": "야시장 (저녁 7시부터)",
+      "type": "night_market",
+      "x": -42.5,
+      "z": 13.6,
+      "width": 58.7,
+      "depth": 2.9,
+      "rotation_y_deg": 0.0,
+      "bounds": {
+        "x_min": -71.9,
+        "x_max": -13.2,
+        "z_min": 12.2,
+        "z_max": 15.1
+      },
+      "note": "종로 남측 도로변 좌판 구간."
+    }
+  ],
+  "buildings": [
+    {
+      "id": "danseongsa",
+      "name": "단성사",
+      "category": "hero",
+      "enterable": true,
+      "x": 12.0,
+      "z": -55.0,
+      "width": 16.0,
+      "depth": 21.0,
+      "rotation_y_deg": -90.0,
+      "facing": "W",
+      "has_entrance_arrow": true,
+      "note": "정문이 돈화문로(서쪽)를 향함. 1934년 건물이 아니라 1926년 사진 27 기준.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "myeongwolgwan",
+      "name": "명월관",
+      "category": "hero",
+      "enterable": false,
+      "x": -46.6,
+      "z": -52.0,
+      "width": 28.0,
+      "depth": 26.4,
+      "rotation_y_deg": 90.0,
+      "facing": "E",
+      "has_entrance_arrow": true,
+      "sub_buildings": [
+        {
+          "name": "명월관 북채",
+          "x": -60.5,
+          "z": -58.2,
+          "width": 20.8,
+          "depth": 5.7,
+          "rotation_y_deg": 0.0,
+          "facing": "S"
+        },
+        {
+          "name": "명월관 서채",
+          "x": -65.2,
+          "z": -48.5,
+          "width": 14.6,
+          "depth": 5.8,
+          "rotation_y_deg": 90.0,
+          "facing": "E"
+        },
+        {
+          "name": "명월관 남채",
+          "x": -55.5,
+          "z": -45.3,
+          "width": 10.8,
+          "depth": 5.3,
+          "rotation_y_deg": 180.0,
+          "facing": "N"
+        }
+      ],
+      "note": "외곽 담장 기준. 정문이 서측 남북 골목(동쪽)을 향함.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "jishikin_house",
+      "name": "지식인 집",
+      "category": "enterable",
+      "enterable": true,
+      "x": 20.0,
+      "z": -72.0,
+      "width": 15.0,
+      "depth": 13.0,
+      "rotation_y_deg": 0.0,
+      "facing": "S",
+      "has_entrance_arrow": true,
+      "courtyard": {
+        "name": "마당",
+        "x": 20.5,
+        "z": -73.4,
+        "width": 8.0,
+        "depth": 7.0
+      },
+      "note": "ㄷ자 한옥과 가운데 마당. 정문이 단성사 북쪽 골목(남쪽)을 향함.",
+      "location_basis": "추정",
+      "size_basis": "추정"
+    },
+    {
+      "id": "minga",
+      "name": "민가",
+      "category": "enterable",
+      "enterable": true,
+      "x": 37.2,
+      "z": -72.2,
+      "width": 6.5,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S",
+      "has_entrance_arrow": true,
+      "note": "정문이 단성사 북쪽 골목(남쪽)을 향함.",
+      "location_basis": "추정",
+      "size_basis": "추정"
+    },
+    {
+      "id": "jeondangpo",
+      "name": "전당포",
+      "category": "enterable",
+      "enterable": true,
+      "x": -0.9,
+      "z": -77.5,
+      "width": 8.0,
+      "depth": 8.0,
+      "rotation_y_deg": -76.8,
+      "facing": "WSW",
+      "has_entrance_arrow": true,
+      "note": "돈화문로 동편 각도에 맞춰 배치, 정문이 돈화문로(서남서)를 향함.",
+      "location_basis": "추정",
+      "size_basis": "추정"
+    },
+    {
+      "id": "seolleongtang",
+      "name": "설렁탕집",
+      "category": "enterable",
+      "enterable": true,
+      "x": -15.9,
+      "z": -52.6,
+      "width": 8.0,
+      "depth": 7.0,
+      "rotation_y_deg": 97.7,
+      "facing": "ENE",
+      "has_entrance_arrow": true,
+      "note": "돈화문로 서편, 정문이 돈화문로(동북동)를 향함.",
+      "location_basis": "추정",
+      "size_basis": "추정"
+    },
+    {
+      "id": "seonsuljip",
+      "name": "선술집",
+      "category": "enterable",
+      "enterable": true,
+      "x": -14.7,
+      "z": -44.6,
+      "width": 7.0,
+      "depth": 6.0,
+      "rotation_y_deg": 95.1,
+      "facing": "ENE",
+      "has_entrance_arrow": true,
+      "note": "설렁탕집 바로 남쪽, 정문이 돈화문로(동북동)를 향함.",
+      "location_basis": "추정",
+      "size_basis": "추정"
+    },
+    {
+      "id": "pachulso",
+      "name": "파출소",
+      "category": "hero",
+      "enterable": false,
+      "x": 12.35,
+      "z": 17.5,
+      "width": 3.5,
+      "depth": 4.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": true,
+      "note": "단성사 앞 파출소. 정문이 종로(북쪽)를 향함.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "bookstore",
+      "name": "책방",
+      "category": "enterable",
+      "enterable": true,
+      "x": 56.8,
+      "z": 17.0,
+      "width": 9.0,
+      "depth": 8.0,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": true,
+      "note": "종로 남측 동편, 정문이 종로(북쪽)를 향함. reference 예전 크기(5×6m) 대신 배치도 크기 적용.",
+      "location_basis": "1924년 지도의 ○廣書林 자리",
+      "size_basis": "추정"
+    },
+    {
+      "id": "yeolbinru",
+      "name": "열빈루",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -56.7,
+      "z": -80.4,
+      "width": 12.0,
+      "depth": 7.5,
+      "rotation_y_deg": -16.6,
+      "facing": "SSW",
+      "has_entrance_arrow": false,
+      "note": "북서 대각 골목 북편의 중국 요릿집.",
+      "location_basis": "1924년 지도 (북쪽 경계에 걸침)",
+      "size_basis": "추정"
+    },
+    {
+      "id": "oseong_auto",
+      "name": "오성자동차부",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -69.9,
+      "z": -17.2,
+      "width": 9.8,
+      "depth": 8.8,
+      "rotation_y_deg": 0.0,
+      "facing": "S",
+      "has_entrance_arrow": false,
+      "note": "종로 북측 서편.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "boksu_dye",
+      "name": "복수염료점",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -26.8,
+      "z": -17.2,
+      "width": 9.6,
+      "depth": 8.8,
+      "rotation_y_deg": 0.0,
+      "facing": "S",
+      "has_entrance_arrow": false,
+      "note": "종로 북측, 정옥양품점 서쪽.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "jeongok_goods",
+      "name": "정옥양품점",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -16.8,
+      "z": -17.2,
+      "width": 9.2,
+      "depth": 8.8,
+      "rotation_y_deg": 0.0,
+      "facing": "S",
+      "has_entrance_arrow": false,
+      "note": "종로·돈화문로 네거리 북서 모퉁이.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "hwasin_shoes",
+      "name": "화신양화점",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -48.6,
+      "z": 17.2,
+      "width": 9.2,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": false,
+      "note": "종로 남측, 야시장 맞은편.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "hanseong_tailor",
+      "name": "한성양복점",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -25.0,
+      "z": 17.2,
+      "width": 9.2,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": false,
+      "note": "종로 남측 서편.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "geumseongjong_shop",
+      "name": "금성종상점",
+      "category": "real_shop",
+      "enterable": false,
+      "x": 23.7,
+      "z": 17.2,
+      "width": 9.4,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": false,
+      "note": "종로 남측, 파출소 동쪽.",
+      "location_basis": "1924년 지도 (업종은 가정)",
+      "size_basis": "추정"
+    },
+    {
+      "id": "lumber_shop",
+      "name": "목재상",
+      "category": "real_shop",
+      "enterable": false,
+      "x": -69.0,
+      "z": 36.0,
+      "width": 12.0,
+      "depth": 13.0,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": false,
+      "note": "남서 동서 골목 남측.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    },
+    {
+      "id": "dongyang_dyeing",
+      "name": "동양염직주식회사",
+      "category": "real_shop",
+      "enterable": false,
+      "x": 65.0,
+      "z": 34.0,
+      "width": 18.0,
+      "depth": 13.0,
+      "rotation_y_deg": 180.0,
+      "facing": "N",
+      "has_entrance_arrow": false,
+      "note": "남동 동서 골목 남측, 책방 남동쪽.",
+      "location_basis": "1924년 지도 (남쪽 경계에 걸침)",
+      "size_basis": "추정"
+    },
+    {
+      "id": "gyeongseong_soap",
+      "name": "경성석감제조소",
+      "category": "real_shop",
+      "enterable": false,
+      "x": 70.9,
+      "z": -41.0,
+      "width": 8.2,
+      "depth": 14.0,
+      "rotation_y_deg": 0.0,
+      "facing": "S",
+      "has_entrance_arrow": false,
+      "note": "부영천 동편 비누 공장.",
+      "location_basis": "1924년 지도",
+      "size_basis": "추정"
+    }
+  ],
+  "background_buildings": [
+    {
+      "id": "bg_01",
+      "name": "일반 건물 01",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 34.3,
+      "z": -83.9,
+      "width": 9.0,
+      "depth": 4.9,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_02",
+      "name": "일반 건물 02",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -31.6,
+      "z": -83.3,
+      "width": 6.6,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_03",
+      "name": "일반 건물 03",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 71.8,
+      "z": -77.3,
+      "width": 4.9,
+      "depth": 9.0,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_04",
+      "name": "일반 건물 04",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 36.7,
+      "z": -77.5,
+      "width": 8.4,
+      "depth": 4.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_05",
+      "name": "일반 건물 05",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -36.2,
+      "z": -75.9,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_06",
+      "name": "일반 건물 06",
+      "category": "background",
+      "zone": "돈화문로 서측 상가",
+      "x": -22.2,
+      "z": -78.4,
+      "width": 8.2,
+      "depth": 8.1,
+      "rotation_y_deg": 103.5,
+      "facing": "ENE"
+    },
+    {
+      "id": "bg_07",
+      "name": "일반 건물 07",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -64.7,
+      "z": -71.2,
+      "width": 9.9,
+      "depth": 5.1,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_08",
+      "name": "일반 건물 08",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -54.0,
+      "z": -69.1,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_09",
+      "name": "일반 건물 09",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -34.6,
+      "z": -67.7,
+      "width": 8.0,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_10",
+      "name": "일반 건물 10",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 60.3,
+      "z": -66.8,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_11",
+      "name": "일반 건물 11",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 71.4,
+      "z": -66.8,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_12",
+      "name": "일반 건물 12",
+      "category": "background",
+      "zone": "돈화문로 서측 상가",
+      "x": -19.8,
+      "z": -69.9,
+      "width": 8.1,
+      "depth": 8.3,
+      "rotation_y_deg": 103.5,
+      "facing": "ENE"
+    },
+    {
+      "id": "bg_13",
+      "name": "일반 건물 13",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 63.7,
+      "z": -60.7,
+      "width": 9.0,
+      "depth": 4.9,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_14",
+      "name": "일반 건물 14",
+      "category": "background",
+      "zone": "돈화문로 서측 상가",
+      "x": -17.9,
+      "z": -61.2,
+      "width": 8.1,
+      "depth": 8.0,
+      "rotation_y_deg": 103.5,
+      "facing": "ENE"
+    },
+    {
+      "id": "bg_15",
+      "name": "일반 건물 15",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -35.4,
+      "z": -58.0,
+      "width": 8.0,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_16",
+      "name": "일반 건물 16",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 62.4,
+      "z": -54.9,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_17",
+      "name": "일반 건물 17",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -34.1,
+      "z": -52.5,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_18",
+      "name": "일반 건물 18",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -32.3,
+      "z": -46.5,
+      "width": 9.9,
+      "depth": 5.1,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_19",
+      "name": "일반 건물 19",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -34.8,
+      "z": -36.9,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_20",
+      "name": "일반 건물 20",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -26.1,
+      "z": -35.0,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_21",
+      "name": "일반 건물 21",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 11.0,
+      "z": -17.3,
+      "width": 8.4,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_22",
+      "name": "일반 건물 22",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 19.5,
+      "z": -17.3,
+      "width": 8.0,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_23",
+      "name": "일반 건물 23",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 27.5,
+      "z": -17.3,
+      "width": 7.2,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_24",
+      "name": "일반 건물 24",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 39.9,
+      "z": -17.3,
+      "width": 8.2,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_25",
+      "name": "일반 건물 25",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 48.7,
+      "z": -17.3,
+      "width": 8.2,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_26",
+      "name": "일반 건물 26",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 62.9,
+      "z": -17.3,
+      "width": 7.8,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_27",
+      "name": "일반 건물 27",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": 70.9,
+      "z": -17.3,
+      "width": 7.0,
+      "depth": 9.7,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_28",
+      "name": "일반 건물 28",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": -60.5,
+      "z": -17.2,
+      "width": 7.8,
+      "depth": 8.6,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_29",
+      "name": "일반 건물 29",
+      "category": "background",
+      "zone": "종로 북측 상가",
+      "x": -52.1,
+      "z": -17.2,
+      "width": 7.8,
+      "depth": 8.6,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_30",
+      "name": "일반 건물 30",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": -71.4,
+      "z": 17.2,
+      "width": 7.0,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_31",
+      "name": "일반 건물 31",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": -63.8,
+      "z": 17.2,
+      "width": 7.0,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_32",
+      "name": "일반 건물 32",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": -39.5,
+      "z": 17.2,
+      "width": 8.4,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_33",
+      "name": "일반 건물 33",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": -16.6,
+      "z": 17.2,
+      "width": 7.0,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_34",
+      "name": "일반 건물 34",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": 32.2,
+      "z": 17.2,
+      "width": 7.2,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_35",
+      "name": "일반 건물 35",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": 40.2,
+      "z": 17.2,
+      "width": 8.0,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_36",
+      "name": "일반 건물 36",
+      "category": "background",
+      "zone": "종로 남측 상가",
+      "x": 65.1,
+      "z": 17.2,
+      "width": 7.0,
+      "depth": 8.8,
+      "rotation_y_deg": 180.0,
+      "facing": "N"
+    },
+    {
+      "id": "bg_37",
+      "name": "일반 건물 37",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 31.2,
+      "z": 42.6,
+      "width": 9.2,
+      "depth": 5.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_38",
+      "name": "일반 건물 38",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -35.6,
+      "z": 43.0,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_39",
+      "name": "일반 건물 39",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -56.9,
+      "z": 43.6,
+      "width": 8.0,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_40",
+      "name": "일반 건물 40",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -9.7,
+      "z": 46.7,
+      "width": 4.9,
+      "depth": 9.0,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_41",
+      "name": "일반 건물 41",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -46.7,
+      "z": 45.0,
+      "width": 9.9,
+      "depth": 4.9,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_42",
+      "name": "일반 건물 42",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 20.3,
+      "z": 46.7,
+      "width": 9.9,
+      "depth": 5.1,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_43",
+      "name": "일반 건물 43",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 40.2,
+      "z": 46.9,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_44",
+      "name": "일반 건물 44",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -20.9,
+      "z": 47.3,
+      "width": 9.0,
+      "depth": 5.1,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_45",
+      "name": "일반 건물 45",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 29.7,
+      "z": 47.9,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_46",
+      "name": "일반 건물 46",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -57.5,
+      "z": 50.2,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_47",
+      "name": "일반 건물 47",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -30.4,
+      "z": 54.3,
+      "width": 4.9,
+      "depth": 9.0,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_48",
+      "name": "일반 건물 48",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -38.6,
+      "z": 54.1,
+      "width": 6.4,
+      "depth": 4.3,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_49",
+      "name": "일반 건물 49",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -47.5,
+      "z": 54.3,
+      "width": 8.0,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_50",
+      "name": "일반 건물 50",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -23.7,
+      "z": 55.7,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_51",
+      "name": "일반 건물 51",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -72.0,
+      "z": 59.0,
+      "width": 5.1,
+      "depth": 9.0,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_52",
+      "name": "일반 건물 52",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -59.4,
+      "z": 56.8,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_53",
+      "name": "일반 건물 53",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -10.4,
+      "z": 59.8,
+      "width": 5.5,
+      "depth": 9.2,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_54",
+      "name": "일반 건물 54",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 22.1,
+      "z": 57.4,
+      "width": 6.4,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_55",
+      "name": "일반 건물 55",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": 36.0,
+      "z": 57.8,
+      "width": 9.0,
+      "depth": 4.9,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    },
+    {
+      "id": "bg_56",
+      "name": "일반 건물 56",
+      "category": "background",
+      "zone": "골목 일반 건물",
+      "x": -43.8,
+      "z": 59.8,
+      "width": 8.0,
+      "depth": 4.5,
+      "rotation_y_deg": 0.0,
+      "facing": "S"
+    }
+  ]
+}
