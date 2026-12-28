@@ -18,16 +18,20 @@ import {
 import {
   ALL_WORLD_ASSETS,
   BOOKSTORE_EMBEDDED_ITEMS,
-  FIRST_VIEW_ASSET_ORDER,
+  DANSEONGSA_FRONT_PRESET,
+  GGC_PLAZA_PRESET,
+  JONGNO_FIRST_VIEW_ASSET_IDS,
   JONGNO_INTERSECTION_PRESET,
   JONGNO_STREET_BOOKSTORE_PRESET,
   PLACE_BOOKSTORE_ASSET,
   PLACE_BOOKSTORE_INTERIOR_PRESET,
   QUICK_NAV_PLACES,
+  ZONE_HORIZON_GGC_HERO_ASSET,
   buildBuildingCameraPreset,
   findNearbyAssetIds,
   type CameraPreset,
   type WorldModelAsset,
+  type WorldZoneId,
 } from "../../lib/world-scene-catalog.ts";
 import {
   DEFAULT_SCENE_DATE,
@@ -37,6 +41,7 @@ import {
   type WorldPlacementItem,
 } from "../../types/sidaegyeong.ts";
 import { CutsceneOverlay } from "./CutsceneOverlay.tsx";
+import { HistoricalMapModal } from "./HistoricalMapModal.tsx";
 import type { PlacementModelStatus } from "./PlacementMesh.tsx";
 import type { VerifiedFirstFrameInfo } from "./WorldCanvas.tsx";
 import type {
@@ -103,7 +108,7 @@ function formatPlacementChipLabel(
   return placement.label_ko;
 }
 
-const CORE_ASSET_IDS = FIRST_VIEW_ASSET_ORDER;
+const CORE_ASSET_IDS = JONGNO_FIRST_VIEW_ASSET_IDS;
 const ESSENTIAL_ASSET_IDS = ["world_terrain", "place_bookstore"] as const;
 
 export function WorldShell({ renderSidePanel }: WorldShellProps) {
@@ -123,11 +128,13 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const [selected, setSelected] = useState<SelectedWorldObject | null>(null);
   const [activeCutscene, setActiveCutscene] =
     useState<CutsceneManifestItem | null>(null);
+  const [isMapOpen, setIsMapOpen] = useState(false);
 
   const [diurnalPhase, setDiurnalPhase] = useState<DiurnalPhase>("day");
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>(
     JONGNO_STREET_BOOKSTORE_PRESET,
   );
+  const activeZone: WorldZoneId = cameraPreset.zone;
   const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
   const [activePlaceId, setActivePlaceId] = useState<string | null>(null);
   const [exteriorNotice, setExteriorNotice] = useState<string | null>(null);
@@ -185,19 +192,38 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
     // Hoist the destination building + immediate nearby assets/quadrant to the front of the GLB queue
     const manager = getWorldGlbLoadManager();
-    const nearbyIds = findNearbyAssetIds(preset.target, 60);
-    const hoistIds = preset.place_id
-      ? [preset.place_id, ...nearbyIds.filter((id) => id !== preset.place_id)]
-      : nearbyIds;
-    manager.updateCameraFocus(preset.position, preset.target);
-    manager.hoistAssets(hoistIds);
+    if (preset.zone === "ggc") {
+      manager.hoistAssets([ZONE_HORIZON_GGC_HERO_ASSET.id]);
+    } else {
+      const nearbyIds = findNearbyAssetIds(preset.target, 60);
+      const hoistIds = preset.place_id
+        ? [preset.place_id, ...nearbyIds.filter((id) => id !== preset.place_id)]
+        : nearbyIds;
+      manager.updateCameraFocus(preset.position, preset.target);
+      manager.hoistAssets(hoistIds);
+    }
   }, []);
 
   const handleReturnToStart = useCallback(() => {
     setSelected(null);
     setActiveCutscene(null);
+    setIsMapOpen(false);
     moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET);
   }, [moveCameraTo]);
+
+  const handleSelectMapZone = useCallback(
+    (zone: WorldZoneId) => {
+      setIsMapOpen(false);
+      setSelected(null);
+      setActiveCutscene(null);
+      if (zone === "ggc") {
+        moveCameraTo(GGC_PLAZA_PRESET);
+      } else {
+        moveCameraTo(DANSEONGSA_FRONT_PRESET);
+      }
+    },
+    [moveCameraTo],
+  );
 
   const postToParent = useCallback(
     (message: IncomingWorldMessage) => {
@@ -489,6 +515,20 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
   const handleFocusExterior = useCallback(
     (asset: WorldModelAsset) => {
+      if (asset.entity_id === "zone_horizon_ggc") {
+        const ggcCutscene =
+          cutscenes.find((c) => c.trigger_entity_id === "zone_horizon_ggc") ??
+          cutscenes[0] ??
+          null;
+        if (ggcCutscene) {
+          setActiveCutscene(ggcCutscene);
+          return;
+        }
+        setExteriorNotice(
+          "1926년 10월 1일 대낙성식 당일의 조선총독부 앞 광장입니다. 우측 하단 지도로 단성사 앞으로 이동할 수 있습니다.",
+        );
+        return;
+      }
       moveCameraTo(buildBuildingCameraPreset(asset, "exterior"));
       if (!asset.enterable) {
         setExteriorNotice(
@@ -496,7 +536,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
         );
       }
     },
-    [moveCameraTo],
+    [cutscenes, moveCameraTo],
   );
 
   const handleCameraSettled = useCallback(
@@ -506,9 +546,9 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     [],
   );
 
-  // Close inspector modal on Esc (when cutscene is not open)
+  // Close inspector modal on Esc (when cutscene/map is not open)
   useEffect(() => {
-    if (!selected || activeCutscene) return;
+    if (!selected || activeCutscene || isMapOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         closeModal();
@@ -516,7 +556,30 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected, activeCutscene, closeModal]);
+  }, [selected, activeCutscene, isMapOpen, closeModal]);
+
+  // Toggle historical map with `M` key when no text input or modal is focused
+  useEffect(() => {
+    if (selected || activeCutscene) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "m" || event.key === "M") {
+        event.preventDefault();
+        setIsMapOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected, activeCutscene]);
 
   const loadedGlbCount = Object.values(assetStatuses).filter(
     (s) => s === "loaded",
@@ -640,7 +703,10 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   );
 
   const handleRetrySingleAsset = useCallback((assetId: string) => {
-    const asset = ALL_WORLD_ASSETS.find((a) => a.id === assetId);
+    const asset =
+      assetId === ZONE_HORIZON_GGC_HERO_ASSET.id
+        ? ZONE_HORIZON_GGC_HERO_ASSET
+        : ALL_WORLD_ASSETS.find((a) => a.id === assetId);
     if (!asset) return;
     const manager = getWorldGlbLoadManager();
     manager.invalidateUrl(asset.url);
@@ -667,7 +733,10 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
     const manager = getWorldGlbLoadManager();
     for (const id of failedAssetIds) {
-      const asset = ALL_WORLD_ASSETS.find((a) => a.id === id);
+      const asset =
+        id === ZONE_HORIZON_GGC_HERO_ASSET.id
+          ? ZONE_HORIZON_GGC_HERO_ASSET
+          : ALL_WORLD_ASSETS.find((a) => a.id === id);
       if (asset) {
         manager.invalidateUrl(asset.url);
       }
@@ -739,6 +808,8 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       data-glb-nodes={totalEmbeddedSelectableCount}
       data-standalone-models={standaloneGlbStatuses}
       data-active-place={activePlaceId ?? ""}
+      data-active-zone={activeZone}
+      data-map-open={isMapOpen ? "true" : "false"}
       data-selected-placement={selected?.placement_id ?? ""}
       data-camera-pos={cameraSnapshot ? cameraSnapshot.pos.join(",") : ""}
       data-camera-target={cameraSnapshot ? cameraSnapshot.target.join(",") : ""}
@@ -838,10 +909,11 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             inspectablePlacementIds={inspectablePlacementIds}
             selectedPlacementId={selected?.placement_id ?? null}
             activePlaceId={activePlaceId}
+            activeZone={activeZone}
             cameraPreset={cameraPreset}
             cameraPresetNonce={cameraPresetNonce}
             diurnalPhase={diurnalPhase}
-            isModalOpen={Boolean(selected || activeCutscene)}
+            isModalOpen={Boolean(selected || activeCutscene || isMapOpen)}
             assetRetryNonces={assetRetryNonces}
             placementRetryNonce={placementRetryNonce}
             onSelectManifestPlacement={handleSelectManifestPlacement}
@@ -859,107 +931,165 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
           />
 
           {/* Top guidance pill */}
-          {!selected && (
+          {!selected && !isMapOpen && (
             <div className="world-hint-pill" role="status">
               {exteriorNotice
                 ? exteriorNotice
-                : isInBookstore
-                  ? "책방 내부 · WASD/방향키 이동 · 드래그 회전 · 『님의 침묵』이나 진열 소품을 클릭해 사료 카드와 AI 질문을 열어보세요"
-                  : "1926년 종로 거리 · WASD/방향키 이동(Shift 빠르게) · 드래그 회전 · 책방을 클릭하거나 '책방 들어가기'로 입장해 보세요"}
+                : activeZone === "ggc"
+                  ? "1926년 10월 1일 조선총독부 앞 광장 · WASD/방향키 이동 · 드래그 회전 · 건물을 클릭하거나 우측 하단 '지도'(M)로 단성사 앞으로 이동해 보세요"
+                  : isInBookstore
+                    ? "책방 내부 · WASD/방향키 이동 · 드래그 회전 · 『님의 침묵』이나 진열 소품을 클릭해 사료 카드와 AI 질문을 열어보세요"
+                    : "1926년 종로 거리 · WASD/방향키 이동(Shift 빠르게) · 드래그 회전 · 책방에 들어가거나 우측 하단 '지도'(M)로 조선총독부 앞으로 이동해 보세요"}
             </div>
           )}
 
+          {/* Bottom-right Floating Historical Map Button (A style) */}
+          <button
+            type="button"
+            className={`world-map-fab ${isMapOpen ? "world-map-fab--active" : ""}`}
+            onClick={() => setIsMapOpen((prev) => !prev)}
+            aria-expanded={isMapOpen}
+            aria-label={isMapOpen ? "고지도 닫기" : "1926 경성 고지도 열기"}
+            title="1926 경성 고지도 열기 (단축키 M)"
+          >
+            <svg
+              width="20"
+              height="18"
+              viewBox="0 0 24 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M1.5 4.2L8.5 1.8L15.5 4.6L22.5 2.2V15.8L15.5 18.2L8.5 15.4L1.5 17.8V4.2Z"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8.5 1.8V15.4M15.5 4.6V18.2"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              />
+            </svg>
+            <span>지도</span>
+          </button>
+
           {/* Bottom-left Place & Verified Item Navigation Bar */}
           <div className="world-quickbar" aria-label="1926 종로 장소 및 사물 탐색">
-            <div className="world-quickbar-row">
-              <span className="world-quickbar-label">장소 이동:</span>
-              {!isInBookstore ? (
+            {activeZone === "ggc" ? (
+              <div className="world-quickbar-row">
+                <span className="world-quickbar-label">현재 구역:</span>
+                <span className="world-quick-chip active">
+                  조선총독부 앞 광장
+                </span>
                 <button
                   type="button"
                   className="world-quick-chip world-quick-chip--primary"
-                  onClick={() => handleEnterPlace(PLACE_BOOKSTORE_ASSET)}
+                  onClick={() => handleSelectMapZone("jongno")}
                 >
-                  책방 들어가기
+                  ← 단성사 앞으로 돌아가기
                 </button>
-              ) : (
                 <button
                   type="button"
                   className="world-quick-chip"
-                  onClick={() => moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET)}
+                  onClick={() => setIsMapOpen(true)}
                 >
-                  ← 종로 거리로 나가기
+                  고지도 열기
                 </button>
-              )}
-              <button
-                type="button"
-                className={`world-quick-chip ${
-                  cameraPreset.id === JONGNO_INTERSECTION_PRESET.id ? "active" : ""
-                }`}
-                onClick={() => moveCameraTo(JONGNO_INTERSECTION_PRESET)}
-              >
-                단성사 네거리
-              </button>
-              {QUICK_NAV_PLACES.filter((p) => p.entity_id !== "place_bookstore").map(
-                (place) => (
-                  <button
-                    key={place.entity_id}
-                    type="button"
-                    className={`world-quick-chip ${
-                      activePlaceId === place.entity_id ||
-                      cameraPreset.place_id === place.entity_id
-                        ? "active"
-                        : ""
-                    }`}
-                    onClick={() => handleEnterPlace(place)}
-                    title={
-                      place.enterable
-                        ? `${place.label_ko} 실내 입장`
-                        : `${place.label_ko} (외관 전용)`
-                    }
-                  >
-                    {place.label_ko}
-                  </button>
-                ),
-              )}
-            </div>
-
-            {/* Server-verified inspectable placements ONLY (active placement + public reviewed card) */}
-            {inspectablePlacements.length > 0 && (
-              <div className="world-quickbar-row">
-                <span className="world-quickbar-label">
-                  {isInBookstore ? "책방 사물:" : "연결 사물:"}
-                </span>
-                {inspectablePlacements.map((p) => (
-                  <button
-                    key={p.placement_id}
-                    type="button"
-                    data-placement-id={p.placement_id}
-                    data-entity-id={p.entity_id}
-                    className={`world-quick-chip ${
-                      selected?.placement_id === p.placement_id ? "active" : ""
-                    }`}
-                    onClick={() => {
-                      if (p.place_id === "place_bookstore" && !isInBookstore) {
-                        moveCameraTo(PLACE_BOOKSTORE_INTERIOR_PRESET);
-                      }
-                      handleSelectManifestPlacement(
-                        {
-                          entity_id: p.entity_id,
-                          placement_id: p.placement_id,
-                          place_id: p.place_id,
-                          era_variant: p.era_variant,
-                          interactive: p.interactive,
-                          clicked_node_name: `${p.placement_id}__p_cover`,
-                          resolved_via: "extras_parent_walk",
-                        },
-                        p,
-                      );
-                    }}
-                  >
-                    {formatPlacementChipLabel(p, inspectablePlacements)}
-                  </button>
-                ))}
               </div>
+            ) : (
+              <>
+                <div className="world-quickbar-row">
+                  <span className="world-quickbar-label">장소 이동:</span>
+                  {!isInBookstore ? (
+                    <button
+                      type="button"
+                      className="world-quick-chip world-quick-chip--primary"
+                      onClick={() => handleEnterPlace(PLACE_BOOKSTORE_ASSET)}
+                    >
+                      책방 들어가기
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="world-quick-chip"
+                      onClick={() => moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET)}
+                    >
+                      ← 종로 거리로 나가기
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={`world-quick-chip ${
+                      cameraPreset.id === JONGNO_INTERSECTION_PRESET.id ? "active" : ""
+                    }`}
+                    onClick={() => moveCameraTo(JONGNO_INTERSECTION_PRESET)}
+                  >
+                    단성사 네거리
+                  </button>
+                  {QUICK_NAV_PLACES.filter((p) => p.entity_id !== "place_bookstore").map(
+                    (place) => (
+                      <button
+                        key={place.entity_id}
+                        type="button"
+                        className={`world-quick-chip ${
+                          activePlaceId === place.entity_id ||
+                          cameraPreset.place_id === place.entity_id
+                            ? "active"
+                            : ""
+                        }`}
+                        onClick={() => handleEnterPlace(place)}
+                        title={
+                          place.enterable
+                            ? `${place.label_ko} 실내 입장`
+                            : `${place.label_ko} (외관 전용)`
+                        }
+                      >
+                        {place.label_ko}
+                      </button>
+                    ),
+                  )}
+                </div>
+
+                {/* Server-verified inspectable placements ONLY (active placement + public reviewed card) */}
+                {inspectablePlacements.length > 0 && (
+                  <div className="world-quickbar-row">
+                    <span className="world-quickbar-label">
+                      {isInBookstore ? "책방 사물:" : "연결 사물:"}
+                    </span>
+                    {inspectablePlacements.map((p) => (
+                      <button
+                        key={p.placement_id}
+                        type="button"
+                        data-placement-id={p.placement_id}
+                        data-entity-id={p.entity_id}
+                        className={`world-quick-chip ${
+                          selected?.placement_id === p.placement_id ? "active" : ""
+                        }`}
+                        onClick={() => {
+                          if (p.place_id === "place_bookstore" && !isInBookstore) {
+                            moveCameraTo(PLACE_BOOKSTORE_INTERIOR_PRESET);
+                          }
+                          handleSelectManifestPlacement(
+                            {
+                              entity_id: p.entity_id,
+                              placement_id: p.placement_id,
+                              place_id: p.place_id,
+                              era_variant: p.era_variant,
+                              interactive: p.interactive,
+                              clicked_node_name: `${p.placement_id}__p_cover`,
+                              resolved_via: "extras_parent_walk",
+                            },
+                            p,
+                          );
+                        }}
+                      >
+                        {formatPlacementChipLabel(p, inspectablePlacements)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
 
             {manifestStatus === "error" && (
@@ -1078,6 +1208,13 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
           </div>
         )}
       </div>
+
+      <HistoricalMapModal
+        open={isMapOpen}
+        activeZone={activeZone}
+        onSelectZone={handleSelectMapZone}
+        onClose={() => setIsMapOpen(false)}
+      />
 
       <CutsceneOverlay
         cutscene={activeCutscene}

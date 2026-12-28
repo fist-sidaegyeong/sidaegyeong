@@ -65,7 +65,12 @@
   bottom: max(5.2rem, calc(4.4vh + 56px));
   left: 1.25rem;
   right: auto;
-  max-width: calc(100% - 2.5rem);
+  max-width: calc(100% - 10rem);
+}
+
+.world-layout--embedded .world-map-fab {
+  bottom: max(5.2rem, calc(4.4vh + 56px));
+  right: 1.25rem;
 }
 
 .world-scene-pill {
@@ -198,7 +203,7 @@
   position: absolute;
   left: 1rem;
   bottom: 1rem;
-  max-width: calc(100% - 2rem);
+  max-width: calc(100% - 9.5rem);
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -373,4 +378,452 @@
   display: block;
   max-height: 70vh;
   background: #000;
+}
+
+/* ==========================================================================
+   Floating Historical Map Button (A Style: Archival Gold/Brass Pill)
+   ========================================================================== */
+
+.world-map-fab {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.15rem;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1.2rem;
+  border-radius: 9999px;
+  border: 2px solid rgba(252, 238, 206, 0.92);
+  background: linear-gradient(180deg, #e0b96e 0%, #c8984c 100%);
+  color: #2a1e12;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 248, 232, 0.55);
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
+}
+
+.world-map-fab:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.52),
+    0 0 0 3px rgba(232, 186, 98, 0.35);
+}
+
+.world-map-fab--active {
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.55),
+    0 0 0 4px rgba(242, 202, 114, 0.48);
+}
+
+/* ==========================================================================
+   Historical Map Modal (A Hanji Folded Frame + B High-Contrast Map + Cutouts)
+   ========================================================================== */
+
+.histmap-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(16, 13, 10, 0.68);
+  backdrop-filter: blur(7px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.histmap-sheet {
+  width: min(1140px, 94vw);
+  max-height: 90vh;
+  background: #eee2c8;
+  border: 3px solid #927650;
+  border-radius: 12px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 250, 238, 0.7);
+  padding: 9px;
+  display: flex;
+}
+
+.histmap-sheet-inner {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(126, 98, 66, 0.72);
+  border-radius: 7px;
+  padding: 0.9rem 1.35rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.histmap-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem 2.75rem 0.15rem;
+}
+
+.histmap-title-group {
+  text-align: center;
+}
+
+.histmap-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.9vw, 1.5rem);
+  font-weight: 600;
+  color: #322418;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.histmap-title-hanja {
+  letter-spacing: 0.18em;
+}
+
+.histmap-title-dot {
+  opacity: 0.6;
+}
+
+.histmap-subtitle {
+  margin-top: 0.22rem;
+  font-size: 0.84rem;
+  color: #70583e;
+}
+
+.histmap-close-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 2px solid #c4a066;
+  background: #4a3828;
+  color: #f4e8ce;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.histmap-close-btn:hover {
+  background: #36271a;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.histmap-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1280 / 832;
+  max-height: calc(90vh - 165px);
+  margin: 0 auto;
+  border-radius: 8px;
+  border: 2px solid #684e30;
+  overflow: hidden;
+  background: #2c241b;
+  user-select: none;
+}
+
+.histmap-base-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.histmap-creases {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 33.1%,
+    rgba(25, 16, 8, 0.2) 33.3%,
+    rgba(255, 246, 224, 0.16) 33.5%,
+    transparent 33.9%,
+    transparent 66.4%,
+    rgba(25, 16, 8, 0.2) 66.6%,
+    rgba(255, 246, 224, 0.16) 66.8%,
+    transparent 67.2%
+  );
+}
+
+.histmap-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 38px rgba(14, 10, 6, 0.48);
+}
+
+.histmap-route-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.histmap-route-glow {
+  fill: none;
+  stroke: rgba(238, 196, 104, 0.45);
+  stroke-width: 6;
+  stroke-dasharray: 10 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: blur(2px);
+}
+
+.histmap-route-line {
+  fill: none;
+  stroke: #f6d68a;
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.histmap-distance-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.22rem 0.7rem;
+  border-radius: 9999px;
+  background: rgba(24, 20, 16, 0.84);
+  border: 1px solid rgba(232, 196, 118, 0.65);
+  color: #f6e8c8;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.histmap-compass {
+  position: absolute;
+  left: 2.2%;
+  bottom: 3.4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.histmap-compass-n {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  color: #f2c45e;
+  line-height: 1;
+  margin-bottom: 1px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* Die-cut Building Silhouette Buttons (No circle or square frames!) */
+.histmap-landmark-btn {
+  position: absolute;
+  transform: translate(-50%, calc(-100% + 7px));
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 4;
+  transition: transform 0.2s ease;
+  outline: none;
+}
+
+.histmap-landmark-btn:focus-visible .histmap-nameplate {
+  box-shadow: 0 0 0 3px #f2c45e;
+}
+
+.histmap-building-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+  transition: transform 0.2s ease;
+}
+
+.histmap-ground-shadow {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -5px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(16, 10, 4, 0.62) 0%,
+    rgba(16, 10, 4, 0.28) 55%,
+    transparent 80%
+  );
+  filter: blur(4px);
+  pointer-events: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.histmap-building-img {
+  position: relative;
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(5px 10px 10px rgba(14, 10, 6, 0.62));
+  transition: filter 0.2s ease;
+}
+
+.histmap-landmark-btn--target:hover .histmap-building-wrap,
+.histmap-landmark-btn--target:focus-visible .histmap-building-wrap {
+  transform: translateY(-6px) scale(1.03);
+}
+
+.histmap-landmark-btn--target:hover .histmap-ground-shadow,
+.histmap-landmark-btn--target:focus-visible .histmap-ground-shadow {
+  transform: scale(1.08);
+  opacity: 0.72;
+}
+
+.histmap-landmark-btn--target:hover .histmap-building-img,
+.histmap-landmark-btn--target:focus-visible .histmap-building-img {
+  filter:
+    drop-shadow(0 0 2px rgba(248, 214, 128, 0.95))
+    drop-shadow(0 0 12px rgba(242, 194, 88, 0.65))
+    drop-shadow(6px 14px 12px rgba(12, 8, 4, 0.68));
+}
+
+.histmap-landmark-btn--current:hover .histmap-building-wrap {
+  transform: translateY(-3px) scale(1.015);
+}
+
+.histmap-landmark-btn--current .histmap-building-img {
+  filter:
+    drop-shadow(0 0 8px rgba(122, 184, 232, 0.35))
+    drop-shadow(5px 10px 10px rgba(14, 10, 6, 0.62));
+}
+
+.histmap-pin-dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 3px solid #181410;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  margin-bottom: 0;
+}
+
+.histmap-landmark-btn--target .histmap-pin-dot {
+  background: #f2c45e;
+  box-shadow:
+    0 0 0 5px rgba(242, 196, 94, 0.25),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.histmap-landmark-btn--current .histmap-pin-dot {
+  background: #7ab8e8;
+  box-shadow:
+    0 0 0 5px rgba(122, 184, 232, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Nameplate positioned right below the pin dot without shifting the building upward */
+.histmap-nameplate {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 132px;
+  padding: 0.36rem 0.85rem 0.38rem;
+  border-radius: 10px;
+  background: rgba(26, 21, 17, 0.94);
+  border: 2px solid #f2ca72;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.histmap-landmark-btn--current .histmap-nameplate {
+  border-color: #7ab8e8;
+}
+
+.histmap-nameplate-title {
+  font-size: clamp(0.9rem, 1.3vw, 1.12rem);
+  font-weight: 700;
+  color: #fef6e4;
+  line-height: 1.2;
+}
+
+.histmap-nameplate-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #f2ca72;
+  line-height: 1.2;
+}
+
+.histmap-landmark-btn--current .histmap-nameplate-sub {
+  color: #8ac2ee;
+}
+
+.histmap-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.1rem;
+}
+
+.histmap-current-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.85rem;
+  border-radius: 9999px;
+  background: #2c4460;
+  color: #eef6ff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.histmap-credit {
+  font-size: 0.74rem;
+  color: #70583e;
+}
+
+@media (max-width: 720px) {
+  .histmap-backdrop {
+    padding: 0.65rem;
+  }
+
+  .histmap-sheet-inner {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .histmap-nameplate {
+    min-width: 104px;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .histmap-distance-pill,
+  .histmap-compass {
+    display: none;
+  }
 }

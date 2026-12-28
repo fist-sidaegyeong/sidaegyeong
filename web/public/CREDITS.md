@@ -42,3 +42,9 @@ D 가공 — 원본 6684×4515 가운데 가로 682~5735, 세로 70~4350, 1920×
 공공누리 제1유형 <https://www.kogl.or.kr/info/licenseType1.do>  
 D 가공 — 전체 3357×1254 / 파일은 그대로, 화면에서 크기만 맞춤. 세로 접힌 자국은 원본 책의 것  
 시안 — 중앙 맞춤·가장자리 잘림·암부 그라데이션, 장면 간 혼합 · images/1926.webp
+
+## 1927년 · 경성시가도 (京城市街圖)
+- 서울역사박물관 서울역사아카이브 H-TRNS-67483-785 (1923년 초판 · 1927년 4월 제3회 수정 인쇄)
+- 원문 <https://museum.seoul.go.kr/archive/archiveNew/NR_archiveView.do?fileId=H-TRNS-67483-785>
+- 공공누리 제1유형 (출처 표시) <https://www.kogl.or.kr/info/licenseType1.do>
+- 시안 가공 — 경복궁(조선총독부)·광화문통·종로 1~3가(단성사) 구간 크롭 및 대비 보정 · images/map_1927_sigado.webp
