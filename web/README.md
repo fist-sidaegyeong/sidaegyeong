@@ -19,9 +19,10 @@ npm run dev
 - `/world`: 3D 월드 껍데기 진입 지점 (PR 7에서 R3F + `item_book_nim.glb` 연결)
 
 ## 환경변수 분리 원칙
-- **`SUPABASE_SERVICE_READ_KEY`**: Vercel 서버 API(`GET /api/world/manifest`, `GET /api/entities/[id]`, `POST /api/chat`)의 읽기 전용 접근에 사용
-- **`SUPABASE_SERVICE_INGEST_KEY`**: 팀 공용 CLI(`scripts/ingest.ts`, `scripts/revoke.ts`, PR 3)의 선별 적재·비상 철회에만 사용
-- **`GEMINI_API_KEY`**, **`R2_SECRET_ACCESS_KEY`**: 서버·CLI 전용이며 브라우저 번들에 노출하지 않음 (`NEXT_PUBLIC_` 접두사 금지)
+- **`SUPABASE_SERVICE_READ_KEY`** (예시 키 이름: `sidaegyeong-web`, 신규 `sb_secret_` 키): Next.js/Vercel 서버 API(`GET /api/world/manifest`, `GET /api/entities/[id]`, `POST /api/chat`)에서만 사용합니다. `web/.env.local`에는 웹 변수만 둡니다.
+- **`SUPABASE_SERVICE_INGEST_KEY`** (예시 키 이름: `sidaegyeong-ingest`, 신규 `sb_secret_` 키): 팀 공용 적재·철회 CLI(`web/scripts/ingest.ts`, `revoke.ts`)에서만 사용하며, 저장소 밖 전용 파일(`~/.config/sidaegyeong/ingest.env`)과 `node --env-file=...`으로 주입합니다.
+- 두 키 모두 `service_role` 권한(RLS 우회)을 가지므로 웹 코드에는 쓰기 경로나 철회 RPC 호출을 두지 않습니다.
+- **`GEMINI_API_KEY`**, **`R2_SECRET_ACCESS_KEY`**, **`SUPABASE_SERVICE_READ_KEY`**: 서버 전용이며 `NEXT_PUBLIC_` 변수·클라이언트 컴포넌트·응답·로그에 절대 노출하지 않습니다.
 
 ## 검증 명령
 ```bash
