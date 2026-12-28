@@ -359,9 +359,22 @@
   border-bottom: 1px solid var(--border);
 }
 
+.cutscene-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.2rem;
+}
+
 .cutscene-tag {
   font-size: 0.72rem;
+  font-weight: 700;
   color: var(--accent);
+}
+
+.cutscene-ai-note {
+  font-size: 0.72rem;
+  color: var(--muted);
 }
 
 .cutscene-close-btn {
@@ -378,6 +391,108 @@
   display: block;
   max-height: 70vh;
   background: #000;
+}
+
+/* ==========================================================================
+   3D Floating Yellow Cutscene Play Button on Joseon Government-General
+   ========================================================================== */
+
+.ggc-play-hotspot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.ggc-play-pulse {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: rgba(255, 212, 71, 0.42);
+  pointer-events: none;
+  animation: ggc-play-pulse-ring 2.1s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+@keyframes ggc-play-pulse-ring {
+  0% {
+    transform: translateX(-50%) scale(0.96);
+    opacity: 0.72;
+  }
+  75% {
+    transform: translateX(-50%) scale(1.62);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(-50%) scale(1.62);
+    opacity: 0;
+  }
+}
+
+.ggc-play-circle {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 9999px;
+  border: 3px solid rgba(255, 248, 220, 0.96);
+  background: radial-gradient(circle at 32% 28%, #ffe77a 0%, #f5c236 62%, #d99b18 100%);
+  color: #1f1609;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 4px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.55),
+    0 0 24px rgba(255, 209, 64, 0.65),
+    inset 0 2px 3px rgba(255, 255, 255, 0.6);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.ggc-play-hotspot:hover .ggc-play-circle,
+.ggc-play-hotspot:focus-visible .ggc-play-circle {
+  transform: scale(1.1);
+  filter: brightness(1.06);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.62),
+    0 0 34px rgba(255, 214, 72, 0.92),
+    inset 0 2px 4px rgba(255, 255, 255, 0.75);
+}
+
+.ggc-play-hotspot:active .ggc-play-circle {
+  transform: scale(1.02);
+}
+
+.ggc-play-label {
+  padding: 0.3rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(20, 16, 12, 0.88);
+  border: 1.5px solid rgba(246, 206, 94, 0.85);
+  color: #fff6dc;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.ggc-play-hotspot:hover .ggc-play-label,
+.ggc-play-hotspot:focus-visible .ggc-play-label {
+  background: rgba(28, 22, 14, 0.96);
+  border-color: #ffe074;
 }
 
 /* ==========================================================================

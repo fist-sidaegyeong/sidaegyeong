@@ -6,6 +6,7 @@
   "media_type": "cutscene",
   "asset_version": "v1",
   "r2_key": "cutscene/zone_horizon_ggc.v1.mp4",
+  "static_public_path": "/videos/zone_horizon_ggc.v1.mp4",
   "access_mode": "public_cdn",
   "trigger_interaction": "trigger_event",
   "title_ko": "그 터의 백 년 (경복궁 광화문 · 조선총독부 청사 타임랩스)",
@@ -23,12 +24,12 @@
     "fps": 30,
     "frame_count": 487,
     "duration_sec": 16.233,
-    "size_bytes": 12737716,
-    "size_mib": 12.15,
-    "bitrate_kbps": 6277,
+    "size_bytes": 18609075,
+    "size_mib": 17.75,
+    "bitrate_kbps": 9171,
     "audio_streams": 0,
     "faststart": true,
-    "sha256": "a37a2e835b4e78b21e8bd7b65ecb7481034e7284b0ded0b3108d119ede506dd8"
+    "sha256": "932c172bb4afe448b9f525961a6443ee8323a1bc801700e909195b88b61f9bfb"
   },
   "compliance": {
     "ai_disclosure_label": "AI로 재현한 영상",
@@ -36,7 +37,7 @@
     "audio_excluded": true,
     "real_person_face_modified": false,
     "under_25mib_limit": true,
-    "binary_stored_outside_git": true
+    "binary_stored_outside_git": false
   },
   "historical_beats": [
     {

@@ -6,6 +6,8 @@ import {
   DANSEONGSA_FRONT_PRESET,
   DEFERRED_WORLD_ASSETS,
   FIRST_VIEW_ASSETS,
+  GGC_CUTSCENE_VIDEO_URL,
+  GGC_PLAY_BUTTON_POSITION,
   GGC_PLAZA_PRESET,
   HEAVY_DEFERRED_ASSET_IDS,
   HISTORICAL_MAP_LANDMARKS,
@@ -13,6 +15,7 @@ import {
   JONGNO_INTERSECTION_PRESET,
   JONGNO_STREET_BOOKSTORE_PRESET,
   JONGNO_VISIBLE_BASE_ASSETS,
+  LOCAL_GGC_CUTSCENE,
   PLACE_BOOKSTORE_INTERIOR_PRESET,
   WORLD_BUILDING_ASSETS,
   ZONE_HORIZON_GGC_HERO_ASSET,
@@ -138,6 +141,9 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
       /^\/models\/zone_horizon_ggc\.v1\.glb(\?v=[0-9a-f]{8})?$/,
     );
     assert.equal(ZONE_HORIZON_GGC_HERO_ASSET.interactiveZone, true);
+    assert.equal(LOCAL_GGC_CUTSCENE.url, GGC_CUTSCENE_VIDEO_URL);
+    assert.equal(LOCAL_GGC_CUTSCENE.trigger_entity_id, "zone_horizon_ggc");
+    assert.deepEqual(GGC_PLAY_BUTTON_POSITION, [0, 14.5, 26.5]);
 
     assert.equal(HISTORICAL_MAP_LANDMARKS.length, 2);
     assert.deepEqual(
