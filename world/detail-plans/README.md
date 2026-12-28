@@ -103,7 +103,7 @@
 - **전체 통합 검수 결과 (Track A + Track B, 14/14 완료)**:
   - `world/id_registry.json` 기준 **37개 주요 장소(`place_*`) · 27개 활성 소품(`item_*`, 1926-10-01 자동 배제 3종 준수) · 8개 인프라(`infra_*`) · 5개 구역(`zone_*`) · 4개 인물(`actor_*`) · 168채 배경(`bg_*`)** 100% 커버 및 블렌더 GLB 노드 트리 반영 완료.
   - 상호작용 소품 총 **144개** 활성 `item_*` 독립 노드 (기등록 27 + 신규 등록 제안 117 — Track A 65 / Track B 52, 전 문서 간 ID 중복 0건).
-  - 신규 제안 `item_*` 117종은 실제 블렌더 GLB 내보내기·DB 연동 전에 `world/id_registry.json` 선등록 PR로 일괄 반영 예정.
+  - 신규 제안 `item_*` 117종도 `world/id_registry.json`에 `mapping_status: "pending_review"`로 일괄 선등록 완료(총 147종 = 1926-10-01 활성 144종 + 자동 배제 3종; 팀 레지스트리 최종 검토 후 `confirmed` 승격).
 
 ---
 
