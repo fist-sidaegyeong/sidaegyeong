@@ -12,10 +12,6 @@ build/
 *.key
 *.log
 *.zip
-*.glb
-*.gltf
-*.blend*
-*.fbx
 private/
 ocr/
 originals/
