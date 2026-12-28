@@ -3,7 +3,7 @@
 import React, { Component, Suspense, useEffect, useMemo, useState } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import type { Object3D } from "three";
+import type { Material, Mesh, Object3D } from "three";
 import {
   resolveGlbNodeSelection,
   type NodeLike,
@@ -11,23 +11,46 @@ import {
 } from "../../lib/id-validation.ts";
 import type { WorldPlacementItem } from "../../types/sidaegyeong.ts";
 
+export type PlacementModelStatus =
+  | "loading"
+  | "glb_loaded"
+  | "fallback_procedural"
+  | "glb_failed";
+
 interface PlacementMeshProps {
   placement: WorldPlacementItem;
   isSelected: boolean;
   onSelect: (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => void;
+  onModelStatusChange?: (
+    placementId: string,
+    status: PlacementModelStatus,
+  ) => void;
+  onGlbError?: (placementId: string) => void;
 }
 
 class GlbErrorBoundary extends Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
+  {
+    fallback: React.ReactNode;
+    children: React.ReactNode;
+    onError: () => void;
+  },
   { hasError: boolean }
 > {
-  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+  constructor(props: {
+    fallback: React.ReactNode;
+    children: React.ReactNode;
+    onError: () => void;
+  }) {
     super(props);
     this.state = { hasError: false };
   }
 
   static getDerivedStateFromError(): { hasError: boolean } {
     return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
   }
 
   render() {
@@ -41,26 +64,50 @@ class GlbErrorBoundary extends Component<
 function LoadedGlbModel({
   url,
   placement,
+  onLoaded,
 }: {
   url: string;
   placement: WorldPlacementItem;
+  onLoaded: () => void;
 }) {
   const gltf = useGLTF(url);
   const cloned = useMemo(() => {
     const sceneCopy = gltf.scene.clone(true);
-    // Ensure root has PR #8 extras in userData as fallback if exporter omitted them
-    if (!sceneCopy.userData?.entity_id) {
-      sceneCopy.userData = {
-        ...sceneCopy.userData,
-        entity_id: placement.entity_id,
-        placement_id: placement.placement_id,
-        place_id: placement.place_id,
-        era_variant: placement.era_variant,
-        interactive: placement.interactive,
-      };
-    }
+    // Clone materials per instance so hover/selection styling on copy 1 never mutates copy 2.
+    sceneCopy.traverse((node) => {
+      const mesh = node as Mesh;
+      if (mesh.isMesh && mesh.material) {
+        if (Array.isArray(mesh.material)) {
+          mesh.material = mesh.material.map((m: Material) => m.clone());
+        } else {
+          mesh.material = mesh.material.clone();
+        }
+      }
+    });
+
+    // Preserve any embedded GLB entity_id for fail-closed mismatch verification,
+    // while ALWAYS binding runtime placement_id / place_id to this manifest instance
+    // (prevents shared GLB userData.placement_id="__i_01" from hijacking clicks on "__i_02").
+    const embeddedEntityId =
+      typeof sceneCopy.userData?.entity_id === "string" &&
+      sceneCopy.userData.entity_id.trim()
+        ? sceneCopy.userData.entity_id.trim()
+        : placement.entity_id;
+
+    sceneCopy.userData = {
+      ...sceneCopy.userData,
+      entity_id: embeddedEntityId,
+      placement_id: placement.placement_id,
+      place_id: placement.place_id,
+      era_variant: placement.era_variant,
+      interactive: placement.interactive,
+    };
     return sceneCopy;
   }, [gltf.scene, placement]);
+
+  useEffect(() => {
+    onLoaded();
+  }, [onLoaded, cloned]);
 
   return <primitive object={cloned} />;
 }
@@ -134,8 +181,18 @@ export function PlacementMesh({
   placement,
   isSelected,
   onSelect,
+  onModelStatusChange,
+  onGlbError,
 }: PlacementMeshProps) {
   const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    if (!placement.glb_url) {
+      onModelStatusChange?.(placement.placement_id, "fallback_procedural");
+    } else {
+      onModelStatusChange?.(placement.placement_id, "loading");
+    }
+  }, [placement.placement_id, placement.glb_url, onModelStatusChange]);
 
   useEffect(() => {
     if (!placement.interactive) return;
@@ -152,7 +209,24 @@ export function PlacementMesh({
     const clickedObj = event.object as Object3D;
     const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
     if (resolved) {
-      onSelect(resolved, placement);
+      // Fail-closed: if the GLB metadata declares a different entity_id than this placement,
+      // refuse selection rather than opening the wrong entity card.
+      if (resolved.entity_id !== placement.entity_id) {
+        return;
+      }
+      // Always bind runtime placement_id & place_id to the clicked manifest instance
+      // so shared GLB files with embedded `__i_01` metadata never hijack `__i_02`.
+      onSelect(
+        {
+          ...resolved,
+          entity_id: placement.entity_id,
+          placement_id: placement.placement_id,
+          place_id: placement.place_id,
+          era_variant: placement.era_variant,
+          interactive: placement.interactive,
+        },
+        placement,
+      );
       return;
     }
 
@@ -183,18 +257,34 @@ export function PlacementMesh({
       position={[placement.position.x, placement.position.y, placement.position.z]}
       rotation={[placement.rotation.x, placement.rotation.y, placement.rotation.z]}
       scale={[placement.scale.x, placement.scale.y, placement.scale.z]}
-      onClick={handleClick}
-      onPointerOver={(e) => {
-        if (!placement.interactive) return;
-        e.stopPropagation();
-        setHovered(true);
-      }}
-      onPointerOut={() => setHovered(false)}
+      onClick={placement.interactive ? handleClick : undefined}
+      onPointerOver={
+        placement.interactive
+          ? (e) => {
+              e.stopPropagation();
+              setHovered(true);
+            }
+          : undefined
+      }
+      onPointerOut={placement.interactive ? () => setHovered(false) : undefined}
     >
       {placement.glb_url ? (
-        <GlbErrorBoundary fallback={fallbackMesh}>
+        <GlbErrorBoundary
+          key={placement.glb_url}
+          fallback={fallbackMesh}
+          onError={() => {
+            onModelStatusChange?.(placement.placement_id, "glb_failed");
+            onGlbError?.(placement.placement_id);
+          }}
+        >
           <Suspense fallback={fallbackMesh}>
-            <LoadedGlbModel url={placement.glb_url} placement={placement} />
+            <LoadedGlbModel
+              url={placement.glb_url}
+              placement={placement}
+              onLoaded={() =>
+                onModelStatusChange?.(placement.placement_id, "glb_loaded")
+              }
+            />
           </Suspense>
         </GlbErrorBoundary>
       ) : (

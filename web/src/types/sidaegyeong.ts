@@ -161,6 +161,7 @@ export interface WorldPlacementItem {
   interactive: boolean;
   display_role: "exhibit_prop" | "confirmed_site";
   selectable_node_names: string[];
+  interaction_functions?: string[];
   glb_url: string | null;
   has_glb: boolean;
 }

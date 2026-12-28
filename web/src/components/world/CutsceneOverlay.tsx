@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import type { CutsceneManifestItem } from "../../types/sidaegyeong.ts";
 
 interface CutsceneOverlayProps {
@@ -8,6 +9,23 @@ interface CutsceneOverlayProps {
 }
 
 export function CutsceneOverlay({ cutscene, onClose }: CutsceneOverlayProps) {
+  const [videoError, setVideoError] = useState(false);
+
+  useEffect(() => {
+    setVideoError(false);
+  }, [cutscene?.cutscene_id, cutscene?.url]);
+
+  useEffect(() => {
+    if (!cutscene) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [cutscene, onClose]);
+
   if (!cutscene) return null;
 
   return (
@@ -23,17 +41,29 @@ export function CutsceneOverlay({ cutscene, onClose }: CutsceneOverlayProps) {
             className="cutscene-close-btn"
             onClick={onClose}
           >
-            건너뛰기 ✕
+            닫기 (Esc) ✕
           </button>
         </div>
-        <video
-          className="cutscene-video"
-          src={cutscene.url}
-          controls
-          autoPlay
-          playsInline
-          onEnded={onClose}
-        />
+        {videoError ? (
+          <div className="world-error-state" style={{ padding: "2rem" }}>
+            <p>
+              컷신 영상을 불러오지 못했습니다. 닫기를 눌러 월드로 돌아갈 수
+              있습니다.
+            </p>
+          </div>
+        ) : (
+          <video
+            className="cutscene-video"
+            src={cutscene.url}
+            autoPlay
+            muted
+            playsInline
+            controls
+            preload="metadata"
+            onEnded={onClose}
+            onError={() => setVideoError(true)}
+          />
+        )}
       </div>
     </div>
   );

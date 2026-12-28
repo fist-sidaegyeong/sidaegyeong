@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { PILOT_BOOK_MANIFEST_FIXTURE } from "../../fixtures/item-book-nim.ts";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import {
@@ -13,6 +13,7 @@ import {
   type WorldPlacementItem,
 } from "../../types/sidaegyeong.ts";
 import { CutsceneOverlay } from "./CutsceneOverlay.tsx";
+import type { PlacementModelStatus } from "./PlacementMesh.tsx";
 import type { SelectedWorldObject } from "./world-types.ts";
 
 const WorldCanvas = dynamic(
@@ -32,6 +33,28 @@ interface WorldShellProps {
   ) => React.ReactNode;
 }
 
+/**
+ * Matches a cutscene ONLY when:
+ * 1) `cutscene.trigger_entity_id === placement.entity_id`, AND
+ * 2) the placement explicitly declares `trigger_event` in `interaction_functions`.
+ * Never attaches cutscenes to books or guesses by name.
+ */
+function findMatchingCutscene(
+  placement: WorldPlacementItem,
+  cutscenes: readonly CutsceneManifestItem[],
+): CutsceneManifestItem | null {
+  if (!placement.interaction_functions?.includes("trigger_event")) {
+    return null;
+  }
+  return (
+    cutscenes.find(
+      (c) =>
+        c.trigger_entity_id !== null &&
+        c.trigger_entity_id === placement.entity_id,
+    ) ?? null
+  );
+}
+
 export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const searchParams = useSearchParams();
   const focusParam = searchParams.get("focus");
@@ -44,51 +67,74 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const [selected, setSelected] = useState<SelectedWorldObject | null>(null);
   const [activeCutscene, setActiveCutscene] =
     useState<CutsceneManifestItem | null>(null);
+  const [modelStatuses, setModelStatuses] = useState<
+    Record<string, PlacementModelStatus>
+  >({});
 
-  useEffect(() => {
-    let cancelled = false;
+  // Consume `?focus=` at most ONCE per URL value after manifest loads.
+  // Closing the panel or selecting another copy never re-opens the initial focus target.
+  const consumedFocusRef = useRef<string | null>(null);
+  // Allow at most 1 automatic manifest re-fetch per placement if a signed GLB URL expires.
+  const refreshedGlbIdsRef = useRef<Set<string>>(new Set());
 
-    async function loadManifest() {
-      try {
-        const res = await fetch("/api/world/manifest", { cache: "no-store" });
-        if (cancelled) return;
+  const loadManifest = useCallback(async (signal?: AbortSignal) => {
+    setStatus((prev) => (prev === "live" ? "live" : "loading"));
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/world/manifest", {
+        cache: "no-store",
+        signal,
+      });
+      if (signal?.aborted) return;
 
-        if (res.ok) {
-          const data = (await res.json()) as WorldManifestResponse;
-          setManifest(data);
-          setStatus("live");
-          return;
-        }
-
-        if (res.status === 503) {
-          // Local preview fallback when Supabase read key is not configured yet
-          setManifest(PILOT_BOOK_MANIFEST_FIXTURE);
-          setStatus("preview");
-          return;
-        }
-
-        setErrorMessage(`월드 매니페스트 로드 실패 (HTTP ${res.status})`);
-        setStatus("error");
-      } catch {
-        if (cancelled) return;
-        setManifest(PILOT_BOOK_MANIFEST_FIXTURE);
-        setStatus("preview");
+      if (res.ok) {
+        const data = (await res.json()) as WorldManifestResponse;
+        setManifest(data);
+        setStatus("live");
+        return;
       }
-    }
 
-    loadManifest();
-    return () => {
-      cancelled = true;
-    };
+      const errData = (await res.json().catch(() => null)) as
+        | { detail?: string }
+        | null;
+      setManifest(null);
+      setErrorMessage(
+        errData?.detail ??
+          (res.status === 503
+            ? "실제 월드 DB가 아직 연결되지 않았습니다 (HTTP 503)."
+            : `월드 매니페스트 로드 실패 (HTTP ${res.status})`),
+      );
+      setStatus("error");
+    } catch {
+      if (signal?.aborted) return;
+      setManifest(null);
+      setErrorMessage("네트워크 오류로 월드 매니페스트를 불러오지 못했습니다.");
+      setStatus("error");
+    }
   }, []);
 
-  // Pre-select focused placement from query param (?focus=item_book_nim__i_01)
   useEffect(() => {
-    if (!manifest || !focusParam || selected) return;
-    const match = manifest.placements.find(
-      (p) => p.placement_id === focusParam || p.entity_id === focusParam,
-    );
+    const controller = new AbortController();
+    void loadManifest(controller.signal);
+    return () => controller.abort();
+  }, [loadManifest]);
+
+  // One-time `?focus=` consumption per distinct focusParam value
+  useEffect(() => {
+    if (!manifest || !focusParam) return;
+    if (consumedFocusRef.current === focusParam) return;
+
+    consumedFocusRef.current = focusParam;
+
+    const match =
+      manifest.placements.find(
+        (p) => p.interactive && p.placement_id === focusParam,
+      ) ??
+      manifest.placements.find(
+        (p) => p.interactive && p.entity_id === focusParam,
+      );
     if (!match) return;
+
     setSelected({
       entity_id: match.entity_id,
       placement_id: match.placement_id,
@@ -99,14 +145,42 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       clicked_node_name: match.placement_id,
       resolved_via: "extras_parent_walk",
     });
-  }, [manifest, focusParam, selected]);
+  }, [manifest, focusParam]);
+
+  const handleModelStatusChange = useCallback(
+    (placementId: string, nextStatus: PlacementModelStatus) => {
+      setModelStatuses((prev) =>
+        prev[placementId] === nextStatus
+          ? prev
+          : { ...prev, [placementId]: nextStatus },
+      );
+    },
+    [],
+  );
+
+  const handleGlbError = useCallback(
+    (placementId: string) => {
+      if (status !== "live") return;
+      if (refreshedGlbIdsRef.current.has(placementId)) return;
+      refreshedGlbIdsRef.current.add(placementId);
+      void loadManifest();
+    },
+    [status, loadManifest],
+  );
 
   const handleSelect = useCallback(
     (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => {
+      const cutscenes = manifest?.cutscenes ?? [];
+      const matchedCutscene = findMatchingCutscene(placement, cutscenes);
+      if (matchedCutscene) {
+        setActiveCutscene(matchedCutscene);
+        return;
+      }
+
       setSelected({
-        entity_id: selection.entity_id,
-        placement_id: selection.placement_id,
-        place_id: selection.place_id ?? placement.place_id,
+        entity_id: placement.entity_id,
+        placement_id: placement.placement_id,
+        place_id: placement.place_id,
         label_ko: placement.label_ko,
         scene_date: placement.scene_date,
         display_role: placement.display_role,
@@ -114,11 +188,13 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
         resolved_via: selection.resolved_via,
       });
     },
-    [],
+    [manifest],
   );
 
   const placements = manifest?.placements ?? [];
   const cutscenes = manifest?.cutscenes ?? [];
+  const hasGlbFailure = Object.values(modelStatuses).includes("glb_failed");
+  const hasRealGlbLoaded = Object.values(modelStatuses).includes("glb_loaded");
 
   return (
     <div className="world-layout">
@@ -132,8 +208,16 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
           </span>
           {status === "preview" && (
             <span className="world-preview-badge">
-              오프라인 파일럿 미리보기 (DB 미연결)
+              예시 모드 (실제 DB 미연결)
             </span>
+          )}
+          {status === "live" && hasGlbFailure && (
+            <span className="world-preview-badge">
+              GLB 로드 실패 · 대체 모형 표시 중
+            </span>
+          )}
+          {status === "live" && !hasGlbFailure && hasRealGlbLoaded && (
+            <span className="world-count-badge">GLB 로드됨</span>
           )}
         </div>
 
@@ -144,7 +228,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
               className="world-cutscene-btn"
               onClick={() => setActiveCutscene(cutscenes[0])}
             >
-              ▶ 컷신 재생
+              ▶ {cutscenes[0].title_ko}
             </button>
           )}
           <span className="world-count-badge">
@@ -156,46 +240,72 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       <div className="world-stage">
         <div className="world-canvas-wrap">
           {status === "error" ? (
-            <div className="world-error-state">
+            <div className="world-error-state" style={{ flexDirection: "column", gap: "0.75rem", padding: "1.5rem", textAlign: "center" }}>
               <p>{errorMessage ?? "월드 데이터를 불러오지 못했습니다."}</p>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "center" }}>
+                <button
+                  type="button"
+                  className="world-cutscene-btn"
+                  onClick={() => void loadManifest()}
+                >
+                  다시 시도
+                </button>
+                <button
+                  type="button"
+                  className="world-quick-chip"
+                  onClick={() => {
+                    setManifest(PILOT_BOOK_MANIFEST_FIXTURE);
+                    setStatus("preview");
+                    setErrorMessage(null);
+                  }}
+                >
+                  로컬 예시 모드로 보기
+                </button>
+              </div>
             </div>
           ) : (
             <WorldCanvas
               placements={placements}
               selectedPlacementId={selected?.placement_id ?? null}
               onSelect={handleSelect}
+              onModelStatusChange={handleModelStatusChange}
+              onGlbError={handleGlbError}
             />
           )}
 
           {/* Bottom quick-select bar for accessibility & demo reliability */}
-          <div className="world-quickbar" aria-label="전시 사물 빠른 선택">
-            <span className="world-quickbar-label">사물 선택:</span>
-            {placements.map((p) => (
-              <button
-                key={p.placement_id}
-                type="button"
-                className={`world-quick-chip ${
-                  selected?.placement_id === p.placement_id ? "active" : ""
-                }`}
-                onClick={() =>
-                  handleSelect(
-                    {
-                      entity_id: p.entity_id,
-                      placement_id: p.placement_id,
-                      place_id: p.place_id,
-                      era_variant: p.era_variant,
-                      interactive: p.interactive,
-                      clicked_node_name: `${p.placement_id}__p_cover`,
-                      resolved_via: "extras_parent_walk",
-                    },
-                    p,
-                  )
-                }
-              >
-                {p.label_ko} ({p.placement_id})
-              </button>
-            ))}
-          </div>
+          {placements.length > 0 && (
+            <div className="world-quickbar" aria-label="전시 사물 빠른 선택">
+              <span className="world-quickbar-label">사물 선택:</span>
+              {placements
+                .filter((p) => p.interactive)
+                .map((p) => (
+                  <button
+                    key={p.placement_id}
+                    type="button"
+                    className={`world-quick-chip ${
+                      selected?.placement_id === p.placement_id ? "active" : ""
+                    }`}
+                    onClick={() =>
+                      handleSelect(
+                        {
+                          entity_id: p.entity_id,
+                          placement_id: p.placement_id,
+                          place_id: p.place_id,
+                          era_variant: p.era_variant,
+                          interactive: p.interactive,
+                          clicked_node_name: `${p.placement_id}__p_cover`,
+                          resolved_via: "extras_parent_walk",
+                        },
+                        p,
+                      )
+                    }
+                  >
+                    {p.label_ko} ({p.placement_id})
+                  </button>
+                ))}
+            </div>
+          )}
         </div>
 
         <aside className="world-sidepanel" aria-label="선택된 사물 정보">

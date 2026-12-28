@@ -4,12 +4,17 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import type { WorldPlacementItem } from "../../types/sidaegyeong.ts";
-import { PlacementMesh } from "./PlacementMesh.tsx";
+import { PlacementMesh, type PlacementModelStatus } from "./PlacementMesh.tsx";
 
 interface WorldCanvasProps {
   placements: WorldPlacementItem[];
   selectedPlacementId: string | null;
   onSelect: (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => void;
+  onModelStatusChange?: (
+    placementId: string,
+    status: PlacementModelStatus,
+  ) => void;
+  onGlbError?: (placementId: string) => void;
 }
 
 function BookstoreEnvironment() {
@@ -49,6 +54,8 @@ export function WorldCanvas({
   placements,
   selectedPlacementId,
   onSelect,
+  onModelStatusChange,
+  onGlbError,
 }: WorldCanvasProps) {
   return (
     <Canvas
@@ -79,6 +86,8 @@ export function WorldCanvas({
           placement={placement}
           isSelected={placement.placement_id === selectedPlacementId}
           onSelect={onSelect}
+          onModelStatusChange={onModelStatusChange}
+          onGlbError={onGlbError}
         />
       ))}
 
