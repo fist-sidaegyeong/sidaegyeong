@@ -1,19 +1,20 @@
 /* ==========================================================================
-   Sidaegyeong D-Plan: Rakkojae-Inspired Centered Organic White Lens & Dial
+   Sidaegyeong D-Plan: Rakkojae Organic White Lens + Holodomor Documentary Motion
    - Top-Left: Cinzel + Pretendard ExtraLight + crisp 1px white hairline
    - Opening (01, 3.5s hold): Centered pure-white Rakkojae circle containing a
      borderless transparent glass lens + Yuji Boku brush calligraphy `時代鏡`
-   - Rewind (02..08): `時代鏡` fades out; centered white-ring lens surrounded
-     by a radial circular time-dial whose highlighted era shifts 2026 -> 1926
-   - Zero corner clutter (no photo credits overlay on landing)
+   - Rewind (02..08): Pure unobstructed white lens with kinetic optical dolly
+     motion, film grain & halation; Holodomor-inspired lower-left rolling serif
+     year HUD & lower-right architectural timeline scrubber
+   - Zoom-in (08_expand, 2.4s): Slow exponential dolly-in into 1926 Gyeongseong
    ========================================================================== */
 
 .sidaegyeong-root {
   --ring-small: min(26vh, 46vw);
-  --ring-mirror: min(46vh, 44vw);
+  --ring-mirror: min(50vh, 42vw);
   --pad-x: max(3.6vw, 24px, env(safe-area-inset-left, 0px));
   --pad-top: max(4.2vh, 24px, env(safe-area-inset-top, 0px));
-  --pad-bottom: max(4vh, 20px, env(safe-area-inset-bottom, 0px));
+  --pad-bottom: max(4.4vh, 28px, env(safe-area-inset-bottom, 0px));
 
   position: relative;
   width: 100vw;
@@ -171,9 +172,38 @@
     to bottom,
     rgba(8, 14, 24, 0.44) 0%,
     rgba(8, 14, 24, 0.04) 24%,
-    rgba(8, 14, 24, 0.04) 68%,
-    rgba(7, 13, 22, 0.68) 100%
+    rgba(8, 14, 24, 0.06) 66%,
+    rgba(6, 10, 18, 0.78) 100%
   );
+}
+
+/* Subtle Holodomor-inspired archival film grain */
+.film-grain-layer {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.95'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  animation: sgFilmGrainShift 0.36s steps(4) infinite;
+}
+
+@keyframes sgFilmGrainShift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-2%, 1.5%, 0);
+  }
+  50% {
+    transform: translate3d(1.5%, -2%, 0);
+  }
+  75% {
+    transform: translate3d(-1%, -1.5%, 0);
+  }
+  100% {
+    transform: translate3d(2%, 1%, 0);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -291,7 +321,23 @@
 .mirror-state--expanding_out {
   width: var(--ring-mirror);
   height: var(--ring-mirror);
-  transform: scale(calc(1 + 4.4 * var(--ring-progress, 0)));
+  transform: scale(var(--expand-zoom, 1));
+  will-change: transform;
+}
+
+.mirror-halation {
+  position: absolute;
+  inset: -16%;
+  z-index: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 250, 240, 0.22) 0%,
+    rgba(215, 228, 242, 0.08) 46%,
+    transparent 72%
+  );
+  pointer-events: none;
+  filter: blur(16px);
 }
 
 /* Pure white Rakkojae organic contour sits directly over the clipped glass edge */
@@ -325,8 +371,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  /* Subtle convex lens magnification inside the pure white organic stroke */
-  transform: scale(1.1);
+  will-change: transform, opacity, filter;
 }
 
 .mirror-photo--curr.is-mono {
@@ -343,118 +388,226 @@
 }
 
 /* --------------------------------------------------------------------------
-   Radial Era Dial around the Centered Mirror (02..08)
+   Holodomor Hall-Inspired Documentary Era HUD (02..08)
+   - Lower-Left: Circular Roman Chapter Progress Ring + Kinetic Rolling Serif Year
+   - Lower-Right: Architectural Horizontal Timeline Rail
    -------------------------------------------------------------------------- */
-.radial-dial-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
+.doc-era-hud {
+  position: fixed;
+  left: var(--pad-x);
+  right: var(--pad-x);
+  bottom: var(--pad-bottom);
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.28s ease;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.radial-dial-layer.is-visible {
+.doc-era-hud.is-visible {
   opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
-.radial-dial-svg {
-  position: absolute;
-  inset: -18%;
-  width: 136%;
-  height: 136%;
-  overflow: visible;
-  pointer-events: none;
+.doc-hud-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-.radial-era-node {
+.doc-chapter-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doc-chapter-badge {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doc-chapter-ring {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.doc-chapter-roman {
+  font-family: var(--font-brand);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #fffaf0;
+}
+
+.doc-chapter-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-shadow: 0 1px 12px rgba(5, 10, 18, 0.8);
+}
+
+.doc-chapter-city-en {
+  font-family: var(--font-brand);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: rgba(255, 250, 240, 0.78);
+}
+
+.doc-chapter-sep {
+  color: rgba(255, 250, 240, 0.38);
+  font-size: 12px;
+}
+
+.doc-chapter-city-ko {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 200;
+  letter-spacing: 0.16em;
+  color: rgba(255, 250, 240, 0.92);
+}
+
+/* Vertical masked kinetic serif odometer */
+.doc-year-viewport {
+  --year-row-h: clamp(54px, 7.6vh, 84px);
+  height: var(--year-row-h);
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 86%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 86%,
+    transparent 100%
+  );
+}
+
+.doc-year-roller {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.doc-year-slot {
+  height: var(--year-row-h);
+  display: flex;
+  align-items: baseline;
+  gap: 0.18em;
+  text-shadow: 0 4px 28px rgba(4, 9, 16, 0.78);
+}
+
+.doc-year-num {
+  font-family: var(--font-numeral);
+  font-size: clamp(50px, 7vh, 78px);
+  font-weight: 300;
+  line-height: var(--year-row-h);
+  letter-spacing: 0.04em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #fffaf0;
+}
+
+.doc-year-suffix {
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2.1vh, 22px);
+  font-weight: 200;
+  letter-spacing: 0.1em;
+  color: rgba(255, 250, 240, 0.88);
+}
+
+/* Lower-Right Architectural Horizontal Timeline Scrubber */
+.doc-hud-right {
+  width: clamp(270px, 28vw, 410px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.doc-rail-track {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 250, 240, 0.22);
+}
+
+.doc-rail-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 250, 240, 0.92);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.doc-rail-head {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fffaf0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 12px rgba(255, 250, 240, 0.9);
+}
+
+.doc-rail-ticks {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.doc-rail-stop {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  white-space: nowrap;
+  gap: 6px;
   color: rgba(255, 250, 240, 0.34);
-  transition:
-    color 0.26s ease,
-    opacity 0.26s ease,
-    text-shadow 0.26s ease;
+  transition: color 0.28s ease;
 }
 
-.radial-era--top {
-  transform: translate(-50%, -100%);
-  align-items: center;
+.doc-rail-stop.is-passed {
+  color: rgba(255, 250, 240, 0.62);
 }
 
-.radial-era--bottom {
-  transform: translate(-50%, 0%);
-  align-items: center;
+.doc-rail-stop.is-active {
+  color: #fffaf0;
 }
 
-.radial-era--left {
-  transform: translate(-100%, -50%);
-  align-items: flex-end;
-  text-align: right;
+.doc-rail-notch {
+  width: 1px;
+  height: 5px;
+  background: currentColor;
 }
 
-.radial-era--right {
-  transform: translate(0%, -50%);
-  align-items: flex-start;
-  text-align: left;
+.doc-rail-stop.is-active .doc-rail-notch {
+  height: 8px;
 }
 
-.radial-era-year {
-  display: inline-flex;
-  align-items: baseline;
+.doc-rail-label {
   font-family: var(--font-numeral);
-  font-size: clamp(14px, 1.9vh, 20px);
-  font-weight: 300;
-  line-height: 1.05;
+  font-size: 12px;
+  font-weight: 400;
   letter-spacing: 0.06em;
   font-variant-numeric: lining-nums tabular-nums;
-  transform-origin: center;
-  transition:
-    font-size 0.26s ease,
-    font-weight 0.26s ease,
-    transform 0.26s ease;
-}
-
-.radial-era-node.is-active {
-  color: #fffaf0;
-  text-shadow:
-    0 0 22px rgba(255, 246, 224, 0.52),
-    0 2px 14px rgba(5, 10, 18, 0.85);
-}
-
-.radial-era-node.is-active .radial-era-year {
-  font-size: clamp(22px, 3.4vh, 34px);
-  font-weight: 400;
-}
-
-.radial-era-suffix {
-  margin-left: 0.14em;
-  font-family: var(--font-display);
-  font-size: clamp(12px, 1.5vh, 15px);
-  font-weight: 300;
-}
-
-.radial-era-city {
-  font-family: var(--font-ui);
-  font-size: clamp(11px, 1.35vh, 14px);
-  font-weight: 200;
-  letter-spacing: 0.16em;
-  color: rgba(255, 250, 240, 0.9);
-  opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition:
-    opacity 0.24s ease,
-    max-height 0.24s ease;
-}
-
-.radial-era-city.is-visible {
-  opacity: 1;
-  max-height: 1.6em;
+  text-shadow: 0 1px 8px rgba(4, 9, 16, 0.78);
 }
 
 /* --------------------------------------------------------------------------
@@ -832,11 +985,13 @@
 @media (prefers-reduced-motion: reduce) {
   .outer-photo,
   .mirror-portal-anchor,
-  .radial-dial-layer,
-  .radial-era-node,
-  .radial-era-year,
-  .radial-era-city,
+  .doc-era-hud,
+  .doc-rail-stop,
   .opening-emblem-caption {
     transition: none;
+  }
+
+  .film-grain-layer {
+    animation: none;
   }
 }

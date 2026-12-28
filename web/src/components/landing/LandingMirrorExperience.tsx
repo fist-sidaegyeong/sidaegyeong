@@ -49,43 +49,48 @@ const ALL_PHOTO_KEYS: readonly TimelinePhotoKey[] = [
 
 const PREVIEW_CUT_TIME: Record<string, number> = {
   "01": 1.2,
-  "01b": 3.7,
-  "02": 4.2,
-  "03": 5.3,
-  "04": 6.6,
-  "05": 7.8,
-  "06": 9.0,
-  "07": 9.82,
-  "08": 10.6,
-  "09": 11.8,
+  "01b": 3.85,
+  "02": 4.6,
+  "03": 5.9,
+  "04": 7.3,
+  "05": 8.6,
+  "06": 9.9,
+  "07": 10.85,
+  "08": 12.0,
+  "08_expand": 14.0,
+  "09": 15.5,
 };
 
-interface RadialEraItem {
+interface EraChapterItem {
   key: TimelinePhotoKey;
+  roman: string;
   year: string;
   suffix?: string;
   city: string;
-  angleDeg: number;
-  align: "top" | "bottom" | "left" | "right";
+  cityEn: string;
 }
 
-const RADIAL_ERAS: readonly RadialEraItem[] = [
-  { key: "2026", year: "2026", city: "서울", angleDeg: 0, align: "top" },
-  { key: "2008", year: "2008", city: "서울", angleDeg: -60, align: "left" },
-  { key: "1998", year: "1998", city: "서울", angleDeg: -120, align: "left" },
-  { key: "1984", year: "1984", city: "서울", angleDeg: -180, align: "bottom" },
-  { key: "1952", year: "1952", city: "서울", angleDeg: -240, align: "right" },
+const ERA_CHAPTERS: readonly EraChapterItem[] = [
+  { key: "2026", roman: "I", year: "2026", city: "서울", cityEn: "SEOUL" },
+  { key: "2008", roman: "II", year: "2008", city: "서울", cityEn: "SEOUL" },
+  { key: "1998", roman: "III", year: "1998", city: "서울", cityEn: "SEOUL" },
+  { key: "1984", roman: "IV", year: "1984", city: "서울", cityEn: "SEOUL" },
+  { key: "1952", roman: "V", year: "1952", city: "서울", cityEn: "SEOUL" },
   {
     key: "1926",
+    roman: "VI",
     year: "1926",
     suffix: "년경",
     city: "경성",
-    angleDeg: -300,
-    align: "right",
+    cityEn: "GYEONGSEONG",
   },
 ];
 
-const DIAL_TICK_INDICES = Array.from({ length: 60 }, (_, idx) => idx);
+function clamp01Local(n: number): number {
+  if (n <= 0) return 0;
+  if (n >= 1) return 1;
+  return n;
+}
 
 /**
  * Shared organic hand-drawn contour in 240x240 space (and normalized 0..1
@@ -120,11 +125,18 @@ function OrganicLensClipDefs() {
  * white calligraphic contour (100% original geometry, expressive top/bottom
  * brush-tip overlap).
  */
-function RakkojaeOrganicRingSvg({ isMirror }: { isMirror: boolean }) {
+function RakkojaeOrganicRingSvg({
+  isMirror,
+  opacity = 1,
+}: {
+  isMirror: boolean;
+  opacity?: number;
+}) {
   return (
     <svg
       className={`mirror-brush-svg ${isMirror ? "is-mirror" : "is-opening"}`}
       viewBox="0 0 240 240"
+      style={{ opacity }}
       aria-hidden="true"
     >
       {/* Primary crisp pure-white Rakkojae brush contour */}
@@ -132,7 +144,7 @@ function RakkojaeOrganicRingSvg({ isMirror }: { isMirror: boolean }) {
         d={ORGANIC_RING_PATH_240}
         fill="none"
         stroke="rgba(255, 255, 255, 0.96)"
-        strokeWidth={isMirror ? "2.6" : "3.4"}
+        strokeWidth={isMirror ? "2.5" : "3.4"}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -141,14 +153,14 @@ function RakkojaeOrganicRingSvg({ isMirror }: { isMirror: boolean }) {
         d="M 223 112 C 226 168, 184 218, 126 224"
         fill="none"
         stroke="rgba(255, 255, 255, 0.92)"
-        strokeWidth={isMirror ? "3.2" : "4.2"}
+        strokeWidth={isMirror ? "3.1" : "4.2"}
         strokeLinecap="round"
       />
       <path
         d="M 24 156 C 12 118, 22 68, 58 36"
         fill="none"
         stroke="rgba(255, 255, 255, 0.88)"
-        strokeWidth={isMirror ? "3.0" : "3.9"}
+        strokeWidth={isMirror ? "2.9" : "3.9"}
         strokeLinecap="round"
       />
       {/* Expressive fine white brush-tip closure wisps at top & bottom */}
@@ -156,14 +168,14 @@ function RakkojaeOrganicRingSvg({ isMirror }: { isMirror: boolean }) {
         d="M 88 21 C 114 10, 146 11, 169 24"
         fill="none"
         stroke="rgba(255, 255, 255, 0.72)"
-        strokeWidth={isMirror ? "1.35" : "1.75"}
+        strokeWidth={isMirror ? "1.3" : "1.75"}
         strokeLinecap="round"
       />
       <path
         d="M 152 219 C 126 230, 96 229, 76 218"
         fill="none"
         stroke="rgba(255, 255, 255, 0.64)"
-        strokeWidth={isMirror ? "1.2" : "1.55"}
+        strokeWidth={isMirror ? "1.15" : "1.55"}
         strokeLinecap="round"
       />
     </svg>
@@ -172,14 +184,25 @@ function RakkojaeOrganicRingSvg({ isMirror }: { isMirror: boolean }) {
 
 /**
  * Borderless transparent optical glass sheen inside the organic white stroke.
- * No dark rim, no metallic outer ring — only pure translucent light reflection
- * and caustic glow so the white brush contour itself frames the crystal lens.
+ * Responds subtly to transitionPulse so light glints dynamically across the
+ * lens as each era shifts.
  */
-function GlassLensOverlaySvg() {
+function GlassLensOverlaySvg({
+  transitionPulse,
+  opacity = 1,
+}: {
+  transitionPulse: number;
+  opacity?: number;
+}) {
+  const glintShiftX = transitionPulse * 7;
+  const glintShiftY = transitionPulse * -5;
+  const sheenOpacity = 0.9 + transitionPulse * 0.35;
+
   return (
     <svg
       className="mirror-glass-svg"
       viewBox="0 0 240 240"
+      style={{ opacity }}
       aria-hidden="true"
     >
       <defs>
@@ -223,22 +246,27 @@ function GlassLensOverlaySvg() {
       {/* Subtle borderless convex light sheen */}
       <path d={ORGANIC_RING_PATH_240} fill="url(#sgPureLensSheen)" />
 
-      {/* Upper-left curved studio specular reflection */}
-      <path
-        d="M 54 88 C 60 60, 81 42, 106 39 C 113 38, 117 45, 114 55 C 111 66, 105 73, 95 78 C 81 84, 71 90, 62 96 C 55 100, 52 94, 54 88 Z"
-        fill="url(#sgSpecularTopLeft)"
-        filter="url(#sgGlassBlur)"
-      />
-
-      {/* Delicate top-right optical micro-glint */}
-      <path
-        d="M 158 40 C 176 49, 190 64, 197 82"
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.32)"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        filter="url(#sgGlassBlur)"
-      />
+      {/* Dynamic optical specular reflection shifting slightly on era transitions */}
+      <g
+        style={{
+          transform: `translate(${glintShiftX.toFixed(2)}px, ${glintShiftY.toFixed(2)}px)`,
+          opacity: sheenOpacity,
+        }}
+      >
+        <path
+          d="M 54 88 C 60 60, 81 42, 106 39 C 113 38, 117 45, 114 55 C 111 66, 105 73, 95 78 C 81 84, 71 90, 62 96 C 55 100, 52 94, 54 88 Z"
+          fill="url(#sgSpecularTopLeft)"
+          filter="url(#sgGlassBlur)"
+        />
+        <path
+          d="M 158 40 C 176 49, 190 64, 197 82"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.34)"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          filter="url(#sgGlassBlur)"
+        />
+      </g>
 
       {/* Lower-right internal white glass caustic crescent (no dark rim) */}
       <path
@@ -254,170 +282,141 @@ function GlassLensOverlaySvg() {
 }
 
 /**
- * Centered radial time-dial surrounding the mirror during 02..08 rewind.
- * Renders subtle counter-clockwise hair-ticks, luminous sweeping highlight arc,
- * and all 6 upright eras radially around the circle with shifting active focus.
+ * Holodomor Hall-inspired documentary HUD (lower-left kinetic rolling serif
+ * year + Roman chapter ring badge; lower-right architectural timeline rail).
+ * Keeps the central Rakkojae white mirror completely unobstructed.
  */
-function RadialEraDial({
+function DocumentaryEraHud({
   visible,
-  tickRotationDeg,
-  dialAngleDeg,
-  activeYear,
+  eraFloatIndex,
+  eraProgress,
+  transitionPulse,
 }: {
   visible: boolean;
-  tickRotationDeg: number;
-  dialAngleDeg: number;
-  activeYear: string | null;
+  eraFloatIndex: number;
+  eraProgress: number;
+  transitionPulse: number;
 }) {
+  const activeIdx = Math.min(
+    ERA_CHAPTERS.length - 1,
+    Math.max(0, Math.round(eraFloatIndex)),
+  );
+  const currentChapter = ERA_CHAPTERS[activeIdx];
+  const ringCircumference = 2 * Math.PI * 13;
+  const ringOffset = ringCircumference * (1 - clamp01Local(eraProgress));
+  const rollerTranslatePct = -(eraFloatIndex / ERA_CHAPTERS.length) * 100;
+
   return (
     <div
-      className={`radial-dial-layer ${visible ? "is-visible" : ""}`}
+      className={`doc-era-hud ${visible ? "is-visible" : ""}`}
       aria-hidden={!visible}
     >
-      <svg
-        className="radial-dial-svg"
-        viewBox="0 0 320 320"
-        aria-hidden="true"
-      >
-        <defs>
-          <filter id="sgDialGlow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="2.4" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+      {/* Lower-Left: Circular Chapter Ring Badge + Rolling High-Contrast Serif Year */}
+      <div className="doc-hud-left">
+        <div className="doc-chapter-row">
+          <span className="doc-chapter-badge" aria-hidden="true">
+            <svg viewBox="0 0 32 32" className="doc-chapter-ring">
+              <circle
+                cx="16"
+                cy="16"
+                r="13"
+                fill="none"
+                stroke="rgba(255, 250, 240, 0.24)"
+                strokeWidth="1"
+              />
+              <circle
+                cx="16"
+                cy="16"
+                r="13"
+                fill="none"
+                stroke="#fffaf0"
+                strokeWidth="1.25"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                strokeLinecap="round"
+                transform="rotate(-90 16 16)"
+              />
+            </svg>
+            <span className="doc-chapter-roman">{currentChapter.roman}</span>
+          </span>
+          <span className="doc-chapter-meta">
+            <span className="doc-chapter-city-en">{currentChapter.cityEn}</span>
+            <span className="doc-chapter-sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="doc-chapter-city-ko">{currentChapter.city}</span>
+          </span>
+        </div>
 
-        {/* Whisper-thin circular orbital guide track */}
-        <circle
-          cx="160"
-          cy="160"
-          r="138"
-          fill="none"
-          stroke="rgba(255, 250, 240, 0.2)"
-          strokeWidth="0.85"
-        />
-
-        {/* Delicate 60-notch hairline dial rotating counter-clockwise */}
-        <g
+        {/* Masked vertical rolling serif numeral slot */}
+        <div
+          className="doc-year-viewport"
           style={{
-            transform: `rotate(${tickRotationDeg}deg)`,
-            transformOrigin: "160px 160px",
+            filter:
+              transitionPulse > 0.05
+                ? `blur(${(transitionPulse * 1.4).toFixed(2)}px)`
+                : "none",
           }}
         >
-          {DIAL_TICK_INDICES.map((i) => {
-            const isMajor = i % 5 === 0;
-            const y1 = isMajor ? 22 : 24.5;
-            const y2 = 29;
+          <div
+            className="doc-year-roller"
+            style={{
+              transform: `translate3d(0, ${rollerTranslatePct.toFixed(4)}%, 0)`,
+            }}
+          >
+            {ERA_CHAPTERS.map((item) => (
+              <div key={item.key} className="doc-year-slot">
+                <span className="doc-year-num">{item.year}</span>
+                {item.suffix && (
+                  <span className="doc-year-suffix">{item.suffix}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Lower-Right: Minimalist Architectural Horizontal Timeline Scrubber */}
+      <div className="doc-hud-right" aria-hidden="true">
+        <div className="doc-rail-track">
+          <div
+            className="doc-rail-fill"
+            style={{ transform: `scaleX(${clamp01Local(eraProgress)})` }}
+          />
+          <div
+            className="doc-rail-head"
+            style={{ left: `${(clamp01Local(eraProgress) * 100).toFixed(3)}%` }}
+          />
+        </div>
+        <div className="doc-rail-ticks">
+          {ERA_CHAPTERS.map((item, idx) => {
+            const passed = eraFloatIndex >= idx - 0.18;
+            const active = idx === activeIdx;
             return (
-              <line
-                key={i}
-                x1="160"
-                y1={y1}
-                x2="160"
-                y2={y2}
-                stroke={
-                  isMajor
-                    ? "rgba(255, 250, 240, 0.42)"
-                    : "rgba(255, 250, 240, 0.18)"
-                }
-                strokeWidth={isMajor ? 1.05 : 0.65}
-                strokeLinecap="round"
-                transform={`rotate(${i * 6} 160 160)`}
-              />
+              <div
+                key={item.key}
+                className={`doc-rail-stop ${passed ? "is-passed" : ""} ${
+                  active ? "is-active" : ""
+                }`}
+              >
+                <span className="doc-rail-notch" />
+                <span className="doc-rail-label">{item.year}</span>
+              </div>
             );
           })}
-        </g>
-
-        {/* 6 fixed orbital station dots */}
-        {RADIAL_ERAS.map((era) => {
-          const rad = (era.angleDeg * Math.PI) / 180;
-          const cx = 160 + Math.sin(rad) * 138;
-          const cy = 160 - Math.cos(rad) * 138;
-          const isActive = activeYear === era.year;
-          return (
-            <circle
-              key={era.key}
-              cx={cx}
-              cy={cy}
-              r={isActive ? 3.2 : 1.7}
-              fill={isActive ? "#fffaf0" : "rgba(255, 250, 240, 0.36)"}
-            />
-          );
-        })}
-
-        {/* Luminous sweeping highlight arc + active indicator dot */}
-        <g
-          style={{
-            transform: `rotate(${dialAngleDeg}deg)`,
-            transformOrigin: "160px 160px",
-          }}
-        >
-          {/* Short glowing arc centered on 12 o'clock (rotated by dialAngleDeg) */}
-          <path
-            d="M 124.28 26.71 A 138 138 0 0 1 195.72 26.71"
-            fill="none"
-            stroke="rgba(255, 250, 240, 0.88)"
-            strokeWidth="2.0"
-            strokeLinecap="round"
-            filter="url(#sgDialGlow)"
-          />
-          <circle
-            cx="160"
-            cy="22"
-            r="4.0"
-            fill="#fffaf0"
-            filter="url(#sgDialGlow)"
-          />
-        </g>
-      </svg>
-
-      {/* 6 upright radial year labels around the circle */}
-      {RADIAL_ERAS.map((era) => {
-        const rad = (era.angleDeg * Math.PI) / 180;
-        const leftPct = 50 + Math.sin(rad) * 63.5;
-        const topPct = 50 - Math.cos(rad) * 63.5;
-        const isActive = activeYear === era.year;
-
-        return (
-          <div
-            key={era.key}
-            className={`radial-era-node radial-era--${era.align} ${
-              isActive ? "is-active" : ""
-            }`}
-            style={{
-              left: `${leftPct.toFixed(3)}%`,
-              top: `${topPct.toFixed(3)}%`,
-            }}
-            aria-current={isActive ? "step" : undefined}
-          >
-            <span className="radial-era-year">
-              {era.year}
-              {era.suffix && isActive && (
-                <span className="radial-era-suffix">{era.suffix}</span>
-              )}
-            </span>
-            <span
-              className={`radial-era-city ${isActive ? "is-visible" : ""}`}
-            >
-              {era.city}
-            </span>
-          </div>
-        );
-      })}
+        </div>
+      </div>
     </div>
   );
 }
 
-function RakkojaeBrandHeader({ subCaption }: { subCaption: string }) {
+function RakkojaeBrandHeader({ subCaption }: { subCaption?: string }) {
   return (
     <header className="rk-brand-header">
       <div className="rk-brand-en">SIDAEGYEONG</div>
-      <div className="rk-brand-en-sub">SEOUL TO GYEONGSEONG</div>
       <div className="rk-brand-ko-stack">
         <span className="rk-brand-ko">시대경</span>
-        <span className="rk-brand-ko-sub">{subCaption}</span>
+        {subCaption && <span className="rk-brand-ko-sub">{subCaption}</span>}
       </div>
       <div className="rk-brand-hairline" aria-hidden="true" />
     </header>
@@ -804,8 +803,46 @@ export function LandingMirrorExperience() {
         ? "종로를 준비하고 있습니다"
         : "종로로 들어갑니다";
 
+  // Smooth exponential zoom for slow 2.4s 1926 entry (uniform perceptual speed)
+  const isExpandingOut = frame.ringScaleState === "expanding_out";
+  const expandZoomScale = isExpandingOut
+    ? Math.pow(4.8, frame.ringTransitionProgress)
+    : 1;
+  const brushStrokeOpacity = isExpandingOut
+    ? 1 - clamp01Local((frame.ringTransitionProgress - 0.42) / 0.44)
+    : 1;
+  const glassSheenOpacity = isExpandingOut
+    ? 1 - clamp01Local((frame.ringTransitionProgress - 0.3) / 0.5)
+    : 1;
+  const outer1926Opacity =
+    frame.outerPhoto === "1926"
+      ? 1
+      : isExpandingOut
+        ? clamp01Local((frame.ringTransitionProgress - 0.52) / 0.48)
+        : 0;
+
+  // Dynamic Ken Burns & optical dolly-pull motion inside the lens
+  const outerCameraScale = 1 + 0.08 * frame.outerProgress;
+  const outerCameraPanY = -1.8 * frame.outerProgress;
+  const currLensScale =
+    frame.prevInnerPhoto
+      ? 1.24 - 0.14 * frame.crossfadeProgress
+      : isExpandingOut
+        ? 1.06 + 0.04 * frame.ringTransitionProgress
+        : 1.11 - 0.045 * frame.eraLocalProgress;
+  const currLensPanY =
+    frame.prevInnerPhoto
+      ? (1 - frame.crossfadeProgress) * 2.2
+      : (0.5 - frame.eraLocalProgress) * 1.4;
+  const currLensBlurPx = frame.prevInnerPhoto
+    ? (1 - frame.crossfadeProgress) * 3.8
+    : 0;
+  const prevLensScale = 1.06 + 0.14 * frame.crossfadeProgress;
+  const prevLensBlurPx = frame.crossfadeProgress * 3.2;
+
   const ringProgressStyle = {
     "--ring-progress": String(frame.ringTransitionProgress),
+    "--expand-zoom": expandZoomScale.toFixed(4),
   } as React.CSSProperties;
 
   return (
@@ -888,9 +925,9 @@ export function LandingMirrorExperience() {
           className={`landing-curtain ${
             effectivePhase === "resident" ? "is-resident" : ""
           }`}
-          aria-label="시대경 서울에서 경성으로 도입 화면"
+          aria-label="시대경 도입 화면"
         >
-          {/* Outer full-bleed panorama backdrop */}
+          {/* Outer full-bleed panorama backdrop with slow continuous camera push */}
           <div className="outer-backdrop" aria-hidden="true">
             <img
               src={PHOTO_SRC["2026"]}
@@ -898,27 +935,37 @@ export function LandingMirrorExperience() {
               className={`outer-photo ${
                 frame.outerPhoto === "2026" ? "is-visible" : "is-hidden"
               }`}
+              style={{
+                transform: `scale(${outerCameraScale.toFixed(4)}) translate3d(0, ${outerCameraPanY.toFixed(2)}%, 0)`,
+              }}
             />
             <img
               src={PHOTO_SRC["1926"]}
               alt=""
-              className={`outer-photo outer-photo--mono ${
-                frame.outerPhoto === "1926" ? "is-visible" : "is-hidden"
-              }`}
+              className="outer-photo outer-photo--mono"
+              style={{
+                opacity: outer1926Opacity,
+                transform: `scale(${(1 + 0.05 * frame.outerProgress).toFixed(4)})`,
+              }}
             />
             <div className="outer-dim" />
             <div className="outer-scrim-left" />
             <div className="outer-vignette" />
+            {/* Subtle Holodomor-inspired archival film grain overlay */}
+            <div
+              className="film-grain-layer"
+              style={{
+                opacity: 0.045 + frame.eraProgress * 0.035,
+              }}
+            />
           </div>
 
-          {/* Top-Left Rakkojae-style Brand Header (Korean 시대경 anchored from 01) */}
+          {/* Top-Left Rakkojae-style Brand Header (minimal, zero "서울에서 경성으로") */}
           <RakkojaeBrandHeader
-            subCaption={
-              frame.cut === "01" ? "백 년 전 서울로" : "서울에서 경성으로"
-            }
+            subCaption={frame.cut === "01" ? "백 년 전 서울로" : undefined}
           />
 
-          {/* Centered Rakkojae Organic White Borderless Lens + Opening 時代鏡 / Rewind Radial Era Dial */}
+          {/* Centered Pure Rakkojae Organic White Borderless Lens (no outer dial ring) */}
           {frame.ringScaleState !== "hidden" && (
             <div
               className={`mirror-portal-anchor ${
@@ -936,12 +983,14 @@ export function LandingMirrorExperience() {
                 className={`mirror-ring-frame mirror-state--${frame.ringScaleState}`}
                 style={ringProgressStyle}
               >
-                {/* Radial time-dial surrounding the centered circle during 02..08 (時代鏡 hidden) */}
-                <RadialEraDial
-                  visible={frame.showTicks}
-                  tickRotationDeg={frame.tickRotationDeg}
-                  dialAngleDeg={frame.dialAngleDeg}
-                  activeYear={frame.yearLabel}
+                {/* Soft atmospheric halation aura behind the lens */}
+                <div
+                  className="mirror-halation"
+                  style={{
+                    opacity:
+                      (0.28 + frame.transitionPulse * 0.34) * brushStrokeOpacity,
+                  }}
+                  aria-hidden="true"
                 />
 
                 {/* Borderless convex glass lens clipped seamlessly inside Rakkojae's white contour */}
@@ -951,7 +1000,14 @@ export function LandingMirrorExperience() {
                       src={PHOTO_SRC[frame.prevInnerPhoto]}
                       alt=""
                       className="mirror-photo mirror-photo--prev"
-                      style={{ opacity: 1 - frame.crossfadeProgress }}
+                      style={{
+                        opacity: 1 - frame.crossfadeProgress,
+                        transform: `scale(${prevLensScale.toFixed(4)})`,
+                        filter:
+                          prevLensBlurPx > 0.1
+                            ? `blur(${prevLensBlurPx.toFixed(2)}px)`
+                            : "none",
+                      }}
                     />
                   )}
                   <img
@@ -964,13 +1020,28 @@ export function LandingMirrorExperience() {
                       opacity: frame.prevInnerPhoto
                         ? frame.crossfadeProgress
                         : 1,
+                      transform: `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`,
+                      filter:
+                        frame.innerPhoto === "1926"
+                          ? currLensBlurPx > 0.1
+                            ? `grayscale(100%) contrast(1.06) blur(${currLensBlurPx.toFixed(2)}px)`
+                            : "grayscale(100%) contrast(1.06)"
+                          : currLensBlurPx > 0.1
+                            ? `blur(${currLensBlurPx.toFixed(2)}px)`
+                            : "none",
                     }}
                   />
-                  <GlassLensOverlaySvg />
+                  <GlassLensOverlaySvg
+                    transitionPulse={frame.transitionPulse}
+                    opacity={glassSheenOpacity}
+                  />
                 </div>
 
                 {/* Pure crisp white Rakkojae organic brush circle — the sole visible boundary */}
-                <RakkojaeOrganicRingSvg isMirror={frame.cut !== "01"} />
+                <RakkojaeOrganicRingSvg
+                  isMirror={frame.cut !== "01"}
+                  opacity={brushStrokeOpacity}
+                />
               </div>
 
               {/* 01 Opening Hanja directly below centered organic white glass circle (fades before rewind) */}
@@ -992,6 +1063,14 @@ export function LandingMirrorExperience() {
               )}
             </div>
           )}
+
+          {/* Holodomor Hall-inspired Documentary Era HUD (02..08, completely clear of mirror) */}
+          <DocumentaryEraHud
+            visible={frame.showTicks}
+            eraFloatIndex={frame.eraFloatIndex}
+            eraProgress={frame.eraProgress}
+            transitionPulse={frame.transitionPulse}
+          />
 
           {/* 09 Resident Transition Message */}
           {frame.showResidentMessage && (
