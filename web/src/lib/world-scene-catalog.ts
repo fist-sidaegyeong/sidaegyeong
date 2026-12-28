@@ -166,32 +166,35 @@ export interface CameraPreset {
   maxTargetY: number;
 }
 
-/** Shared pedestrian camera bounds that eliminate aerial/drone overview flying. */
+/** Average 1926 standing adult eye level (adult actors are 1.54-1.73m tall; eyes sit at ~0.915 * height ~= 1.55m). */
+export const FIRST_PERSON_EYE_HEIGHT_M = 1.55;
+
+/** Shared pedestrian camera bounds locking outdoor eye height to human pedestrian level (1.55m) while allowing pitch look-up/down. */
 export const GROUNDED_OUTDOOR_CAMERA_BOUNDS = {
-  minCameraY: 1.35,
-  maxCameraY: 4.8,
-  minPolarAngle: 1.22,
-  maxPolarAngle: Math.PI / 2 + 0.34,
-  minTargetY: 0.7,
-  maxTargetY: 6.0,
+  minCameraY: 1.5,
+  maxCameraY: 1.6,
+  minPolarAngle: 1.24,
+  maxPolarAngle: Math.PI / 2 + 0.44,
+  minTargetY: -4.0,
+  maxTargetY: 28.0,
 } as const;
 
 export const GROUNDED_INDOOR_CAMERA_BOUNDS = {
-  minCameraY: 1.15,
-  maxCameraY: 2.55,
-  minPolarAngle: 1.12,
-  maxPolarAngle: Math.PI / 2 + 0.25,
-  minTargetY: 0.55,
-  maxTargetY: 2.35,
+  minCameraY: 1.48,
+  maxCameraY: 1.92,
+  minPolarAngle: 1.15,
+  maxPolarAngle: Math.PI / 2 + 0.34,
+  minTargetY: -2.0,
+  maxTargetY: 8.0,
 } as const;
 
 export const GROUNDED_GGC_PLAZA_CAMERA_BOUNDS = {
-  minCameraY: 1.45,
-  maxCameraY: 4.8,
+  minCameraY: 1.5,
+  maxCameraY: 1.6,
   minPolarAngle: 1.24,
-  maxPolarAngle: Math.PI / 2 + 0.42,
-  minTargetY: 2.0,
-  maxTargetY: 24.0,
+  maxPolarAngle: Math.PI / 2 + 0.46,
+  minTargetY: -2.0,
+  maxTargetY: 32.0,
 } as const;
 
 /**
@@ -305,9 +308,9 @@ const RAW_WORLD_BUILDING_ASSETS: readonly RawWorldModelAsset[] = [
     rotationYDeg: 4.0,
     spawnLocal: [0, 0.34, 8.2],
     focusLocal: [0, 4.2, 8.5],
-    interiorCameraLocal: [0, 2.3, 14.5],
-    interiorTargetLocal: [0, 3.2, 1.0],
-    exteriorCameraLocal: [-6.0, 5.0, 22.0],
+    interiorCameraLocal: [0, 1.89, 14.5],
+    interiorTargetLocal: [0, 2.8, 1.0],
+    exteriorCameraLocal: [-6.0, 1.55, 22.0],
     exteriorTargetLocal: [0, 4.0, 4.0],
   },
   {
@@ -946,11 +949,17 @@ export function buildBuildingCameraPreset(
   const effectiveMode = asset.enterable ? mode : "exterior";
 
   if (effectiveMode === "enter") {
-    const camLocal: Vec3Tuple =
+    const rawCamLocal: Vec3Tuple =
       asset.interiorCameraLocal ??
       (asset.spawnLocal
-        ? [asset.spawnLocal[0], Math.max(1.55, asset.spawnLocal[1] + 1.5), asset.spawnLocal[2]]
-        : [0, 1.65, -2.2]);
+        ? [asset.spawnLocal[0], asset.spawnLocal[1] + FIRST_PERSON_EYE_HEIGHT_M, asset.spawnLocal[2]]
+        : [0, FIRST_PERSON_EYE_HEIGHT_M, -2.2]);
+    const floorOffsetY = asset.spawnLocal ? Math.max(0, asset.spawnLocal[1]) : 0;
+    const eyeY = Math.min(
+      GROUNDED_INDOOR_CAMERA_BOUNDS.maxCameraY,
+      Math.max(GROUNDED_INDOOR_CAMERA_BOUNDS.minCameraY, floorOffsetY + FIRST_PERSON_EYE_HEIGHT_M),
+    );
+    const camLocal: Vec3Tuple = [rawCamLocal[0], eyeY, rawCamLocal[2]];
     const tgtLocal: Vec3Tuple = asset.interiorTargetLocal ?? asset.focusLocal ?? [0, 1.2, 0];
     return {
       id: `${asset.entity_id}:interior`,
@@ -968,14 +977,18 @@ export function buildBuildingCameraPreset(
 
   let extCamLocal: Vec3Tuple;
   if (asset.exteriorCameraLocal) {
-    extCamLocal = asset.exteriorCameraLocal;
+    extCamLocal = [
+      asset.exteriorCameraLocal[0],
+      FIRST_PERSON_EYE_HEIGHT_M,
+      asset.exteriorCameraLocal[2],
+    ];
   } else if (asset.focusLocal) {
     const fx = asset.focusLocal[0];
     const fz = asset.focusLocal[2];
     const len = Math.hypot(fx, fz) || 1;
-    extCamLocal = [(fx / len) * 16, 3.2, (fz / len) * 16];
+    extCamLocal = [(fx / len) * 16, FIRST_PERSON_EYE_HEIGHT_M, (fz / len) * 16];
   } else {
-    extCamLocal = [0, 3.2, -16];
+    extCamLocal = [0, FIRST_PERSON_EYE_HEIGHT_M, -16];
   }
   const extTgtLocal: Vec3Tuple = asset.exteriorTargetLocal ?? [0, 2.2, 0];
   return {
@@ -1036,8 +1049,8 @@ export const JONGNO_STREET_BOOKSTORE_PRESET: CameraPreset = {
   label_ko: "종로 3정목 · 책방 앞 거리",
   place_id: null,
   enterable: false,
-  position: [67.0, 2.8, 0.5],
-  target: [75.8, 2.1, 15.2],
+  position: [67.0, FIRST_PERSON_EYE_HEIGHT_M, 0.5],
+  target: [75.8, 1.85, 15.2],
   minDistance: 2.0,
   maxDistance: 30,
   ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
@@ -1049,8 +1062,8 @@ export const JONGNO_INTERSECTION_PRESET: CameraPreset = {
   label_ko: "단성사 네거리 (종로 × 돈화문로)",
   place_id: null,
   enterable: false,
-  position: [0, 3.0, 18.0],
-  target: [8.0, 2.5, -24.0],
+  position: [0, FIRST_PERSON_EYE_HEIGHT_M, 18.0],
+  target: [6.0, 1.85, -24.0],
   minDistance: 2.5,
   maxDistance: 36,
   ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
@@ -1066,8 +1079,8 @@ export const DANSEONGSA_FRONT_PRESET: CameraPreset = {
   label_ko: "단성사 앞 (종로 3가)",
   place_id: "place_danseongsa",
   enterable: false,
-  position: localToWorldPoint(PLACE_DANSEONGSA_ASSET, [-4.5, 2.6, 20.5]),
-  target: localToWorldPoint(PLACE_DANSEONGSA_ASSET, [0, 4.2, 4.0]),
+  position: localToWorldPoint(PLACE_DANSEONGSA_ASSET, [-4.5, FIRST_PERSON_EYE_HEIGHT_M, 20.5]),
+  target: localToWorldPoint(PLACE_DANSEONGSA_ASSET, [0, 3.6, 4.0]),
   minDistance: 3.0,
   maxDistance: 32,
   ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
@@ -1080,7 +1093,7 @@ export const GGC_PLAZA_PRESET: CameraPreset = {
   label_ko: "조선총독부 앞 (경복궁 앞 광장)",
   place_id: "zone_horizon_ggc",
   enterable: false,
-  position: [0, 2.3, 54.5],
+  position: [0, FIRST_PERSON_EYE_HEIGHT_M, 54.5],
   target: [0, 14.5, 10.0],
   minDistance: 12.0,
   maxDistance: 58.0,

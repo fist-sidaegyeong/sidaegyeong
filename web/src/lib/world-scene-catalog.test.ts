@@ -5,6 +5,7 @@ import {
   BOOKSTORE_EMBEDDED_ITEMS,
   DANSEONGSA_FRONT_PRESET,
   DEFERRED_WORLD_ASSETS,
+  FIRST_PERSON_EYE_HEIGHT_M,
   FIRST_VIEW_ASSETS,
   GGC_CUTSCENE_VIDEO_URL,
   GGC_PLAY_BUTTON_POSITION,
@@ -161,11 +162,13 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
       JONGNO_INTERSECTION_PRESET,
       DANSEONGSA_FRONT_PRESET,
       GGC_PLAZA_PRESET,
-      PLACE_BOOKSTORE_INTERIOR_PRESET,
     ]) {
-      assert.ok(preset.maxCameraY <= 5.0, `${preset.id} allows aerial camera height`);
+      assert.equal(preset.position[1], FIRST_PERSON_EYE_HEIGHT_M, `${preset.id} must match pedestrian eye height`);
+      assert.ok(preset.maxCameraY <= 1.7, `${preset.id} allows camera above eye level`);
       assert.ok(preset.minPolarAngle >= 1.1, `${preset.id} allows drone top-down angle`);
       assert.ok(preset.maxDistance <= 60, `${preset.id} allows drone zoom-out distance`);
     }
+    assert.ok(PLACE_BOOKSTORE_INTERIOR_PRESET.maxCameraY <= 2.0);
+    assert.ok(PLACE_BOOKSTORE_INTERIOR_PRESET.minPolarAngle >= 1.1);
   });
 });

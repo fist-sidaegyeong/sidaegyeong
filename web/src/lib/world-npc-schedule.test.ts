@@ -82,9 +82,9 @@ describe("world-npc-schedule (1926 Jongno crowd & Danseongsa audience)", () => {
     const dayCrowd = getActiveNpcCrowd("day");
     const eveningCrowd = getActiveNpcCrowd("evening");
 
-    // Evening has denser Danseongsa audience & night market crowd than daytime
+    // Evening has denser Danseongsa audience than daytime; daytime Danseongsa intersection is densely populated
     assert.ok(eveningCrowd.seats.length > dayCrowd.seats.length);
-    assert.ok(dayCrowd.walkers.length >= 10);
+    assert.ok(dayCrowd.walkers.length >= 30);
     assert.ok(eveningCrowd.walkers.length >= 10);
 
     for (const crowd of [dayCrowd, eveningCrowd]) {

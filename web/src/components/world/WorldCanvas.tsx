@@ -428,13 +428,21 @@ function CameraController({
       }
     }
 
-    // Enforce grounded pedestrian height & bounds every frame (eliminates aerial/drone camera flight).
+    // Enforce grounded 1st-person pedestrian eye height every frame while shifting controls.target.y
+    // by the identical delta so vertical pitch look-up/down stays completely smooth with zero OrbitControls fight.
     let clamped = false;
-    if (camera.position.y < preset.minCameraY) {
-      camera.position.y = preset.minCameraY;
-      clamped = true;
-    } else if (camera.position.y > preset.maxCameraY) {
-      camera.position.y = preset.maxCameraY;
+    const prevCamY = camera.position.y;
+    const clampedCamY = Math.max(
+      preset.minCameraY,
+      Math.min(preset.maxCameraY, prevCamY),
+    );
+    if (clampedCamY !== prevCamY) {
+      const dy = clampedCamY - prevCamY;
+      camera.position.y = clampedCamY;
+      controls.target.y = Math.max(
+        preset.minTargetY,
+        Math.min(preset.maxTargetY, controls.target.y + dy),
+      );
       clamped = true;
     }
     if (controls.target.y < preset.minTargetY) {
