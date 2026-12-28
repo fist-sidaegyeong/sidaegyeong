@@ -37,6 +37,11 @@ const VALID_SCOPES = new Set<PlacementScope>([
   "public_street",
 ]);
 
+/** Explicit PR #22 -> PR #23/#24 alias map (ONLY verified equivalent aliases). */
+const PLACEMENT_SCOPE_ALIAS_MAP: Record<string, PlacementScope> = {
+  exterior_facade: "storefront_exterior",
+};
+
 const VALID_STATUSES = new Set<MappingStatus>([
   "confirmed",
   "pending_review",
@@ -237,10 +242,22 @@ export function convertWorldAdapterToBundle(
           : null;
 
       const rawScope = row.placement_scope;
-      const placementScope: PlacementScope | null =
-        typeof rawScope === "string" && VALID_SCOPES.has(rawScope as PlacementScope)
-          ? (rawScope as PlacementScope)
-          : null;
+      let placementScope: PlacementScope | null = null;
+      if (rawScope !== null && rawScope !== undefined && rawScope !== "") {
+        if (typeof rawScope === "string" && VALID_SCOPES.has(rawScope as PlacementScope)) {
+          placementScope = rawScope as PlacementScope;
+        } else if (
+          typeof rawScope === "string" &&
+          Object.prototype.hasOwnProperty.call(PLACEMENT_SCOPE_ALIAS_MAP, rawScope)
+        ) {
+          placementScope = PLACEMENT_SCOPE_ALIAS_MAP[rawScope];
+        } else {
+          warnings.push(
+            `HOLD_UNSUPPORTED_PLACEMENT_SCOPE: Skipped placement '${placementId}' due to unsupported placement_scope '${String(rawScope)}'.`,
+          );
+          continue;
+        }
+      }
 
       const rawNodes = Array.isArray(row.selectable_node_names)
         ? row.selectable_node_names

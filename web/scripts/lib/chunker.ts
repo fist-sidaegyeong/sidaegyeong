@@ -208,6 +208,7 @@ export function chunkApprovedSource(
         claim_ids: claimIds,
         chunk_type: chunkType,
         content: slice.text,
+        content_sha256: sha256Hex(slice.text),
         locator_json: {
           page: region.page,
           zone: zoneToken,

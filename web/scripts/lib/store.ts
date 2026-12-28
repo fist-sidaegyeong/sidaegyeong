@@ -73,6 +73,10 @@ export interface IngestStore {
   upsertClaim(row: ClaimRow): Promise<UpsertOutcome>;
   upsertRelation(row: RelationRow): Promise<UpsertOutcome>;
   upsertChunk(row: RagChunkRow): Promise<UpsertOutcome>;
+  deactivateStaleChunksForSource(
+    sourceId: string,
+    activeChunkIds: readonly string[],
+  ): Promise<number>;
   upsertEvidence(row: ClaimEvidenceRow): Promise<UpsertOutcome>;
   rebuildEntityCards(
     entityIds: readonly string[],
@@ -169,6 +173,21 @@ export class LocalJsonStore implements IngestStore {
 
   async upsertChunk(row: RagChunkRow): Promise<UpsertOutcome> {
     return this.upsertRecord(this.snapshot.rag_chunks, row.chunk_id, row);
+  }
+
+  async deactivateStaleChunksForSource(
+    sourceId: string,
+    activeChunkIds: readonly string[],
+  ): Promise<number> {
+    const keep = new Set(activeChunkIds);
+    let deactivated = 0;
+    for (const chunk of Object.values(this.snapshot.rag_chunks)) {
+      if (chunk.source_id === sourceId && chunk.is_active && !keep.has(chunk.chunk_id)) {
+        chunk.is_active = false;
+        deactivated++;
+      }
+    }
+    return deactivated;
   }
 
   async upsertEvidence(row: ClaimEvidenceRow): Promise<UpsertOutcome> {
@@ -416,32 +435,66 @@ export class LocalJsonStore implements IngestStore {
   }
 }
 
+const LEGACY_JWT_REGEX = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+/**
+ * Builds Supabase PostgREST auth headers:
+ * - New `sb_secret_*` keys: sent ONLY in `apikey` (never duplicated in `Authorization: Bearer`).
+ * - Legacy JWT keys (only if explicitly provided): sent in `apikey` + `Authorization: Bearer`.
+ */
+export function buildSupabaseSecretHeaders(
+  secretKey: string,
+  extra?: Record<string, string>,
+): Record<string, string> {
+  const key = secretKey.trim();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    apikey: key,
+    ...(extra ?? {}),
+  };
+  if (!key.startsWith("sb_secret_") && LEGACY_JWT_REGEX.test(key)) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 /**
  * Supabase PostgREST + RPC store for real `--apply` runs.
- * Uses `SUPABASE_SERVICE_INGEST_KEY` strictly (never anon or read-only key).
+ * Uses `SUPABASE_SERVICE_INGEST_KEY` strictly (never anon, publishable, or read-only key).
  */
 export class SupabaseRestStore implements IngestStore {
   private readonly baseUrl: string;
   private readonly ingestKey: string;
+  private readonly fetchImpl: typeof fetch;
 
-  constructor(options: { supabaseUrl: string; serviceIngestKey: string }) {
-    if (!options.supabaseUrl || !options.supabaseUrl.startsWith("https://")) {
+  constructor(options: {
+    supabaseUrl: string;
+    serviceIngestKey: string;
+    fetchImpl?: typeof fetch;
+  }) {
+    const trimmedUrl = (options.supabaseUrl ?? "").trim();
+    if (!trimmedUrl || !trimmedUrl.startsWith("https://")) {
       throw new Error("SUPABASE_URL must be an https:// URL.");
     }
-    if (!options.serviceIngestKey || options.serviceIngestKey.trim().length === 0) {
+    const trimmedKey = (options.serviceIngestKey ?? "").trim();
+    if (trimmedKey.length === 0) {
       throw new Error("SUPABASE_SERVICE_INGEST_KEY is required for --apply.");
     }
-    this.baseUrl = options.supabaseUrl.replace(/\/+$/, "");
-    this.ingestKey = options.serviceIngestKey.trim();
+    if (trimmedKey.startsWith("sb_publishable_")) {
+      throw new Error(
+        "SUPABASE_SERVICE_INGEST_KEY must be a server secret key (sb_secret_*), not a publishable key.",
+      );
+    }
+    this.baseUrl = trimmedUrl.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
+    this.ingestKey = trimmedKey;
+    this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
   private headers(prefer?: string): Record<string, string> {
-    return {
-      "Content-Type": "application/json",
-      apikey: this.ingestKey,
-      Authorization: `Bearer ${this.ingestKey}`,
-      ...(prefer ? { Prefer: prefer } : {}),
-    };
+    return buildSupabaseSecretHeaders(
+      this.ingestKey,
+      prefer ? { Prefer: prefer } : undefined,
+    );
   }
 
   private async selectOne<T>(
@@ -450,7 +503,7 @@ export class SupabaseRestStore implements IngestStore {
     value: string,
   ): Promise<T | undefined> {
     const url = `${this.baseUrl}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}&limit=1`;
-    const res = await fetch(url, { headers: this.headers() });
+    const res = await this.fetchImpl(url, { headers: this.headers() });
     if (!res.ok) {
       throw new Error(`Supabase GET ${table} failed (${res.status}).`);
     }
@@ -463,7 +516,7 @@ export class SupabaseRestStore implements IngestStore {
     query: string,
   ): Promise<T[]> {
     const url = `${this.baseUrl}/rest/v1/${table}?${query}`;
-    const res = await fetch(url, { headers: this.headers() });
+    const res = await this.fetchImpl(url, { headers: this.headers() });
     if (!res.ok) {
       throw new Error(`Supabase GET ${table} failed (${res.status}).`);
     }
@@ -476,7 +529,7 @@ export class SupabaseRestStore implements IngestStore {
     row: T,
   ): Promise<UpsertOutcome> {
     const url = `${this.baseUrl}/rest/v1/${table}?on_conflict=${encodeURIComponent(onConflict)}`;
-    const res = await fetch(url, {
+    const res = await this.fetchImpl(url, {
       method: "POST",
       headers: this.headers("resolution=merge-duplicates,return=minimal"),
       body: JSON.stringify(row),
@@ -531,7 +584,39 @@ export class SupabaseRestStore implements IngestStore {
   }
 
   async upsertChunk(row: RagChunkRow): Promise<UpsertOutcome> {
-    return this.upsertTable("rag_chunks", "chunk_id", row);
+    const payload = {
+      ...row,
+      embedding:
+        Array.isArray(row.embedding) ? `[${row.embedding.join(",")}]` : null,
+    };
+    return this.upsertTable("rag_chunks", "chunk_id", payload);
+  }
+
+  async deactivateStaleChunksForSource(
+    sourceId: string,
+    activeChunkIds: readonly string[],
+  ): Promise<number> {
+    const existing = await this.selectMany<Pick<RagChunkRow, "chunk_id" | "is_active">>(
+      "rag_chunks",
+      `select=chunk_id,is_active&source_id=eq.${encodeURIComponent(sourceId)}&is_active=eq.true`,
+    );
+    const keep = new Set(activeChunkIds);
+    const staleIds = existing
+      .map((r) => r.chunk_id)
+      .filter((id) => !keep.has(id));
+    if (staleIds.length === 0) return 0;
+
+    const filterList = staleIds.map((id) => `"${id.replace(/"/g, "")}"`).join(",");
+    const url = `${this.baseUrl}/rest/v1/rag_chunks?source_id=eq.${encodeURIComponent(sourceId)}&chunk_id=in.(${encodeURIComponent(filterList)})`;
+    const res = await this.fetchImpl(url, {
+      method: "PATCH",
+      headers: this.headers("return=minimal"),
+      body: JSON.stringify({ is_active: false }),
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase deactivate stale chunks failed (${res.status}).`);
+    }
+    return staleIds.length;
   }
 
   async upsertEvidence(row: ClaimEvidenceRow): Promise<UpsertOutcome> {
@@ -649,7 +734,7 @@ export class SupabaseRestStore implements IngestStore {
       `source_ids=cs.{${encodeURIComponent(sourceId)}}`,
     );
 
-    const res = await fetch(`${this.baseUrl}/rest/v1/rpc/revoke_source_immediately`, {
+    const res = await this.fetchImpl(`${this.baseUrl}/rest/v1/rpc/revoke_source_immediately`, {
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({ p_source_id: sourceId, p_reason: reason }),

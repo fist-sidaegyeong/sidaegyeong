@@ -522,3 +522,144 @@ describe("PR 3/8 Ingest Filter, Chunker, Idempotency & Revocation", () => {
     }
   });
 });
+
+describe("PR #25 hardening: sb_secret headers, vector preservation, scope alias, and CLI guards", () => {
+  it("sends sb_secret_ ONLY in apikey header (no Authorization Bearer) and rejects sb_publishable_", async () => {
+    const { SupabaseRestStore, buildSupabaseSecretHeaders } = await import("./lib/store.ts");
+    const synthKey = "sb_secret_synthetic_ingest_only";
+    const hdrs = buildSupabaseSecretHeaders(synthKey);
+    assert.equal(hdrs.apikey === synthKey, true);
+    assert.equal("Authorization" in hdrs, false);
+
+    assert.throws(
+      () =>
+        new SupabaseRestStore({
+          supabaseUrl: "https://example.supabase.co",
+          serviceIngestKey: "sb_publishable_wrong_key",
+        }),
+      /SUPABASE_SERVICE_INGEST_KEY/,
+    );
+
+    let capturedHasAuth = false;
+    let capturedApiKeyMatches = false;
+    let capturedUrlCountRestV1 = 0;
+
+    const fakeFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      capturedUrlCountRestV1 = (url.match(/\/rest\/v1/g) ?? []).length;
+      const h = (init?.headers ?? {}) as Record<string, string>;
+      capturedHasAuth = "Authorization" in h;
+      capturedApiKeyMatches = h.apikey === synthKey;
+      return new Response(JSON.stringify([]), { status: 200 });
+    };
+
+    const restStore = new SupabaseRestStore({
+      supabaseUrl: "https://example.supabase.co/rest/v1/",
+      serviceIngestKey: synthKey,
+      fetchImpl: fakeFetch,
+    });
+    await restStore.getEntity("item_book_nim");
+    assert.equal(capturedApiKeyMatches, true);
+    assert.equal(capturedHasAuth, false);
+    assert.equal(capturedUrlCountRestV1, 1);
+  });
+
+  it("preserves existing 768d vector on unchanged re-ingest with none, and invalidates on model/content change", async () => {
+    const { NoopEmbeddingProvider } = await import("./lib/embeddings.ts");
+    const { DEFAULT_EMBEDDING_MODEL, EMBEDDING_DIMENSIONS } = await import("./lib/types.ts");
+    assert.equal(DEFAULT_EMBEDDING_MODEL, "gemini-embedding-001");
+
+    const unitVec = new Array<number>(EMBEDDING_DIMENSIONS).fill(0);
+    unitVec[0] = 1;
+
+    let synthCalls = 0;
+    const synthEmbedder = {
+      model: DEFAULT_EMBEDDING_MODEL,
+      async embed() {
+        synthCalls++;
+        return unitVec;
+      },
+    };
+
+    const bundle = loadSyntheticBundle();
+    const store = new LocalJsonStore();
+
+    // Run 1: embed with synthetic 768d vector
+    const r1 = await runIngestPipeline(bundle, {
+      mode: "local_state",
+      store,
+      embedder: synthEmbedder,
+    });
+    assert.equal(r1.embedding_calls, 1);
+    assert.equal(synthCalls, 1);
+    const chunkId = Object.keys(store.snapshot.rag_chunks)[0];
+    assert.equal(store.snapshot.rag_chunks[chunkId].embedding?.length, EMBEDDING_DIMENSIONS);
+
+    // Run 2: re-ingest unchanged bundle with NoopEmbeddingProvider ('none') -> vector preserved!
+    const r2 = await runIngestPipeline(bundle, {
+      mode: "local_state",
+      store,
+      embedder: new NoopEmbeddingProvider(),
+    });
+    assert.equal(r2.embedding_calls, 0);
+    assert.equal(store.snapshot.rag_chunks[chunkId].embedding?.length, EMBEDDING_DIMENSIONS);
+    assert.equal(store.snapshot.rag_chunks[chunkId].is_active, true);
+
+    // Run 3: model changed with NoopEmbeddingProvider -> stale vector cleared & chunk deactivated
+    const r3 = await runIngestPipeline(bundle, {
+      mode: "local_state",
+      store,
+      embedder: new NoopEmbeddingProvider("gemini-embedding-alt-test"),
+    });
+    assert.equal(r3.embedding_calls, 0);
+    assert.equal(store.snapshot.rag_chunks[chunkId].embedding, null);
+    assert.equal(store.snapshot.rag_chunks[chunkId].is_active, false);
+  });
+
+  it("maps exterior_facade -> storefront_exterior and holds unsupported placement_scope", async () => {
+    const { convertWorldAdapterToBundle } = await import("./lib/world-adapter-import.ts");
+    const converted = convertWorldAdapterToBundle(
+      {
+        scene_id: "seoul_danseongsa_1926_10_01",
+        scene_date: "1926-10-01",
+        items: [
+          {
+            canonical_id: "item_sign_a",
+            label_ko: "간판 A",
+            placement_scope: "exterior_facade",
+          },
+          {
+            canonical_id: "item_sign_b",
+            label_ko: "간판 B",
+            placement_scope: "unknown_rooftop_zone",
+          },
+        ],
+      },
+      "batch_scope_test",
+    );
+    assert.equal(converted.bundle.placements?.length, 1);
+    assert.equal(converted.bundle.placements?.[0].placement_scope, "storefront_exterior");
+    assert.equal(
+      converted.warnings.some((w) => w.includes("HOLD_UNSUPPORTED_PLACEMENT_SCOPE")),
+      true,
+    );
+  });
+
+  it("rejects contradictory --apply + --local-state CLI flags before I/O", () => {
+    assert.throws(() => {
+      execFileSync(
+        process.execPath,
+        [
+          "--experimental-strip-types",
+          "web/scripts/ingest.ts",
+          "--input",
+          "web/scripts/fixtures/pilot-bundle.synthetic.json",
+          "--apply",
+          "--local-state",
+          "/tmp/should-not-write.json",
+        ],
+        { encoding: "utf8", stdio: "pipe" },
+      );
+    });
+  });
+});

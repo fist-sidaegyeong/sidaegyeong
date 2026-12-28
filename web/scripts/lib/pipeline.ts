@@ -3,7 +3,11 @@ import {
   computeSourceContentSha256,
   type ChunkerOptions,
 } from "./chunker.ts";
-import { NoopEmbeddingProvider, type EmbeddingProvider } from "./embeddings.ts";
+import {
+  isValidEmbeddingVector,
+  NoopEmbeddingProvider,
+  type EmbeddingProvider,
+} from "./embeddings.ts";
 import {
   evaluateClaimGates,
   evaluateEvidenceGates,
@@ -483,6 +487,17 @@ export async function runIngestPipeline(
       continue;
     }
 
+    const existingClaim = await store.getClaim(input.claim_id);
+    if (existingClaim && isNonEmptyRevokedAt(existingClaim.revoked_at)) {
+      reject(
+        "claims",
+        input.claim_id,
+        "REVOKED_NO_RESURRECTION",
+        `Existing claim '${input.claim_id}' is revoked and cannot be resurrected by re-ingest.`,
+      );
+      continue;
+    }
+
     const decision = evaluateClaimGates(input);
     if (!decision.allow_publish) {
       reject(
@@ -587,20 +602,88 @@ export async function runIngestPipeline(
       embeddingModel: embedder.model,
     });
 
+    let sourceChunkFailed = false;
+    const processedChunkIds: string[] = [];
+
     for (const chunk of chunks) {
-      const vector = await embedder.embed(chunk, source);
-      if (vector !== null) {
-        report.embedding_calls++;
-        report.embedded_chunks++;
-        chunk.embedding = vector;
+      const existing = await store.getChunk(chunk.chunk_id);
+      const existingContentMatches =
+        existing !== undefined &&
+        existing.content === chunk.content &&
+        (!existing.content_sha256 ||
+          !chunk.content_sha256 ||
+          existing.content_sha256 === chunk.content_sha256);
+      const existingModelMatches =
+        existing !== undefined && existing.embedding_model === chunk.embedding_model;
+      const existingVectorValid =
+        existing !== undefined && isValidEmbeddingVector(existing.embedding);
+
+      if (
+        existing &&
+        existingContentMatches &&
+        existingModelMatches &&
+        existingVectorValid &&
+        isSourceRowRagEligible(source)
+      ) {
+        // Preserve existing valid vector on unchanged re-ingest (0 extra embedding calls).
+        chunk.embedding = existing.embedding;
+        chunk.embedding_model = existing.embedding_model;
+        chunk.is_active = true;
+      } else {
+        let vector: number[] | null = null;
+        try {
+          vector = await embedder.embed(chunk, source);
+        } catch (err) {
+          sourceChunkFailed = true;
+          reject(
+            "rag_chunks",
+            chunk.chunk_id,
+            "EMBEDDING_FAILED",
+            err instanceof Error ? err.message : String(err),
+          );
+          continue;
+        }
+
+        if (vector !== null) {
+          if (!isValidEmbeddingVector(vector)) {
+            sourceChunkFailed = true;
+            reject(
+              "rag_chunks",
+              chunk.chunk_id,
+              "INVALID_EMBEDDING_VECTOR",
+              `Invalid embedding vector returned for chunk '${chunk.chunk_id}'.`,
+            );
+            continue;
+          }
+          report.embedding_calls++;
+          report.embedded_chunks++;
+          chunk.embedding = vector;
+          chunk.is_active = true;
+        } else {
+          // No new vector available (e.g. --embed-provider none).
+          // Never keep a stale vector linked to changed content/model; exclude from search.
+          chunk.embedding = null;
+          if (existing && (!existingContentMatches || !existingModelMatches)) {
+            chunk.is_active = false;
+          }
+        }
       }
 
       const outcome = await store.upsertChunk(chunk);
       report.counts.rag_chunks[outcome]++;
+      processedChunkIds.push(chunk.chunk_id);
       allowedChunkSource.set(chunk.chunk_id, source.source_id);
       for (const eid of chunk.entity_ids) {
         affectedEntityIds.add(eid);
       }
+    }
+
+    // Deactivate shrunk/orphaned chunks ONLY within this source and ONLY if no chunk failed.
+    if (!sourceChunkFailed) {
+      await store.deactivateStaleChunksForSource(
+        source.source_id,
+        processedChunkIds,
+      );
     }
   }
 

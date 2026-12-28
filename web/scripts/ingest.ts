@@ -75,6 +75,9 @@ async function main(): Promise<void> {
   if (values.apply && values["dry-run"]) {
     throw new Error("Cannot pass both --apply and --dry-run.");
   }
+  if (values.apply && values["local-state"]) {
+    throw new Error("Cannot pass both --apply and --local-state.");
+  }
 
   const embedMode = values["embed-provider"] ?? "none";
   if (embedMode !== "none" && embedMode !== "gemini") {

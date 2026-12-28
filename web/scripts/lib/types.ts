@@ -6,7 +6,7 @@
 
 export const DEFAULT_SCENE_ID = "seoul_danseongsa_1926_10_01" as const;
 export const DEFAULT_SCENE_DATE = "1926-10-01" as const;
-export const DEFAULT_EMBEDDING_MODEL = "text-embedding-004" as const;
+export const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001" as const;
 export const EMBEDDING_DIMENSIONS = 768 as const;
 
 export type EntityKind = "place" | "item" | "bg" | "infra" | "zone" | "actor";
@@ -192,6 +192,7 @@ export interface RagChunkRow {
   claim_ids: string[];
   chunk_type: ChunkType;
   content: string;
+  content_sha256?: string | null;
   locator_json: LocatorJson;
   embedding: number[] | null;
   embedding_model: string;

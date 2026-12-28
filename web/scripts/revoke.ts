@@ -48,6 +48,9 @@ async function main(): Promise<void> {
   if (values.apply && values["dry-run"]) {
     throw new Error("Cannot pass both --apply and --dry-run.");
   }
+  if (values.apply && values["local-state"]) {
+    throw new Error("Cannot pass both --apply and --local-state.");
+  }
 
   let mode: "dry_run" | "local_state" | "supabase_apply";
   let store: LocalJsonStore | SupabaseRestStore;

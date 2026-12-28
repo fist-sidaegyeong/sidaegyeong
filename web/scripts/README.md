@@ -49,11 +49,21 @@ node --experimental-strip-types web/scripts/ingest.ts \
 - 레거시 접미사(`__body`, `__roof`, `__signboard`, `__collider`, `__focus`, `__spawn`)를 v1.1(`__p_*`, `__m_*`)로 정규화합니다.
 - Stage 9 원시 출력은 기본적으로 `publish_ok: false`로 변환되어 별도 승인 없이 공개되지 않습니다.
 
-## 원격 적용 (`--apply`, 운영 시 별도 환경변수 주입)
+## 원격 적용 (`--apply`, 저장소 밖 전용 환경파일 + `--env-file`)
+- 적재·철회 도구는 Next.js의 `web/.env.local`이나 `SUPABASE_SERVICE_READ_KEY`에 의존하지 않습니다.
+- 저장소 밖 전용 파일(권장 경로: `~/.config/sidaegyeong/ingest.env`)에 `SUPABASE_URL`, `SUPABASE_SERVICE_INGEST_KEY`(신규 Secret 키 이름 예시: `sidaegyeong-ingest`, `sb_secret_...`), 필요 시 `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`을 두고 Node의 `--env-file`로 실행합니다.
+- 신규 `sb_secret_` 키는 Supabase REST `apikey` 헤더에만 단일 전달됩니다(`Authorization: Bearer`에 복제하지 않음). `sb_publishable_` 키나 빈 키는 원격 쓰기 전에 즉시 차단됩니다.
+- `--apply`와 `--local-state` 또는 `--dry-run`을 동시에 지정하면 오류로 즉시 중단됩니다.
+
 ```bash
-SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co" \
-SUPABASE_SERVICE_INGEST_KEY="YOUR_INGEST_KEY" \
-node --experimental-strip-types web/scripts/ingest.ts \
+# ~/.config/sidaegyeong/ingest.env 예시 (저장소 밖에 생성, 절대 커밋 금지)
+# SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"
+# SUPABASE_SERVICE_INGEST_KEY="sb_secret_..."
+# GEMINI_API_KEY="YOUR_GEMINI_KEY"
+# GEMINI_EMBEDDING_MODEL="gemini-embedding-001"
+
+node --env-file="$HOME/.config/sidaegyeong/ingest.env" \
+  --experimental-strip-types web/scripts/ingest.ts \
   --input <approved-bundle.json> \
   --apply
 ```
