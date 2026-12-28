@@ -20,11 +20,12 @@
       "z_min": -91.0,
       "z_max": 62.0
     },
-    "source_note": "주요 19개 건물의 정문 좌표(x, z)와 크기(폭×깊이)는 1926_단성사_디테일과_사료.pdf 3·4쪽 표의 수치를 그대로 적용. 종로 폭 33m, 돈화문로 폭 19m 반영. 길·골목·물길·다리·빈터·야시장·채움 건물 56동은 배치도.png 눈금(10.26 px/m)을 실측하고 남북 부호를 웹 좌표계(+z=남쪽)로 반전해 작성."
+    "source_note": "주요 19개 건물의 정문 좌표(x, z)와 크기(폭×깊이)는 1926_단성사_디테일과_사료.pdf 3·4쪽 표의 수치를 그대로 적용. 종로 폭 33m, 돈화문로 폭 19m 반영. 길·골목·물길·다리·빈터·야시장·채움 건물 56동은 배치도.png 눈금(10.26 px/m)을 실측하고 남북 부호를 웹 좌표계(+z=남쪽)로 반전해 작성.",
+    "id_convention": "PR #8 docs/common-id-convention.md & world/id_registry.json (^[a-z][a-z0-9_]*$)"
   },
   "roads": [
     {
-      "id": "jongno",
+      "id": "infra_road_jongno",
       "name": "종로",
       "width": 33.0,
       "centerline": [
@@ -54,11 +55,12 @@
           -1.5
         ],
         "x_min": -75.5,
-        "x_max": 75.5
+        "x_max": 75.5,
+        "id": "infra_track_jongno_tram"
       }
     },
     {
-      "id": "donhwamunro",
+      "id": "infra_road_donhwamunro",
       "name": "돈화문로",
       "width": 19.0,
       "south_extension_width_est": 16.0,
@@ -109,7 +111,7 @@
   ],
   "alleys": [
     {
-      "id": "alley_west_ns",
+      "id": "infra_alley_west_ns",
       "name": "명월관 앞 남북 골목",
       "width": 3.1,
       "centerline": [
@@ -136,7 +138,7 @@
       ]
     },
     {
-      "id": "alley_nw_diag",
+      "id": "infra_alley_nw_diag",
       "name": "열빈루 앞 북서 골목",
       "width": 3.0,
       "centerline": [
@@ -155,7 +157,7 @@
       ]
     },
     {
-      "id": "alley_north_ew",
+      "id": "infra_alley_north_hanok",
       "name": "단성사 북쪽 동서 골목 (지식인 집·민가 앞)",
       "width": 3.0,
       "centerline": [
@@ -170,7 +172,7 @@
       ]
     },
     {
-      "id": "alley_mid_bridge",
+      "id": "infra_alley_mid_bridge",
       "name": "빈터 남쪽 중앙 골목",
       "width": 3.0,
       "centerline": [
@@ -185,7 +187,7 @@
       ]
     },
     {
-      "id": "alley_east_bridge",
+      "id": "infra_alley_east_bridge",
       "name": "빈터 남쪽 동측 골목",
       "width": 3.0,
       "centerline": [
@@ -200,7 +202,7 @@
       ]
     },
     {
-      "id": "alley_sw_ew",
+      "id": "infra_alley_south_eatery_west",
       "name": "남서 동서 골목 (목재상 앞)",
       "width": 2.9,
       "centerline": [
@@ -219,7 +221,7 @@
       ]
     },
     {
-      "id": "alley_se_ew",
+      "id": "infra_alley_south_eatery",
       "name": "남동 동서 골목 (동양염직 앞)",
       "width": 2.9,
       "centerline": [
@@ -238,7 +240,7 @@
       ]
     },
     {
-      "id": "alley_se_ns",
+      "id": "infra_alley_se_ns",
       "name": "책방 서측 남북 골목",
       "width": 2.9,
       "centerline": [
@@ -255,7 +257,7 @@
   ],
   "waterways": [
     {
-      "id": "stream_ew_west",
+      "id": "infra_water_jongno_north_ditch_west",
       "name": "동서 물길 (서편)",
       "width": 3.4,
       "covered": false,
@@ -279,7 +281,7 @@
       ]
     },
     {
-      "id": "pajagyo_site",
+      "id": "infra_bridge_pajagyo",
       "name": "파자교 자리 (복개 물길 구간)",
       "width": 3.4,
       "covered": true,
@@ -296,7 +298,7 @@
       "note": "돈화문로 아래를 점선으로 통과하는 파자교 자리 구간."
     },
     {
-      "id": "stream_ew_east",
+      "id": "infra_water_jongno_north_ditch_east",
       "name": "동서 물길 (동편)",
       "width": 3.4,
       "covered": false,
@@ -320,7 +322,7 @@
       ]
     },
     {
-      "id": "buyeongcheon",
+      "id": "infra_water_bukyeongcheon",
       "name": "부영천",
       "width": 4.2,
       "covered": false,
@@ -358,7 +360,7 @@
   ],
   "bridges": [
     {
-      "id": "bridge_west",
+      "id": "infra_bridge_west",
       "name": "서측 다리 (명월관 앞 골목)",
       "x": -39.9,
       "z": -29.7,
@@ -367,7 +369,7 @@
       "rotation_y_deg": 0.0
     },
     {
-      "id": "bridge_mid",
+      "id": "infra_bridge_mid",
       "name": "중앙 다리 (빈터 앞)",
       "x": 34.0,
       "z": -33.1,
@@ -376,7 +378,7 @@
       "rotation_y_deg": 0.0
     },
     {
-      "id": "bridge_east",
+      "id": "infra_bridge_east",
       "name": "동측 다리 (빈터 동편)",
       "x": 56.9,
       "z": -33.5,
@@ -387,7 +389,7 @@
   ],
   "open_spaces": [
     {
-      "id": "danseongsa_lot",
+      "id": "zone_danseongsa_lot",
       "name": "빈터",
       "type": "empty_lot",
       "label_pos": {
@@ -415,7 +417,7 @@
       "note": "단성사 남쪽과 동서 물길 사이, 돈화문로 동편에서 부영천 서편까지 이어지는 빈터."
     },
     {
-      "id": "night_market",
+      "id": "place_night_market",
       "name": "야시장 (저녁 7시부터)",
       "type": "night_market",
       "x": -42.5,
@@ -434,7 +436,7 @@
   ],
   "buildings": [
     {
-      "id": "danseongsa",
+      "id": "place_danseongsa",
       "name": "단성사",
       "category": "hero",
       "enterable": true,
@@ -450,7 +452,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "myeongwolgwan",
+      "id": "place_myeongwolgwan",
       "name": "명월관",
       "category": "hero",
       "enterable": false,
@@ -495,7 +497,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "jishikin_house",
+      "id": "place_hanok_intellectual",
       "name": "지식인 집",
       "category": "enterable",
       "enterable": true,
@@ -518,7 +520,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "minga",
+      "id": "place_hanok_modest",
       "name": "민가",
       "category": "enterable",
       "enterable": true,
@@ -534,7 +536,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "jeondangpo",
+      "id": "place_pawnshop",
       "name": "전당포",
       "category": "enterable",
       "enterable": true,
@@ -550,7 +552,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "seolleongtang",
+      "id": "place_seolleongtang",
       "name": "설렁탕집",
       "category": "enterable",
       "enterable": true,
@@ -566,7 +568,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "seonsuljip",
+      "id": "place_seonsuljip",
       "name": "선술집",
       "category": "enterable",
       "enterable": true,
@@ -582,7 +584,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "pachulso",
+      "id": "place_police_box_nw",
       "name": "파출소",
       "category": "hero",
       "enterable": false,
@@ -598,7 +600,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "bookstore",
+      "id": "place_bookstore",
       "name": "책방",
       "category": "enterable",
       "enterable": true,
@@ -609,12 +611,12 @@
       "rotation_y_deg": 180.0,
       "facing": "N",
       "has_entrance_arrow": true,
-      "note": "종로 남측 동편, 정문이 종로(북쪽)를 향함. reference 예전 크기(5×6m) 대신 배치도 크기 적용.",
+      "note": "종로 남측 동편, 정문이 종로(북쪽)를 향함. reference 예전 크기(5×6m) 대신 배치도 크기 적용. (PR #8 공통 ID place_bookstore 반영; PR #3 #23 위치 합의 대상)",
       "location_basis": "1924년 지도의 ○廣書林 자리",
       "size_basis": "추정"
     },
     {
-      "id": "yeolbinru",
+      "id": "place_yeolbinru",
       "name": "열빈루",
       "category": "real_shop",
       "enterable": false,
@@ -630,7 +632,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "oseong_auto",
+      "id": "place_oseong_auto",
       "name": "오성자동차부",
       "category": "real_shop",
       "enterable": false,
@@ -646,7 +648,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "boksu_dye",
+      "id": "place_boksu_dye",
       "name": "복수염료점",
       "category": "real_shop",
       "enterable": false,
@@ -662,7 +664,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "jeongok_goods",
+      "id": "place_jeongok_goods",
       "name": "정옥양품점",
       "category": "real_shop",
       "enterable": false,
@@ -678,7 +680,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "hwasin_shoes",
+      "id": "place_jisin_shoes",
       "name": "화신양화점",
       "category": "real_shop",
       "enterable": false,
@@ -689,12 +691,12 @@
       "rotation_y_deg": 180.0,
       "facing": "N",
       "has_entrance_arrow": false,
-      "note": "종로 남측, 야시장 맞은편.",
+      "note": "종로 남측, 야시장 맞은편. (PR #8 공통 ID place_jisin_shoes 반영; PR #3 지신양화점 vs PR #4 화신양화점 표기 합의 대상)",
       "location_basis": "1924년 지도",
       "size_basis": "추정"
     },
     {
-      "id": "hanseong_tailor",
+      "id": "place_hanseong_tailor",
       "name": "한성양복점",
       "category": "real_shop",
       "enterable": false,
@@ -710,7 +712,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "geumseongjong_shop",
+      "id": "place_geumseongjong_shop",
       "name": "금성종상점",
       "category": "real_shop",
       "enterable": false,
@@ -726,7 +728,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "lumber_shop",
+      "id": "place_lumber_shop",
       "name": "목재상",
       "category": "real_shop",
       "enterable": false,
@@ -742,7 +744,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "dongyang_dyeing",
+      "id": "place_dongyang_dyeing",
       "name": "동양염직주식회사",
       "category": "real_shop",
       "enterable": false,
@@ -758,7 +760,7 @@
       "size_basis": "추정"
     },
     {
-      "id": "gyeongseong_soap",
+      "id": "place_gyeongseong_soap",
       "name": "경성석감제조소",
       "category": "real_shop",
       "enterable": false,
