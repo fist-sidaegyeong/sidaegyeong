@@ -139,10 +139,14 @@ place_seolleongtang                       ← 최상위 Empty (피벗: 바닥 �
 ├── place_seolleongtang__collider         ← 클릭·진입 판정용 단순 투명 박스
 ├── place_seolleongtang__focus            ← 클릭 시 카메라 포커스 Empty
 ├── place_seolleongtang__spawn            ← 동쪽 정면 입구 / 홀 내부 시점 스폰 Empty
-├── item_gamasot                          ← (독립 item_ 노드, 하위 파츠 item_gamasot__lid, item_gamasot__firewood)
-├── item_ttukbaegi                        ← (독립 item_ 노드, 하위 파츠 item_ttukbaegi__spoon)
-├── item_kkakdugi                         ← (독립 item_ 노드, 하위 파츠 item_kkakdugi__seasonings)
-├── item_suyuk_plate                      ← (독립 item_ 노드, 하위 파츠 item_suyuk_plate__soju_cup)
-└── item_delivery_bike                    ← (독립 item_ 노드, 하위 파츠 item_delivery_bike__tray)
+├── item_gamasot                          ← (기등록 독립 item_ 노드, 하위 파츠 item_gamasot__lid, item_gamasot__firewood)
+├── item_ttukbaegi                        ← (기등록 독립 item_ 노드, 하위 파츠 item_ttukbaegi__spoon)
+├── item_kkakdugi                         ← (기등록 독립 item_ 노드, 하위 파츠 item_kkakdugi__seasonings)
+├── item_suyuk_plate                      ← (기등록 독립 item_ 노드, 하위 파츠 item_suyuk_plate__soju_cup)
+├── item_delivery_bike                    ← (기등록 독립 item_ 노드, 하위 파츠 item_delivery_bike__tray)
+├── item_seolleongtang_sign               ← (신규 선등록 독립 item_ 노드, 처마 업종 팻말·흰 천 가리개)
+├── item_seolleongtang_bench              ← (신규 선등록 독립 item_ 노드, 닳은 목로식 낮은 상·긴 걸상)
+├── item_seolleongtang_wall_paper         ← (신규 선등록 독립 item_ 노드, 벽면 1926.10.1 이전 옛 신문지)
+└── item_seolleongtang_shelf              ← (신규 선등록 독립 item_ 노드, 그릇 선반·사발·깍두기 옹기 단지)
 ```
 - **내보내기 기준**: `1 unit = 1m`, `Ctrl+A` Rotation & Scale 적용, Draco ON, 텍스처 최대 `1024px`, 건물 GLB 목표 `0.8~2.0 MB` (`< 25 MiB`).

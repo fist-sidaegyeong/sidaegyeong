@@ -137,13 +137,15 @@
 - `item_warming_pot_cauldron` — 왼쪽 부뚜막의 추어탕·선짓국 큰 솥과 양푼 술 데우기·술구기 (`inspect_object`, `show_process`, `show_info`)
 - `item_anju_cabinet` — 오른쪽 안주장(제육·간·콩팥·곱창·북어·옹기 단지·수저통) (`inspect_object`, `show_info`)
 - `item_tavern_lantern_curtain` — 처마 2쪽 흰 천 가리개(포렴)·등 모양 간판·지붕 위 장대 둥근 등 (`show_info`, `change_state`)
+- `item_tavern_liquor_jars` — 안쪽 선반·구석의 갈색 옹기 술독(탁주·약주 저장독)과 투박한 사발·수저통 (`#180`, `inspect_object`, `show_info`, `open_source`)
+- `item_tavern_wall_notes` — 얼룩지고 찢겨 말려 올라간 벽지(`사진 67`)와 간략 붓글씨 술값 쪽지 (`inspect_object`, `show_info`)
 
 ### D. 블렌더(GLB) 노드 계층 (`place_seonsuljip.glb`)
 ```text
 place_seonsuljip                       ← 최상위 Empty (피벗: 본체 바닥 중앙 0,0,0 / 정면 +X 동 돈화문로)
-├── place_seonsuljip__body             ← 단층 목조 외벽·기둥·흙바닥·얼룩 벽·부뚜막·큰 솥·목로·안주장·옹기 술독·뒤뜰 담장
+├── place_seonsuljip__body             ← 단층 목조 외벽·기둥·흙바닥·부뚜막 본체·뒤뜰 담장
 ├── place_seonsuljip__roof             ← 회흑색 기와 경사지붕·처마·지붕 위 둥근 등 장대
-├── place_seonsuljip__signboard        ← 처마 밑 흰 등 모양 간판·기둥 세로 팻말
+├── place_seonsuljip__signboard        ← 기둥 세로 팻말·간판 지지대
 ├── place_seonsuljip__shutter_day      ← (낮 전환) 옆벽에 세워 둔 널문·걷어 묶은 흰 천 가리개(포렴)
 ├── place_seonsuljip__shutter_evening  ← (저녁 전환) 옆벽 세워 둔 널문·아래로 드리운 2쪽 흰 천 가리개(포렴)
 ├── place_seonsuljip__lamp_evening     ← (저녁 전환) 지붕 장대 둥근 등 + 처마 등 간판 + 처마 외등 + 실내 흰 갓 전등 2등 + 화로 숯불 발광
@@ -151,7 +153,13 @@ place_seonsuljip                       ← 최상위 Empty (피벗: 본체 바�
 ├── place_seonsuljip__collider         ← 클릭·진입 판정용 단순 투명 박스
 ├── place_seonsuljip__focus            ← 클릭 시 카메라 포커스 Empty
 ├── place_seonsuljip__spawn            ← 돈화문로 정문 입장 / 목로 앞 관찰 시점 스폰 Empty
-├── item_bindaetteok_plate             ← (독립 item_ 노드, 하위 파츠 item_bindaetteok_plate__kettle)
-└── item_grilled_neobiani              ← (독립 item_ 노드, 하위 파츠 item_grilled_neobiani__brazier)
+├── item_bindaetteok_plate             ← (기등록 독립 item_ 노드, 하위 파츠 item_bindaetteok_plate__kettle)
+├── item_grilled_neobiani              ← (기등록 독립 item_ 노드, 하위 파츠 item_grilled_neobiani__brazier)
+├── item_mokro_counter                 ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_mokro_counter__coins)
+├── item_warming_pot_cauldron          ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_warming_pot_cauldron__ladle)
+├── item_anju_cabinet                  ← (신규 선등록 독립 item_ 노드)
+├── item_tavern_lantern_curtain        ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_tavern_lantern_curtain__pole_lamp)
+├── item_tavern_liquor_jars            ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_tavern_liquor_jars__bowls)
+└── item_tavern_wall_notes             ← (신규 선등록 독립 item_ 노드)
 ```
 - **내보내기 기준**: `1 unit = 1m`, `Ctrl+A` Rotation & Scale 적용(음수/비균일 스케일 금지), Draco ON, 텍스처 최대 `1024px`(WebP/JPEG), 건물 GLB 목표 `0.8~2.0 MB` (`< 25 MiB`).

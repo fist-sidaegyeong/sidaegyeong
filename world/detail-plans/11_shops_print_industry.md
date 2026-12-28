@@ -174,11 +174,12 @@
 | `infra_water_jongno_north_ditch` | `infra_` | `#14` 뒤편 종로 북변 배수로 | `show_info` | `inferred` |
 | `infra_alley_south_eatery` | `infra_` | `#23 책방` 뒷문 ↔ `#24 동양염직` 북변 4.4m 골목 | `show_info` | `confirmed` |
 
-### C. 신규 등록 제안 ID (`world/id_registry.json` PR 선등록 필요 — 총 16개)
+### C. 신규 등록 제안 ID (`world/id_registry.json` PR 선등록 필요 — 총 17개)
 | 신규 제안 ID | 소속 장소 | 대상 | 권장 `interaction_functions` | 근거 상태 |
 |---|---|---|---|---|
 | `item_soap_sign_chimney` | `place_gyeongseong_soap` | `石鹼製造所` 나무 간판과 작업장 작은 굴뚝 | `show_info`, `open_source` | `confirmed`(지도) / `inferred`(형태) |
 | `item_soap_crates_barrels` | `place_gyeongseong_soap` | 처마 밑 세탁비누 나무 상자·기름·가성소다 쇠통 | `inspect_object`, `show_info`, `show_process`, `compare` | `inferred` |
+| `item_soap_creek_drying_yard` | `place_gyeongseong_soap` | 동쪽 개천(`infra_water_bukyeongcheon`)변 비누 건조 나무틀과 물 긷는 통 (낮 건조 ↔ 저녁 덮음) | `show_process`, `inspect_object`, `change_state` | `inferred` |
 | `item_heungmundang_sign` | `place_heungmundang_print` | `興文堂印刷所` 기울인 가로 간판·기둥 세로 팻말 | `show_info`, `open_source` | `confirmed`(상호) / `inferred`(형태) |
 | `item_heungmundang_paper_cart` | `place_heungmundang_print` | 종로변 출입구 옆 인쇄용지 묶음과 2륜 짐수레 | `inspect_object`, `show_info`, `show_process` | `inferred` |
 | `item_heungmundang_press_window` | `place_heungmundang_print` | 1층 유리창 너머 활판 인쇄기·식자대 실루엣과 야근 불빛 | `inspect_object`, `change_state`, `show_info` | `inferred` |
@@ -210,7 +211,8 @@ place_gyeongseong_soap                      ← 최상위 Empty (피벗: 바닥 
 ├── place_gyeongseong_soap__collider        ← 클릭·외곽 판정용 단순 투명 박스
 ├── place_gyeongseong_soap__focus           ← 클릭 시 카메라 포커스 Empty
 ├── item_soap_sign_chimney                  ← (독립 item_ 노드)
-└── item_soap_crates_barrels                ← (독립 item_ 노드, 하위 파츠 item_soap_crates_barrels__bars)
+├── item_soap_crates_barrels                ← (독립 item_ 노드, 하위 파츠 item_soap_crates_barrels__bars)
+└── item_soap_creek_drying_yard             ← (독립 item_ 노드, 개천변 비누 건조 나무틀·물통)
 ```
 
 #### 2) `place_heungmundang_print.glb` (`#5 흥문당인쇄소`)

@@ -196,6 +196,7 @@
 | `item_jisin_shoe_calendar` | `place_jisin_shoes` | 유리 진열창 구두 진열 및 창 너머 벽의 파란 단색 1926 양화점 달력 | `inspect_object`, `show_info`, `open_source` | `confirmed`(달력 양식·구두 그림) / `inferred`(1926 교체) |
 | `item_yusin_signboard` | `place_yusin_goods` | 2층 처마 `洋品維新商會` 기울인 가로 간판 및 양쪽 기둥 세로 팻말 | `show_info`, `open_source` | `confirmed`(1924 원지도 정자) / `inferred`(치수) |
 | `item_yusin_window_display` | `place_yusin_goods` | 4칸 상회 좌·우 유리 진열창(가을 모자·인조견·국산 잡화 진열 표지) | `inspect_object`, `show_info`, `open_source`, `compare` | `confirmed`(1926.9 국산 진열·품목) / `inferred`(배치) |
+| `item_yusin_hat_umbrella_rack` | `place_yusin_goods` | 처마 안쪽 가을 중절모·학생모·박쥐우산/종이우산 진열대 (`자료 29163` 연계) | `inspect_object`, `show_info`, `change_state` | `confirmed`(박쥐우산·모자 유물) / `inferred`(상회 배치) |
 
 ### D. 블렌더(GLB) 노드 계층 (6개 `.glb` 개별 파일)
 
@@ -290,5 +291,6 @@ place_yusin_goods                      ← 최상위 Empty (피벗: 필지 바�
 ├── place_yusin_goods__collider        ← 클릭·충돌 박스 (`enterable: false`)
 ├── place_yusin_goods__focus           ← 클릭 시 카메라 포커스 Empty (`+Y` 정면 조망)
 ├── item_yusin_signboard               ← (독립 item_ 노드) `洋品維新商會` 가로 간판·세로 팻말
-└── item_yusin_window_display          ← (독립 item_ 노드) 좌우 진열창 가을 모자·인조견·국산 잡화 진열 표지
+├── item_yusin_window_display          ← (독립 item_ 노드) 좌우 진열창 가을 모자·인조견·국산 잡화 진열 표지
+└── item_yusin_hat_umbrella_rack       ← (독립 item_ 노드) 처마 안쪽 중절모·학생모·박쥐우산/종이우산 진열대 (낮 노출·저녁 수납)
 ```
