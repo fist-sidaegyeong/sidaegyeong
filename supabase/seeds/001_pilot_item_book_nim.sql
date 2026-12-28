@@ -84,11 +84,24 @@ INSERT INTO public.rag_sources (
     'batch_pilot_001', now(), 'pilot_revocation_verification'
   )
 ON CONFLICT (source_id) DO UPDATE SET
-  review_status = EXCLUDED.review_status,
-  publish_ok = EXCLUDED.publish_ok,
-  model_ok = EXCLUDED.model_ok,
-  use_in_rag = EXCLUDED.use_in_rag,
-  revoked_at = EXCLUDED.revoked_at,
+  review_status = CASE
+    WHEN public.rag_sources.revoked_at IS NOT NULL THEN public.rag_sources.review_status
+    WHEN public.rag_sources.review_status = 'rejected' THEN 'rejected'
+    ELSE EXCLUDED.review_status
+  END,
+  publish_ok = CASE
+    WHEN public.rag_sources.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.publish_ok
+  END,
+  model_ok = CASE
+    WHEN public.rag_sources.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.model_ok
+  END,
+  use_in_rag = CASE
+    WHEN public.rag_sources.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.use_in_rag
+  END,
+  revoked_at = COALESCE(public.rag_sources.revoked_at, EXCLUDED.revoked_at),
   updated_at = now();
 
 INSERT INTO public.public_media (
@@ -110,7 +123,11 @@ INSERT INTO public.public_media (
   )
 ON CONFLICT (media_id) DO UPDATE SET
   r2_key = EXCLUDED.r2_key,
-  publish_ok = EXCLUDED.publish_ok;
+  access_mode = EXCLUDED.access_mode,
+  publish_ok = CASE
+    WHEN public.public_media.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.publish_ok
+  END;
 
 -- Multi-placement test: 2 physical copies of `item_book_nim` inside `place_bookstore`
 INSERT INTO public.placements (
@@ -151,7 +168,7 @@ INSERT INTO public.placements (
     '{"x": 0.0, "y": 90.0, "z": 0.0}'::jsonb,
     '{"x": 1.0, "y": 1.0, "z": 1.0}'::jsonb,
     'media_glb_item_book_nim_v1',
-    ARRAY['item_book_nim__i_01__p_cover', 'item_book_nim__i_01__p_spine', 'item_book_nim__i_01__p_pages'],
+    ARRAY['item_book_nim__i_02__p_cover', 'item_book_nim__i_02__p_spine', 'item_book_nim__i_02__p_pages'],
     ARRAY['inspect', 'read_biblio'],
     true,
     'exhibit_prop',
@@ -160,6 +177,7 @@ INSERT INTO public.placements (
 ON CONFLICT (placement_id) DO UPDATE SET
   position_json = EXCLUDED.position_json,
   glb_media_id = EXCLUDED.glb_media_id,
+  selectable_node_names = EXCLUDED.selectable_node_names,
   publish_ok = EXCLUDED.publish_ok,
   updated_at = now();
 
@@ -200,10 +218,20 @@ INSERT INTO public.claims (
   )
 ON CONFLICT (claim_id) DO UPDATE SET
   statement_ko = EXCLUDED.statement_ko,
-  review_status = EXCLUDED.review_status,
-  publish_ok = EXCLUDED.publish_ok,
-  model_ok = EXCLUDED.model_ok,
-  revoked_at = EXCLUDED.revoked_at,
+  review_status = CASE
+    WHEN public.claims.revoked_at IS NOT NULL THEN public.claims.review_status
+    WHEN public.claims.review_status = 'rejected' THEN 'rejected'
+    ELSE EXCLUDED.review_status
+  END,
+  publish_ok = CASE
+    WHEN public.claims.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.publish_ok
+  END,
+  model_ok = CASE
+    WHEN public.claims.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.model_ok
+  END,
+  revoked_at = COALESCE(public.claims.revoked_at, EXCLUDED.revoked_at),
   updated_at = now();
 
 INSERT INTO public.claim_evidence (
@@ -245,10 +273,20 @@ INSERT INTO public.claim_evidence (
     'approved', false, false, now()
   )
 ON CONFLICT (evidence_id) DO UPDATE SET
-  review_status = EXCLUDED.review_status,
-  publish_ok = EXCLUDED.publish_ok,
-  model_ok = EXCLUDED.model_ok,
-  revoked_at = EXCLUDED.revoked_at;
+  review_status = CASE
+    WHEN public.claim_evidence.revoked_at IS NOT NULL THEN public.claim_evidence.review_status
+    WHEN public.claim_evidence.review_status = 'rejected' THEN 'rejected'
+    ELSE EXCLUDED.review_status
+  END,
+  publish_ok = CASE
+    WHEN public.claim_evidence.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.publish_ok
+  END,
+  model_ok = CASE
+    WHEN public.claim_evidence.revoked_at IS NOT NULL THEN false
+    ELSE EXCLUDED.model_ok
+  END,
+  revoked_at = COALESCE(public.claim_evidence.revoked_at, EXCLUDED.revoked_at);
 
 INSERT INTO public.entity_cards (
   entity_id, card_version, summary_ko, verified_facts_json,
