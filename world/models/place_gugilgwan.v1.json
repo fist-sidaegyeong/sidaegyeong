@@ -1,0 +1,106 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_gugilgwan",
+  "canonical_id": "place_gugilgwan",
+  "place_id": "place_gugilgwan",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 요리 국일관 (#31 料理 國一館 · 동서 장방형 솟을대문·행랑채·안쪽 팔작 연회채 + 인력거 2대)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -7.5,
+      "maxY": 7.5
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/09_shops_dining.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#31",
+    "center_m": [
+      -85.0,
+      -138.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      22.0,
+      15.0
+    ]
+  },
+  "included_entities": [
+    "item_gugilgwan_banquet_windows",
+    "item_gugilgwan_gate_sign",
+    "item_gugilgwan_rickshaw_stand",
+    "place_gugilgwan"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_gugilgwan__i_01",
+      "filename": "place_gugilgwan.v1.glb",
+      "git_path": "world/models/place_gugilgwan.v1.glb",
+      "r2_key": "models/place_gugilgwan.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "size_bytes": 3676168,
+      "size_kb": 3590.0,
+      "size_mib": 3.51,
+      "triangles": 8562,
+      "draco_compressed": true,
+      "embedded_textures": 22,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 1024
+      },
+      "sha256": "3f68bd23ee0b355c55ecd891952cc6b4c435cbfd3279cdabb029e6694d155798",
+      "nodes": [
+        "item_gugilgwan_banquet_windows__i_01",
+        "item_gugilgwan_gate_sign__i_01",
+        "item_gugilgwan_rickshaw_stand__i_01",
+        "place_gugilgwan__body",
+        "place_gugilgwan__collider",
+        "place_gugilgwan__focus",
+        "place_gugilgwan__gate_day",
+        "place_gugilgwan__gate_evening",
+        "place_gugilgwan__lamp_evening",
+        "place_gugilgwan__roof",
+        "place_gugilgwan__signboard",
+        "place_gugilgwan"
+      ],
+      "focus_point_blender_m": [
+        3.2,
+        13.5,
+        3.2
+      ],
+      "focus_point_threejs_m": [
+        3.2,
+        3.2,
+        -13.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
