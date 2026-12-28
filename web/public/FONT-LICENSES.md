@@ -4,13 +4,19 @@
 
 ## 사용 서체 및 원문 출처
 
-1. **Pretendard (v1.3.9)** — UI · 메뉴 · 부제 · 버튼 (ExtraLight 200 / Light 300 / Regular 400)
+1. **Pretendard (v1.3.9)** — 한글 UI · 메뉴 · 부제 · 버튼 (ExtraLight 100–300 / Regular 400 / Medium 500–700)
    - Copyright (c) 2021, Kil Hyung-jin (orioncactus)
    - License: SIL Open Font License 1.1 (<https://raw.githubusercontent.com/orioncactus/pretendard/main/LICENSE>)
-2. **Noto Serif KR** — 한자 표식(時代鏡) · 큰 제목 · 연호 보조
+2. **Cinzel** — 좌상단 영문 브랜드 타이틀 (`SIDAEGYEONG` / `SEOUL TO GYEONGSEONG`)
+   - Copyright (c) 2012 Natanael Gama
+   - License: SIL Open Font License 1.1 (<https://scripts.sil.org/OFL>)
+3. **Yuji Boku** — 중앙 서예 붓글씨 한자 (`時代鏡`, 자체 호스팅 서브셋 `public/fonts/yuji-boku-sidaegyeong.woff2`)
+   - Copyright (c) 2021 The Yuji Project Authors (Kinuta Font Factory)
+   - License: SIL Open Font License 1.1 (<https://scripts.sil.org/OFL>)
+4. **Noto Serif KR** — 큰 한글 명조 제목 (`경성의 주민이 되었습니다`, `다음 산책`) · 연호 보조
    - Copyright (c) 2014-2024 Adobe, Google LLC (Noto Project Authors)
    - License: SIL Open Font License 1.1 (<https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifkr/OFL.txt>)
-3. **Cormorant Garamond** — 연도 숫자 (Georgia 폴백 포함)
+5. **Cormorant Garamond** — 대형 배경 연도 숫자 및 연도 표기 (Georgia 폴백 포함)
    - Copyright (c) 2015 The Cormorant Project Authors (Christian Thalmann)
    - License: SIL Open Font License 1.1 (<https://scripts.sil.org/OFL>)
 

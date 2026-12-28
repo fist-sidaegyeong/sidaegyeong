@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Noto_Serif_KR } from "next/font/google";
+import { Cinzel, Cormorant_Garamond, Noto_Serif_KR } from "next/font/google";
 import "./globals.css";
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-brand-latin",
+  display: "swap",
+});
 
 const notoSerifKr = Noto_Serif_KR({
   subsets: ["latin"],
@@ -30,16 +37,8 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${notoSerifKr.variable} ${cormorantGaramond.variable}`}
+      className={`${cinzel.variable} ${notoSerifKr.variable} ${cormorantGaramond.variable}`}
     >
-      <head>
-        <link
-          rel="stylesheet"
-          as="style"
-          crossOrigin="anonymous"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
-        />
-      </head>
       <body>{children}</body>
     </html>
   );
