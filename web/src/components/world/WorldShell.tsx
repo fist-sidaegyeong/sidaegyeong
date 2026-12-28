@@ -191,6 +191,18 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     [manifest],
   );
 
+  // Close inspector modal on Esc (when cutscene is not open)
+  useEffect(() => {
+    if (!selected || activeCutscene) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelected(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected, activeCutscene]);
+
   const placements = manifest?.placements ?? [];
   const cutscenes = manifest?.cutscenes ?? [];
   const hasGlbFailure = Object.values(modelStatuses).includes("glb_failed");
@@ -306,74 +318,80 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
                 ))}
             </div>
           )}
-        </div>
-
-        <aside className="world-sidepanel" aria-label="선택된 사물 정보">
-          {renderSidePanel ? (
-            renderSidePanel(selected, () => setSelected(null))
-          ) : selected ? (
-            <div className="world-inspector-stub">
-              <div className="world-inspector-header">
-                <div>
-                  <span className="world-tag">선택된 사물</span>
-                  <h2>{selected.label_ko}</h2>
-                </div>
-                <button
-                  type="button"
-                  className="world-close-btn"
-                  onClick={() => setSelected(null)}
-                >
-                  ✕
-                </button>
-              </div>
-              <dl className="world-meta-grid">
-                <div>
-                  <dt>entity_id</dt>
-                  <dd>
-                    <code>{selected.entity_id}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>placement_id</dt>
-                  <dd>
-                    <code>{selected.placement_id}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>clicked_node</dt>
-                  <dd>
-                    <code>{selected.clicked_node_name}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>resolved_via</dt>
-                  <dd>
-                    <code>{selected.resolved_via}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>place_id</dt>
-                  <dd>
-                    <code>{selected.place_id ?? "public_street"}</code>
-                  </dd>
-                </div>
-              </dl>
-              <p className="world-stub-note">
-                PR 8에서 이 패널에 저장된 사료 카드(<code>GET /api/entities/[id]</code>
-                )와 AI 질문 서랍(<code>POST /api/chat</code>)이 연결됩니다.
-              </p>
-            </div>
-          ) : (
-            <div className="world-empty-panel">
-              <h2>사물을 클릭해 탐색하세요</h2>
-              <p>
-                3D 공간의 책(표지·책등·페이지 어느 부분이든)을 클릭하면 상위
-                노드에서 <code>entity_id</code>와 <code>placement_id</code>를
-                식별합니다.
-              </p>
+          {!selected && (
+            <div className="world-hint-pill">
+              3D 공간의 책을 클릭해 사료 카드와 AI 해설 모달을 열어보세요
             </div>
           )}
-        </aside>
+        </div>
+
+        {selected && (
+          <div
+            className="world-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="선택된 사물 정보 모달"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setSelected(null);
+              }
+            }}
+          >
+            <div className="world-modal-dialog">
+              {renderSidePanel ? (
+                renderSidePanel(selected, () => setSelected(null))
+              ) : (
+                <div className="world-inspector-stub">
+                  <div className="world-inspector-header">
+                    <div>
+                      <span className="world-tag">선택된 사물</span>
+                      <h2>{selected.label_ko}</h2>
+                    </div>
+                    <button
+                      type="button"
+                      className="world-close-btn"
+                      onClick={() => setSelected(null)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <dl className="world-meta-grid">
+                    <div>
+                      <dt>entity_id</dt>
+                      <dd>
+                        <code>{selected.entity_id}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>placement_id</dt>
+                      <dd>
+                        <code>{selected.placement_id}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>clicked_node</dt>
+                      <dd>
+                        <code>{selected.clicked_node_name}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>resolved_via</dt>
+                      <dd>
+                        <code>{selected.resolved_via}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>place_id</dt>
+                      <dd>
+                        <code>{selected.place_id ?? "public_street"}</code>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <CutsceneOverlay

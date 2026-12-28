@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { EntityCardResponse } from "../../types/sidaegyeong.ts";
+import type {
+  EntityCardResponse,
+  PublicMediaRecord,
+} from "../../types/sidaegyeong.ts";
 import type { SelectedWorldObject } from "../world/world-types.ts";
 import { EntityChatDrawer } from "./EntityChatDrawer.tsx";
 import "./inspector.css";
@@ -22,6 +25,12 @@ export function EntityInspectorPanel({
   >("idle");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [lightboxMedia, setLightboxMedia] = useState<PublicMediaRecord | null>(
+    null,
+  );
+  const [failedMediaIds, setFailedMediaIds] = useState<Record<string, boolean>>(
+    {},
+  );
 
   const requestIdRef = useRef(0);
 
@@ -31,6 +40,8 @@ export function EntityInspectorPanel({
       setCard(null);
       setStatus("idle");
       setErrorDetail(null);
+      setLightboxMedia(null);
+      setFailedMediaIds({});
       return;
     }
 
@@ -41,6 +52,8 @@ export function EntityInspectorPanel({
     setCard(null);
     setStatus("loading");
     setErrorDetail(null);
+    setLightboxMedia(null);
+    setFailedMediaIds({});
 
     async function loadCard(target: SelectedWorldObject) {
       const qs = new URLSearchParams();
@@ -96,17 +109,15 @@ export function EntityInspectorPanel({
   }, [selected, retryNonce]);
 
   if (!selected) {
-    return (
-      <div className="world-empty-panel">
-        <h2>사물을 클릭해 탐색하세요</h2>
-        <p>
-          3D 공간의 책(표지·책등·페이지 어느 부분이든)을 클릭하면{" "}
-          <strong>AI 호출 없이</strong> 저장된 사료 카드와 1차 사료 출처를 먼저
-          불러옵니다.
-        </p>
-      </div>
-    );
+    return null;
   }
+
+  const imageMedia = (card?.media ?? []).filter(
+    (m) => m.media_type === "photo" || m.media_type === "map",
+  );
+  const firstArchiveUrl = card?.facts
+    .flatMap((f) => f.citations)
+    .find((c) => c.locator.url)?.locator.url;
 
   return (
     <div className="inspector-root">
@@ -124,7 +135,7 @@ export function EntityInspectorPanel({
             type="button"
             className="world-close-btn"
             onClick={onClose}
-            aria-label="패널 닫기"
+            aria-label="모달 닫기"
           >
             ✕
           </button>
@@ -182,7 +193,10 @@ export function EntityInspectorPanel({
           )}
 
           {status === "error" && (
-            <div className="inspector-state-box" style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            <div
+              className="inspector-state-box"
+              style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}
+            >
               <span>{errorDetail ?? "사료 카드를 불러오지 못했습니다."}</span>
               <div>
                 <button
@@ -198,6 +212,64 @@ export function EntityInspectorPanel({
 
           {status === "live" && card && (
             <>
+              <section className="inspector-section">
+                <h3 className="inspector-section-title">사료 사진 · 원문 이미지</h3>
+                {imageMedia.length > 0 ? (
+                  <div className="media-gallery">
+                    {imageMedia.map((m) => (
+                      <figure key={m.media_id} className="media-card">
+                        {failedMediaIds[m.media_id] ? (
+                          <div className="media-error-box">
+                            이미지를 불러오지 못했습니다.
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="media-thumb-btn"
+                            onClick={() => setLightboxMedia(m)}
+                            aria-label={`${m.caption ?? card.label_ko} 크게 보기`}
+                          >
+                            <img
+                              src={m.url}
+                              alt={m.caption ?? card.label_ko}
+                              className="media-thumb-img"
+                              loading="lazy"
+                              onError={() =>
+                                setFailedMediaIds((prev) => ({
+                                  ...prev,
+                                  [m.media_id]: true,
+                                }))
+                              }
+                            />
+                          </button>
+                        )}
+                        <figcaption className="media-caption">
+                          {m.caption && <strong>{m.caption}</strong>}
+                          <span>{m.credit_line}</span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="inspector-state-box">
+                    현재 등록된 승인 사료 사진이 없습니다.
+                    {firstArchiveUrl && (
+                      <>
+                        {" "}
+                        <a
+                          href={firstArchiveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="citation-link"
+                        >
+                          공식 아카이브에서 소장품 사진 보기 ↗
+                        </a>
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
+
               <section className="inspector-section">
                 <h3 className="inspector-section-title">검증된 사료 사실</h3>
                 {card.facts.length === 0 ? (
@@ -267,6 +339,37 @@ export function EntityInspectorPanel({
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {lightboxMedia && (
+        <div
+          className="media-lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxMedia(null)}
+        >
+          <div
+            className="media-lightbox-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="media-lightbox-header">
+              <span>{lightboxMedia.caption ?? card?.label_ko}</span>
+              <button
+                type="button"
+                className="world-close-btn"
+                onClick={() => setLightboxMedia(null)}
+              >
+                닫기 ✕
+              </button>
+            </div>
+            <img
+              src={lightboxMedia.url}
+              alt={lightboxMedia.caption ?? card?.label_ko ?? ""}
+              className="media-lightbox-img"
+            />
+            <p className="media-lightbox-credit">{lightboxMedia.credit_line}</p>
+          </div>
         </div>
       )}
     </div>
