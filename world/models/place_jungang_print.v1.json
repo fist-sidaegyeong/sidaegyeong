@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_jungang_print",
+  "canonical_id": "place_jungang_print",
+  "place_id": "place_jungang_print",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 중앙인쇄소 (#25 장사동 안쪽 · 38×20m 최대 공장형 활판 인쇄소·채광 천창 공장동·대형 용지 뭉치)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -19.0,
+      "maxX": 19.0,
+      "minY": -10.0,
+      "maxY": 10.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/11_shops_print_industry.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#25",
+    "center_m": [
+      72.5,
+      -106.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      38.0,
+      20.0
+    ]
+  },
+  "included_entities": [
+    "item_jungang_paper_bales",
+    "item_jungang_press_window",
+    "item_jungang_print_sign",
+    "place_jungang_print"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_jungang_print_01",
+      "filename": "place_jungang_print.v1.glb",
+      "git_path": "world/models/place_jungang_print.v1.glb",
+      "r2_key": "models/place_jungang_print.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 154868,
+      "size_kb": 151.2,
+      "size_mib": 0.148,
+      "draco_compressed": true,
+      "embedded_textures": 29,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "52d9e56fc38e5782fa78d155d865b32a539b5ad5520c657eb0a7ac27792f039a",
+      "nodes": [
+        "item_jungang_paper_bales",
+        "item_jungang_press_window",
+        "item_jungang_print_sign",
+        "place_jungang_print",
+        "place_jungang_print__body",
+        "place_jungang_print__collider",
+        "place_jungang_print__exterior_day",
+        "place_jungang_print__exterior_evening",
+        "place_jungang_print__focus",
+        "place_jungang_print__lamp_evening",
+        "place_jungang_print__roof",
+        "place_jungang_print__signboard"
+      ],
+      "focus_point_blender_m": [
+        -27.0,
+        -1.7,
+        4.5
+      ],
+      "focus_point_threejs_m": [
+        -27.0,
+        4.5,
+        1.7
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "era_1926_10_01_verified": true
+  }
+}
