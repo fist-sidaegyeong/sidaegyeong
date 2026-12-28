@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "1926 단성사 네거리 이름 없는 채움 건물 (1927년 지도 시가 구획 기반)",
+    "title": "1926 단성사 네거리 이름 없는 채움 건물 — 한옥 마당형(ㄱ·ㄷ·ㅁ·一) 및 막다른 세골목",
     "bounds_m": {
       "minX": -150,
       "maxX": 150,
@@ -9,13 +9,20 @@
     },
     "coordinate_system": "origin (0,0) = 종로 × 돈화문로 교차점 중심, +X = 동(East), +Y = 북(North), 단위 = 미터(m)",
     "classification_basis": {
-      "unnamed_shop": "종로·돈화문로·남쪽 대로 큰길가 및 관수동 종로 바로 뒤 이면상가 띠. 1924 지도 대로변 점포열, 1927 지도 얇은 대로변 필지 띠, 1926 종로 상가 사진(4_단성사_장면후보.csv)에 근거한 추정 배치.",
-      "unnamed_house": "돈의동·봉익동·수은동·관수동·장사동 안쪽 블록. 3_장면배치_1926.csv(돈화문로 일대 도시형 한옥 논문, 야간경관 논문) 및 KOSIS 1926 경성부 주택 통계에 근거한 추정 배치. 단, 장사동 안쪽(#24 동양염직·#25 중앙인쇄소 주변)과 봉익동 개천변(#4 경성석감제조소 주변)은 사료상 소규모 작업장·창고가 일부 혼재된 구역임을 명시."
+      "unnamed_shop": "종로·돈화문로·남쪽 대로 큰길가 및 관수동 종로 바로 뒤 이면상가 띠. 1924 지도 대로변 점포열, 1927 지도 얇은 대로변 필지 띠, 1926 종로 상가 사진 근거(추정).",
+      "unnamed_house": "뒤쪽 안골목 도시형 한옥 필지(평균 112.8 m² ≈ 34.1평, 마당 제외 지붕 면적 평균 74.9 m²). ㄱ(L)·ㄷ(U)·ㅁ(O)·一(I) 채와 안마당, 블록 내부 막다른 세골목(폭 2.6m)을 반영한 1920년대 경성 한옥 주거지 추정 배치. 장사동 안쪽·봉익동 개천변은 소규모 작업장 혼재 구역."
     },
     "counts": {
       "unnamed_shop": 28,
       "unnamed_house": 140,
-      "total_infill": 168
+      "total_infill": 168,
+      "hanok_shapes": {
+        "L": 87,
+        "U": 22,
+        "O": 5,
+        "I": 26
+      },
+      "micro_alleys": 7
     },
     "preserved_empty_zones_1927": [
       {
@@ -56,6 +63,121 @@
       }
     ]
   },
+  "micro_alleys": [
+    {
+      "id": "MA1",
+      "quadrant": "NW",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          -95,
+          92
+        ],
+        [
+          -95,
+          62
+        ],
+        [
+          -118,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "MA2",
+      "quadrant": "NW",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          -126,
+          102
+        ],
+        [
+          -126,
+          62
+        ]
+      ]
+    },
+    {
+      "id": "MA3",
+      "quadrant": "NE",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          92,
+          118
+        ],
+        [
+          62,
+          106
+        ]
+      ]
+    },
+    {
+      "id": "MA4",
+      "quadrant": "NE",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          108,
+          84
+        ],
+        [
+          78,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "MA5",
+      "quadrant": "SW",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          -48,
+          -56
+        ],
+        [
+          -48,
+          -108
+        ],
+        [
+          -68,
+          -108
+        ]
+      ]
+    },
+    {
+      "id": "MA6",
+      "quadrant": "SW",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          -124,
+          -102
+        ],
+        [
+          -96,
+          -102
+        ]
+      ]
+    },
+    {
+      "id": "MA7",
+      "quadrant": "SE",
+      "width_m": 2.6,
+      "points_m": [
+        [
+          97,
+          -68
+        ],
+        [
+          136,
+          -68
+        ]
+      ]
+    }
+  ],
   "buildings": [
     {
       "type": "unnamed_shop",
@@ -72,7 +194,8 @@
       "rot_deg": 13.8,
       "evidence_status": "inferred",
       "id": "U_S01",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -89,7 +212,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S02",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -106,7 +230,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S03",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -123,7 +248,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S04",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -140,7 +266,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S05",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -157,7 +284,8 @@
       "rot_deg": 13.8,
       "evidence_status": "inferred",
       "id": "U_S06",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -174,7 +302,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S07",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -191,7 +320,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S08",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -208,7 +338,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S09",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -225,7 +356,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S10",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -242,7 +374,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S11",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -259,7 +392,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S12",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -276,7 +410,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S13",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -293,7 +428,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S14",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -310,7 +446,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S15",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -327,7 +464,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S16",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -344,7 +482,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S17",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -361,7 +500,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S18",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -378,7 +518,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S19",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -395,7 +536,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S20",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -412,7 +554,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S21",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -429,7 +572,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S22",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -446,7 +590,8 @@
       "rot_deg": 3.0,
       "evidence_status": "inferred",
       "id": "U_S23",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -463,7 +608,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S24",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -480,7 +626,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S25",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -497,7 +644,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S26",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -514,7 +662,8 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S27",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_shop",
@@ -531,160 +680,179 @@
       "rot_deg": 5.3,
       "evidence_status": "inferred",
       "id": "U_S28",
-      "name": "이름 없는 상점"
+      "name": "이름 없는 상점",
+      "shape": "I"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        53.0,
-        140.5
+        96.0,
+        139.0
       ],
       "size_m": [
         10.5,
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H001",
-      "name": "이름 없는 살림집"
+      "id": "U_H001"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        67.0,
-        140.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H002",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        112.5,
-        133.5
+        48.0,
+        136.0
       ],
       "size_m": [
         10.5,
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H003",
-      "name": "이름 없는 살림집"
+      "id": "U_H002"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        42.5,
-        130.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H004",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        56.5,
-        130.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H005",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        70.5,
-        130.0
-      ],
-      "size_m": [
-        10.5,
-        9.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H006",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        98.5,
-        130.0
+        69.0,
+        133.0
       ],
       "size_m": [
         12.0,
-        10.0
+        10.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H007",
-      "name": "이름 없는 살림집"
+      "id": "U_H003"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        119.5,
-        123.0
+        111.0,
+        133.0
+      ],
+      "size_m": [
+        13.5,
+        13.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H004"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        57.0,
+        127.0
+      ],
+      "size_m": [
+        11.0,
+        9.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H005"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        99.0,
+        127.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H006"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        45.0,
+        121.0
       ],
       "size_m": [
         12.0,
-        10.0
+        10.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "W",
       "evidence_status": "inferred",
-      "id": "U_H008",
-      "name": "이름 없는 살림집"
+      "id": "U_H007"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        46.0,
-        119.5
+        72.0,
+        121.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        11.5,
+        10.0
       ],
       "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H009",
-      "name": "이름 없는 살림집"
+      "id": "U_H008"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        117.0,
+        121.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "W",
+      "evidence_status": "inferred",
+      "id": "U_H009"
     },
     {
       "type": "unnamed_house",
@@ -692,227 +860,196 @@
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
         60.0,
-        119.5
-      ],
-      "size_m": [
-        10.5,
-        9.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H010",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        74.0,
-        116.0
-      ],
-      "size_m": [
-        10.5,
-        9.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H011",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        105.5,
-        116.0
+        115.0
       ],
       "size_m": [
         12.0,
-        10.0
+        12.0
       ],
       "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H012",
-      "name": "이름 없는 살림집"
+      "id": "U_H010"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        49.5,
+        105.0,
+        115.0
+      ],
+      "size_m": [
+        11.0,
+        9.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H011"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        48.0,
         109.0
       ],
       "size_m": [
-        10.5,
+        10.0,
+        9.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "W",
+      "evidence_status": "inferred",
+      "id": "U_H012"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        129.0,
+        103.0
+      ],
+      "size_m": [
+        11.0,
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H013",
-      "name": "이름 없는 살림집"
+      "id": "U_H013"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        63.5,
-        105.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H014",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        81.0,
-        105.5
-      ],
-      "size_m": [
-        10.5,
-        9.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H015",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        126.5,
-        105.5
+        117.0,
+        100.0
       ],
       "size_m": [
         10.5,
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H016",
-      "name": "이름 없는 살림집"
+      "id": "U_H014"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        140.5,
-        102.0
+        54.0,
+        97.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        12.0,
+        12.0
       ],
       "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H017",
-      "name": "이름 없는 살림집"
+      "id": "U_H015"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        53.0,
-        98.5
+        84.0,
+        97.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        13.0,
+        11.5
       ],
       "rot_deg": 14.0,
+      "shape": "O",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H018",
-      "name": "이름 없는 살림집"
+      "id": "U_H016"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        70.5,
-        95.0
+        141.0,
+        94.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H017"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        72.0,
+        91.0
       ],
       "size_m": [
         10.5,
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H019",
-      "name": "이름 없는 살림집"
+      "id": "U_H018"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        116.0,
-        95.0
+        129.0,
+        91.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        11.0,
+        9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H020",
-      "name": "이름 없는 살림집"
+      "id": "U_H019"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        130.0,
-        95.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H021",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        84.5,
-        91.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H022",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        56.5,
+        117.0,
         88.0
       ],
       "size_m": [
@@ -920,128 +1057,87 @@
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H023",
-      "name": "이름 없는 살림집"
+      "id": "U_H020"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        74.0,
-        84.5
+        60.0,
+        85.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        13.0,
+        11.5
       ],
       "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H024",
-      "name": "이름 없는 살림집"
+      "id": "U_H021"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        119.5,
-        84.5
+        87.0,
+        85.0
       ],
       "size_m": [
-        10.5,
-        9.5
+        12.5,
+        11.0
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H025",
-      "name": "이름 없는 살림집"
+      "id": "U_H022"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        133.5,
-        84.5
-      ],
-      "size_m": [
-        10.5,
-        9.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H026",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        91.5,
-        77.5
-      ],
-      "size_m": [
-        12.0,
-        10.0
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H027",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        32.0,
-        74.0
-      ],
-      "size_m": [
-        12.0,
-        10.0
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H028",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        63.5,
-        74.0
-      ],
-      "size_m": [
-        12.0,
-        10.0
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H029",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        77.5,
-        74.0
+        75.0,
+        79.0
       ],
       "size_m": [
         10.5,
         9.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H030",
-      "name": "이름 없는 살림집"
+      "id": "U_H023"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        135.0,
+        79.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H024"
     },
     {
       "type": "unnamed_house",
@@ -1049,33 +1145,18 @@
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
         123.0,
-        74.0
+        76.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        11.5,
+        10.0
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H031",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        140.5,
-        74.0
-      ],
-      "size_m": [
-        10.5,
-        9.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H032",
-      "name": "이름 없는 살림집"
+      "id": "U_H025"
     },
     {
       "type": "unnamed_house",
@@ -1083,1036 +1164,873 @@
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
         18.0,
-        70.5
+        73.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        14.5,
+        11.5
       ],
       "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.7,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H033",
-      "name": "이름 없는 살림집"
+      "id": "U_H026"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        102.0,
-        67.0
-      ],
-      "size_m": [
-        12.0,
-        10.0
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H034",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        88.0,
-        63.5
+        33.0,
+        73.0
       ],
       "size_m": [
         12.0,
-        10.0
+        10.5
       ],
       "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.7,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H035",
-      "name": "이름 없는 살림집"
+      "id": "U_H027"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NE",
       "zone": "봉익동·수은동 개천변 안골목 주거지",
       "center_m": [
-        130.0,
-        63.5
+        63.0,
+        73.0
+      ],
+      "size_m": [
+        11.0,
+        9.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H028"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        141.0,
+        70.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H029"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        87.0,
+        64.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H030"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        99.0,
+        64.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H031"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        129.0,
+        64.0
+      ],
+      "size_m": [
+        14.5,
+        11.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H032"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        42.0,
+        61.0
+      ],
+      "size_m": [
+        12.0,
+        12.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "O",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H033"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        87.0,
+        52.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H034"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        99.0,
+        52.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H035"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        111.0,
+        52.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "U",
+      "wing_depth_m": 3.7,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H036"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        135.0,
+        52.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H037"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NE",
+      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "center_m": [
+        45.0,
+        49.0
+      ],
+      "size_m": [
+        12.0,
+        10.5
+      ],
+      "rot_deg": 14.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H038"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -118.0,
+        135.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H039"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -139.0,
+        132.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 6.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H040"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -124.0,
+        123.0
       ],
       "size_m": [
         10.5,
         9.5
       ],
-      "rot_deg": 14.0,
+      "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H036",
-      "name": "이름 없는 살림집"
+      "id": "U_H041"
     },
     {
       "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        39.0,
-        60.0
+        -139.0,
+        120.0
       ],
       "size_m": [
-        10.5,
+        15.0,
+        12.5
+      ],
+      "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.9,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H042"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -97.0,
+        111.0
+      ],
+      "size_m": [
+        11.0,
         9.5
       ],
-      "rot_deg": 14.0,
+      "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H037",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        102.0,
-        53.0
-      ],
-      "size_m": [
-        12.0,
-        10.0
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H038",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        133.5,
-        53.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H039",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        46.0,
-        49.5
-      ],
-      "size_m": [
-        12.0,
-        10.0
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H040",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NE",
-      "zone": "봉익동·수은동 개천변 안골목 주거지",
-      "center_m": [
-        88.0,
-        49.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 14.0,
-      "evidence_status": "inferred",
-      "id": "U_H041",
-      "name": "이름 없는 살림집"
+      "id": "U_H043"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -142.0,
-        127.0
+        -85.0,
+        111.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        11.0,
+        9.5
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H042",
-      "name": "이름 없는 살림집"
+      "id": "U_H044"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -121.0,
-        127.0
+        -139.0,
+        108.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.0,
+        9.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H043",
-      "name": "이름 없는 살림집"
+      "id": "U_H045"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -131.5,
-        116.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H044",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -96.5,
-        109.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H045",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -142.0,
-        106.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H046",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -86.0,
+        -85.0,
         99.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        11.0,
+        9.5
       ],
       "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H047",
-      "name": "이름 없는 살림집"
+      "id": "U_H046"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -124.5,
-        92.0
+        -118.0,
+        93.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.5,
+        9.5
       ],
       "rot_deg": 6.0,
+      "shape": "I",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H048",
-      "name": "이름 없는 살림집"
+      "id": "U_H047"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -110.5,
-        88.5
+        -118.0,
+        81.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.5,
+        9.5
       ],
       "rot_deg": 6.0,
+      "shape": "I",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H049",
-      "name": "이름 없는 살림집"
+      "id": "U_H048"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -138.5,
-        78.0
+        -139.0,
+        72.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.0,
+        9.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H050",
-      "name": "이름 없는 살림집"
+      "id": "U_H049"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -124.5,
-        78.0
+        -67.0,
+        72.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 6.0,
+      "shape": "I",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H050"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -118.0,
+        69.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H051"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -55.0,
+        69.0
       ],
       "size_m": [
         11.0,
         9.5
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H051",
-      "name": "이름 없는 살림집"
+      "id": "U_H052"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -65.0,
-        71.0
+        -139.0,
+        60.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        15.0,
+        12.5
       ],
       "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H052",
-      "name": "이름 없는 살림집"
+      "id": "U_H053"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -51.0,
-        71.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H053",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -142.0,
-        64.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H054",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -128.0,
-        64.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H055",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -114.0,
-        64.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H056",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -100.0,
-        64.0
+        -82.0,
+        60.0
       ],
       "size_m": [
         11.0,
         9.5
       ],
       "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "W",
       "evidence_status": "inferred",
-      "id": "U_H057",
-      "name": "이름 없는 살림집"
+      "id": "U_H054"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -58.0,
+        -67.0,
         57.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        13.5,
+        13.5
       ],
       "rot_deg": 6.0,
+      "shape": "U",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H058",
-      "name": "이름 없는 살림집"
+      "id": "U_H055"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -142.0,
-        50.0
+        -52.0,
+        57.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        13.0,
+        11.5
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H059",
-      "name": "이름 없는 살림집"
+      "id": "U_H056"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -128.0,
-        50.0
+        -139.0,
+        48.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.0,
+        9.0
       ],
       "rot_deg": 6.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H060",
-      "name": "이름 없는 살림집"
+      "id": "U_H057"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -114.0,
-        50.0
+        -127.0,
+        48.0
       ],
       "size_m": [
-        11.0,
-        9.5
+        10.0,
+        9.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H061",
-      "name": "이름 없는 살림집"
+      "id": "U_H058"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -100.0,
-        50.0
+        -115.0,
+        48.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.0,
+        9.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H062",
-      "name": "이름 없는 살림집"
+      "id": "U_H059"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -86.0,
-        50.0
+        -103.0,
+        48.0
       ],
       "size_m": [
-        11.0,
-        9.5
+        10.0,
+        9.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "W",
       "evidence_status": "inferred",
-      "id": "U_H063",
-      "name": "이름 없는 살림집"
+      "id": "U_H060"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -72.0,
-        50.0
+        -91.0,
+        48.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        11.5,
+        10.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H064",
-      "name": "이름 없는 살림집"
+      "id": "U_H061"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -142.0,
+        -79.0,
+        48.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H062"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "NW",
+      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
+      "center_m": [
+        -139.0,
         36.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        15.0,
+        12.5
       ],
       "rot_deg": 6.0,
+      "shape": "O",
+      "wing_depth_m": 4.0,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H065",
-      "name": "이름 없는 살림집"
+      "id": "U_H063"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -128.0,
+        -124.0,
         36.0
       ],
       "size_m": [
-        12.5,
+        12.0,
         10.5
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H066",
-      "name": "이름 없는 살림집"
+      "id": "U_H064"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -114.0,
+        -109.0,
         36.0
       ],
       "size_m": [
-        11.0,
-        9.5
+        14.5,
+        11.5
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H067",
-      "name": "이름 없는 살림집"
+      "id": "U_H065"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -100.0,
+        -94.0,
         36.0
       ],
       "size_m": [
         12.5,
-        10.5
+        11.0
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H068",
-      "name": "이름 없는 살림집"
+      "id": "U_H066"
     },
     {
       "type": "unnamed_house",
       "quadrant": "NW",
       "zone": "돈의동 안골목 주거지 (도시형 한옥)",
       "center_m": [
-        -86.0,
+        -79.0,
         36.0
       ],
       "size_m": [
-        11.0,
-        9.5
+        13.0,
+        11.5
       ],
       "rot_deg": 6.0,
+      "shape": "L",
+      "wing_depth_m": 3.7,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H069",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "NW",
-      "zone": "돈의동 안골목 주거지 (도시형 한옥)",
-      "center_m": [
-        -72.0,
-        36.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 6.0,
-      "evidence_status": "inferred",
-      "id": "U_H070",
-      "name": "이름 없는 살림집"
+      "id": "U_H067"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        121.5,
-        -30.0
+        110.0,
+        -37.0
       ],
       "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H071",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        135.5,
-        -30.0
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H072",
-      "name": "이름 없는 살림집"
+      "id": "U_H068"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        107.5,
-        -33.5
+        122.0,
+        -37.0
       ],
       "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H073",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        107.5,
-        -44.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H074",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        121.5,
-        -44.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H075",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        135.5,
-        -44.0
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H076",
-      "name": "이름 없는 살림집"
+      "id": "U_H069"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        107.5,
-        -54.5
+        134.0,
+        -37.0
       ],
       "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H077",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        121.5,
-        -58.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H078",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        135.5,
-        -58.0
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H079",
-      "name": "이름 없는 살림집"
+      "id": "U_H070"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        107.5,
-        -65.0
+        110.0,
+        -49.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        14.5,
+        11.5
       ],
       "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 3.9,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H080",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        86.5,
-        -72.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H081",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        121.5,
-        -72.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H082",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        135.5,
-        -72.0
-      ],
-      "size_m": [
-        11.0,
-        9.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H083",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        58.5,
-        -75.5
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H084",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        72.5,
-        -75.5
-      ],
-      "size_m": [
-        11.0,
-        9.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H085",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        107.5,
-        -75.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H086",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        86.5,
-        -86.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H087",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        107.5,
-        -86.0
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H088",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        121.5,
-        -86.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H089",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        135.5,
-        -86.0
-      ],
-      "size_m": [
-        11.0,
-        9.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H090",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        58.5,
-        -89.5
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H091",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        72.5,
-        -89.5
-      ],
-      "size_m": [
-        11.0,
-        9.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H092",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        111.0,
-        -100.0
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H093",
-      "name": "이름 없는 살림집"
+      "id": "U_H071"
     },
     {
       "type": "unnamed_house",
@@ -2120,50 +2038,284 @@
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
         125.0,
-        -100.0
+        -49.0
       ],
       "size_m": [
-        11.0,
+        12.0,
+        10.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H072"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        140.0,
+        -49.0
+      ],
+      "size_m": [
+        13.0,
+        11.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H073"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        110.0,
+        -61.0
+      ],
+      "size_m": [
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H094",
-      "name": "이름 없는 살림집"
+      "id": "U_H074"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        139.0,
-        -100.0
+        122.0,
+        -61.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.5,
+        9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H095",
-      "name": "이름 없는 살림집"
+      "id": "U_H075"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        111.0,
-        -114.0
+        134.0,
+        -61.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H076"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        89.0,
+        -70.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H077"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        59.0,
+        -76.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "W",
+      "evidence_status": "inferred",
+      "id": "U_H078"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        74.0,
+        -76.0
       ],
       "size_m": [
         12.5,
-        10.5
+        11.0
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H096",
-      "name": "이름 없는 살림집"
+      "id": "U_H079"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        107.0,
+        -79.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H080"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        119.0,
+        -79.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H081"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        131.0,
+        -79.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H082"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        89.0,
+        -82.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H083"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        59.0,
+        -88.0
+      ],
+      "size_m": [
+        15.0,
+        12.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 4.0,
+      "courtyard_open": "W",
+      "evidence_status": "inferred",
+      "id": "U_H084"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        74.0,
+        -88.0
+      ],
+      "size_m": [
+        12.5,
+        11.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H085"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        110.0,
+        -91.0
+      ],
+      "size_m": [
+        13.0,
+        11.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H086"
     },
     {
       "type": "unnamed_house",
@@ -2171,40 +2323,158 @@
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
         125.0,
-        -114.0
-      ],
-      "size_m": [
-        11.0,
-        9.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H097",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SE",
-      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
-      "center_m": [
-        139.0,
-        -114.0
+        -91.0
       ],
       "size_m": [
         12.5,
-        10.5
+        11.0
       ],
       "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 3.9,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H098",
-      "name": "이름 없는 살림집"
+      "id": "U_H087"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        55.0,
+        140.0,
+        -91.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H088"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        110.0,
+        -103.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H089"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        122.0,
+        -103.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H090"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        134.0,
+        -103.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "W",
+      "evidence_status": "inferred",
+      "id": "U_H091"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        110.0,
+        -115.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "N",
+      "evidence_status": "inferred",
+      "id": "U_H092"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        122.0,
+        -115.0
+      ],
+      "size_m": [
+        10.0,
+        9.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H093"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        134.0,
+        -115.0
+      ],
+      "size_m": [
+        11.5,
+        10.0
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "W",
+      "evidence_status": "inferred",
+      "id": "U_H094"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        56.0,
         -142.0
       ],
       "size_m": [
@@ -2212,16 +2482,18 @@
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H099",
-      "name": "이름 없는 살림집"
+      "id": "U_H095"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        69.0,
+        68.0,
         -142.0
       ],
       "size_m": [
@@ -2229,16 +2501,18 @@
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H100",
-      "name": "이름 없는 살림집"
+      "id": "U_H096"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        83.0,
+        80.0,
         -142.0
       ],
       "size_m": [
@@ -2246,16 +2520,18 @@
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H101",
-      "name": "이름 없는 살림집"
+      "id": "U_H097"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        118.0,
+        92.0,
         -142.0
       ],
       "size_m": [
@@ -2263,60 +2539,125 @@
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "U",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H102",
-      "name": "이름 없는 살림집"
+      "id": "U_H098"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SE",
       "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
       "center_m": [
-        132.0,
+        119.0,
         -142.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H103",
-      "name": "이름 없는 살림집"
+      "id": "U_H099"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SE",
+      "zone": "장사동 안쪽 블록 (살림집·작업장 혼재 구역)",
+      "center_m": [
+        131.0,
+        -142.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H100"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -47.5,
-        -68.5
+        -73.0,
+        -64.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.5,
+        9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H104",
-      "name": "이름 없는 살림집"
+      "id": "U_H101"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -33.5,
-        -68.5
+        -61.0,
+        -64.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H105",
-      "name": "이름 없는 살림집"
+      "id": "U_H102"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -40.0,
+        -64.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H103"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -28.0,
+        -64.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H104"
     },
     {
       "type": "unnamed_house",
@@ -2324,152 +2665,208 @@
       "zone": "관수동 이면 주거지",
       "center_m": [
         -142.0,
-        -72.0
+        -73.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.5,
+        9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H106",
-      "name": "이름 없는 살림집"
+      "id": "U_H105"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -114.0,
-        -72.0
+        -115.0,
+        -73.0
+      ],
+      "size_m": [
+        11.0,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H106"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -103.0,
+        -73.0
+      ],
+      "size_m": [
+        11.0,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H107"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -73.0,
+        -76.0
+      ],
+      "size_m": [
+        14.5,
+        11.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H108"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -58.0,
+        -76.0
       ],
       "size_m": [
         12.5,
-        10.5
+        11.0
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H107",
-      "name": "이름 없는 살림집"
+      "id": "U_H109"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -100.0,
-        -72.0
+        -40.0,
+        -76.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H108",
-      "name": "이름 없는 살림집"
+      "id": "U_H110"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -75.5,
-        -72.0
+        -28.0,
+        -76.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H109",
-      "name": "이름 없는 살림집"
+      "id": "U_H111"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -61.5,
-        -72.0
+        -73.0,
+        -88.0
       ],
       "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H110",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -61.5,
-        -82.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H111",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -47.5,
-        -82.5
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H112",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -33.5,
-        -82.5
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H113",
-      "name": "이름 없는 살림집"
+      "id": "U_H112"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -75.5,
-        -86.0
+        -61.0,
+        -88.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H114",
-      "name": "이름 없는 살림집"
+      "id": "U_H113"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -40.0,
+        -88.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H114"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -28.0,
+        -88.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H115"
     },
     {
       "type": "unnamed_house",
@@ -2477,118 +2874,132 @@
       "zone": "관수동 이면 주거지",
       "center_m": [
         -142.0,
-        -93.0
+        -91.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.0,
+        9.0
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H115",
-      "name": "이름 없는 살림집"
+      "id": "U_H116"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -61.5,
-        -93.0
+        -115.0,
+        -94.0
       ],
       "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H116",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -47.5,
-        -96.5
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H117",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -33.5,
-        -96.5
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H118",
-      "name": "이름 없는 살림집"
+      "id": "U_H117"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -114.0,
+        -103.0,
+        -94.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H118"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -73.0,
+        -100.0
+      ],
+      "size_m": [
+        14.5,
+        11.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "O",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H119"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -58.0,
         -100.0
       ],
       "size_m": [
         12.5,
-        10.5
+        11.0
       ],
       "rot_deg": 3.0,
+      "shape": "O",
+      "wing_depth_m": 3.8,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H119",
-      "name": "이름 없는 살림집"
+      "id": "U_H120"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -100.0,
+        -40.0,
         -100.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H120",
-      "name": "이름 없는 살림집"
+      "id": "U_H121"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -75.5,
+        -28.0,
         -100.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H121",
-      "name": "이름 없는 살림집"
+      "id": "U_H122"
     },
     {
       "type": "unnamed_house",
@@ -2596,67 +3007,56 @@
       "zone": "관수동 이면 주거지",
       "center_m": [
         -142.0,
-        -103.5
+        -103.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.0,
+        9.0
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H122",
-      "name": "이름 없는 살림집"
+      "id": "U_H123"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -61.5,
-        -103.5
+        -40.0,
+        -112.0
       ],
       "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H123",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -47.5,
-        -110.5
-      ],
-      "size_m": [
-        12.5,
-        10.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H124",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -33.5,
-        -110.5
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H125",
-      "name": "이름 없는 살림집"
+      "id": "U_H124"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -28.0,
+        -112.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H125"
     },
     {
       "type": "unnamed_house",
@@ -2664,152 +3064,151 @@
       "zone": "관수동 이면 주거지",
       "center_m": [
         -142.0,
-        -114.0
+        -115.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.0,
+        9.0
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H126",
-      "name": "이름 없는 살림집"
+      "id": "U_H126"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -114.0,
-        -114.0
+        -115.0,
+        -115.0
       ],
       "size_m": [
-        12.5,
-        10.5
+        10.5,
+        9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H127",
-      "name": "이름 없는 살림집"
+      "id": "U_H127"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -100.0,
-        -114.0
+        -103.0,
+        -115.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "S",
+      "evidence_status": "inferred",
+      "id": "U_H128"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -73.0,
+        -115.0
       ],
       "size_m": [
         11.0,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.6,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H128",
-      "name": "이름 없는 살림집"
+      "id": "U_H129"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -75.5,
-        -114.0
+        -61.0,
+        -124.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H129",
-      "name": "이름 없는 살림집"
+      "id": "U_H130"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -61.5,
-        -114.0
+        -49.0,
+        -124.0
       ],
       "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H130",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -61.5,
-        -124.5
-      ],
-      "size_m": [
-        9.5,
-        8.5
-      ],
-      "rot_deg": 3.0,
-      "evidence_status": "inferred",
-      "id": "U_H131",
-      "name": "이름 없는 살림집"
-    },
-    {
-      "type": "unnamed_house",
-      "quadrant": "SW",
-      "zone": "관수동 이면 주거지",
-      "center_m": [
-        -47.5,
-        -124.5
-      ],
-      "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "W",
       "evidence_status": "inferred",
-      "id": "U_H132",
-      "name": "이름 없는 살림집"
+      "id": "U_H131"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -33.5,
-        -124.5
+        -37.0,
+        -124.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H133",
-      "name": "이름 없는 살림집"
+      "id": "U_H132"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -19.5,
-        -124.5
+        -25.0,
+        -124.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.5,
+        9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.5,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H134",
-      "name": "이름 없는 살림집"
+      "id": "U_H133"
     },
     {
       "type": "unnamed_house",
@@ -2820,98 +3219,129 @@
         -142.0
       ],
       "size_m": [
-        9.5,
-        8.5
+        10.5,
+        9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.4,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H135",
-      "name": "이름 없는 살림집"
+      "id": "U_H134"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -128.0,
+        -130.0,
         -142.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H136",
-      "name": "이름 없는 살림집"
+      "id": "U_H135"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -114.0,
+        -118.0,
         -142.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.0,
+      "courtyard_open": "W",
       "evidence_status": "inferred",
-      "id": "U_H137",
-      "name": "이름 없는 살림집"
+      "id": "U_H136"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -54.5,
+        -55.0,
         -142.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "S",
       "evidence_status": "inferred",
-      "id": "U_H138",
-      "name": "이름 없는 살림집"
+      "id": "U_H137"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -40.5,
+        -43.0,
         -142.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.1,
+      "courtyard_open": "N",
       "evidence_status": "inferred",
-      "id": "U_H139",
-      "name": "이름 없는 살림집"
+      "id": "U_H138"
     },
     {
       "type": "unnamed_house",
       "quadrant": "SW",
       "zone": "관수동 이면 주거지",
       "center_m": [
-        -26.5,
+        -31.0,
         -142.0
       ],
       "size_m": [
-        11.0,
+        10.5,
         9.5
       ],
       "rot_deg": 3.0,
+      "shape": "L",
+      "wing_depth_m": 3.3,
+      "courtyard_open": "E",
       "evidence_status": "inferred",
-      "id": "U_H140",
-      "name": "이름 없는 살림집"
+      "id": "U_H139"
+    },
+    {
+      "type": "unnamed_house",
+      "quadrant": "SW",
+      "zone": "관수동 이면 주거지",
+      "center_m": [
+        -19.0,
+        -142.0
+      ],
+      "size_m": [
+        10.5,
+        9.5
+      ],
+      "rot_deg": 3.0,
+      "shape": "I",
+      "wing_depth_m": 3.2,
+      "courtyard_open": "E",
+      "evidence_status": "inferred",
+      "id": "U_H140"
     }
   ]
 }
