@@ -1,0 +1,141 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_hanok_modest",
+  "canonical_id": "place_hanok_modest",
+  "place_id": "place_hanok_modest",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 형편이 빠듯한 민가 (S4 돈의동 막다른 골목 서편 · 낡은 기와 ㄱ자 민가·석유 호롱·부뚜막 + 9종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -6.0,
+      "maxX": 6.2,
+      "minY": -5.25,
+      "maxY": 5.25
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/story_places_1926.json",
+    "world/detail-plans/07_poor_house.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "S4",
+    "center_m": [
+      -104.0,
+      76.5
+    ],
+    "rot_deg": 6.0,
+    "footprint_m": [
+      12.0,
+      10.5
+    ]
+  },
+  "included_entities": [
+    "item_dadeumi",
+    "item_empty_kimjangdok",
+    "item_modest_alley_well",
+    "item_modest_kitchen_hearth",
+    "item_modest_laundry_line",
+    "item_modest_oil_lamp",
+    "item_modest_table_clothes",
+    "item_muljige",
+    "item_rubber_straw_shoes",
+    "place_hanok_modest"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_hanok_modest_01",
+      "filename": "place_hanok_modest.v1.glb",
+      "git_path": "world/models/place_hanok_modest.v1.glb",
+      "r2_key": "models/place_hanok_modest.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 311784,
+      "size_kb": 304.5,
+      "size_mib": 0.297,
+      "triangles": 10166,
+      "draco_compressed": true,
+      "embedded_textures": 39,
+      "pbr_maps": {
+        "normal_map_materials": 13,
+        "roughness_map_materials": 13,
+        "max_texture_px": 192
+      },
+      "sha256": "5632e4f370af2d6e5b7cb133587ba530ea60d790b8c410ff2e1a262063450592",
+      "nodes": [
+        "item_dadeumi__sticks",
+        "item_dadeumi__stone",
+        "item_dadeumi",
+        "item_empty_kimjangdok__mesh",
+        "item_empty_kimjangdok",
+        "item_modest_alley_well__mesh",
+        "item_modest_alley_well",
+        "item_modest_kitchen_hearth__mesh",
+        "item_modest_kitchen_hearth",
+        "item_modest_laundry_line__mesh",
+        "item_modest_laundry_line",
+        "item_modest_oil_lamp__mesh",
+        "item_modest_oil_lamp",
+        "item_modest_table_clothes__mesh",
+        "item_modest_table_clothes",
+        "item_muljige__carrier",
+        "item_muljige__jar",
+        "item_muljige",
+        "item_rubber_straw_shoes__mesh",
+        "item_rubber_straw_shoes",
+        "place_hanok_modest__body",
+        "place_hanok_modest__collider",
+        "place_hanok_modest__courtyard",
+        "place_hanok_modest__door_day",
+        "place_hanok_modest__door_evening",
+        "place_hanok_modest__focus",
+        "place_hanok_modest__lamp_evening",
+        "place_hanok_modest__roof",
+        "place_hanok_modest__smoke_evening",
+        "place_hanok_modest__spawn",
+        "place_hanok_modest"
+      ],
+      "spawn_point_blender_m": [
+        6.3,
+        0.15,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        6.3,
+        0.0,
+        -0.15
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        1.6,
+        1.5
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        1.5,
+        -1.6
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

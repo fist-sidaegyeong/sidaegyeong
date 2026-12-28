@@ -1,0 +1,148 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_hanok_intellectual",
+  "canonical_id": "place_hanok_intellectual",
+  "place_id": "place_hanok_intellectual",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 지식인 집 (S5 돈의동 안쪽 골목 · 화강석 줄눈 담장·백열전등 사랑방 서재·나팔 없는 축음기 + 11종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -9.0,
+      "maxX": 9.0,
+      "minY": -7.5,
+      "maxY": 7.5
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/story_places_1926.json",
+    "world/detail-plans/08_intellectual_house.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "S5",
+    "center_m": [
+      -84.0,
+      74.0
+    ],
+    "rot_deg": 6.0,
+    "footprint_m": [
+      18.0,
+      15.0
+    ]
+  },
+  "included_entities": [
+    "item_electric_light",
+    "item_hidden_shinhanminbo",
+    "item_hornless_gramophone",
+    "item_intel_bookcase_books",
+    "item_intel_coffee_tea_set",
+    "item_intel_four_paintings",
+    "item_intel_glasses_clock",
+    "item_intel_jangdokdae",
+    "item_pocket_watch",
+    "item_study_abroad_docs",
+    "item_uraki_vol2",
+    "place_hanok_intellectual"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_hanok_intellectual_01",
+      "filename": "place_hanok_intellectual.v1.glb",
+      "git_path": "world/models/place_hanok_intellectual.v1.glb",
+      "r2_key": "models/place_hanok_intellectual.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 402092,
+      "size_kb": 392.7,
+      "size_mib": 0.383,
+      "triangles": 18700,
+      "draco_compressed": true,
+      "embedded_textures": 46,
+      "pbr_maps": {
+        "normal_map_materials": 14,
+        "roughness_map_materials": 14,
+        "max_texture_px": 192
+      },
+      "sha256": "a0bd7b01de877806caec6c12038b0bde26916dab22752b143b1bca97746b753f",
+      "nodes": [
+        "item_electric_light__shade",
+        "item_electric_light",
+        "item_hidden_shinhanminbo__mesh",
+        "item_hidden_shinhanminbo",
+        "item_hornless_gramophone__body",
+        "item_hornless_gramophone__records",
+        "item_hornless_gramophone",
+        "item_intel_bookcase_books__mesh",
+        "item_intel_bookcase_books",
+        "item_intel_coffee_tea_set__mesh",
+        "item_intel_coffee_tea_set",
+        "item_intel_four_paintings__art",
+        "item_intel_four_paintings__frames_cushions",
+        "item_intel_four_paintings",
+        "item_intel_glasses_clock__mesh",
+        "item_intel_glasses_clock",
+        "item_intel_jangdokdae__mesh",
+        "item_intel_jangdokdae",
+        "item_pocket_watch__fountain_pen",
+        "item_pocket_watch__watch_desk",
+        "item_pocket_watch",
+        "item_study_abroad_docs__envelope",
+        "item_study_abroad_docs__paper",
+        "item_study_abroad_docs",
+        "item_uraki_vol2__mesh",
+        "item_uraki_vol2",
+        "place_hanok_intellectual__body",
+        "place_hanok_intellectual__collider",
+        "place_hanok_intellectual__courtyard",
+        "place_hanok_intellectual__door_day",
+        "place_hanok_intellectual__door_evening",
+        "place_hanok_intellectual__focus",
+        "place_hanok_intellectual__lamp_evening",
+        "place_hanok_intellectual__roof",
+        "place_hanok_intellectual__spawn",
+        "place_hanok_intellectual"
+      ],
+      "spawn_point_blender_m": [
+        2.0,
+        -8.3,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        2.0,
+        0.0,
+        8.3
+      ],
+      "focus_point_blender_m": [
+        5.8,
+        4.6,
+        1.6
+      ],
+      "focus_point_threejs_m": [
+        5.8,
+        1.6,
+        -4.6
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
