@@ -1054,4 +1054,86 @@ describe("PR 4/8 read-only APIs (health, manifest, entities)", () => {
     assert.equal(copiesSignedNoCreds[0].has_glb, false);
     assert.equal(copiesSignedNoCreds[0].glb_url, null);
   });
+
+  it("derives 0-LLM curated recommended_qa scoped to active sources and place_id, excluding revoked/other-place claims", async () => {
+    const db = createBaseMockDb();
+    // Make author claim model_ok=true too, and add a place-scoped claim for another place.
+    db.rag_sources[0].model_ok = true;
+    db.rag_sources[0].use_in_rag = true;
+    db.claims[0].model_ok = true;
+    db.claim_evidence[0].model_ok = true;
+    db.claims.push({
+      claim_id: "cl_nim_other_place",
+      entity_id: "item_book_nim",
+      claim_type: "context",
+      statement_ko: "다른 장소 전용 설명 (책방에 재사용 금지)",
+      structured_value_json: null,
+      scene_date_scope: null,
+      place_scope_id: "place_tavern",
+      origin_type: "raw_fact",
+      evidence_level: "verified_primary",
+      review_status: "approved",
+      publish_ok: true,
+      model_ok: true,
+      revoked_at: null,
+    });
+    db.claim_evidence.push({
+      evidence_id: "ev_nim_other_place",
+      claim_id: "cl_nim_other_place",
+      source_id: "src_second_approved",
+      chunk_id: null,
+      support_role: "direct_primary",
+      biblio_field: null,
+      locator_json: {},
+      excerpt_public: "다른 장소 출처",
+      review_status: "approved",
+      publish_ok: true,
+      model_ok: true,
+      revoked_at: null,
+    });
+
+    const resBookstore = await handleGetEntityCard(
+      makeDeps(db),
+      "item_book_nim",
+      {
+        placement_id: "item_book_nim__i_01",
+        place_id: "place_bookstore",
+        scene_date: "1926-10-01",
+      },
+    );
+    assert.equal(resBookstore.status, 200);
+    const card = resBookstore.body as EntityCardResponse;
+    assert.ok(Array.isArray(card.recommended_qa));
+    assert.equal(
+      card.recommended_qa!.some((q) => q.question.includes("누가 썼")),
+      true,
+    );
+    // Other-place claim must NOT leak into bookstore recommended_qa
+    assert.equal(
+      JSON.stringify(card.recommended_qa).includes("다른 장소 전용 설명"),
+      false,
+    );
+    // Excerpt public must be preserved on citations
+    assert.equal(card.facts[0].citations[0].excerpt_public, "작가: 한용운");
+
+    // Revoking src_emuseum immediately removes author QA
+    db.rag_sources[0].revoked_at = "2026-12-28T10:00:00.000Z";
+    const resAfterRevoke = await handleGetEntityCard(
+      makeDeps(db),
+      "item_book_nim",
+      {
+        placement_id: "item_book_nim__i_01",
+        place_id: "place_bookstore",
+        scene_date: "1926-10-01",
+      },
+    );
+    assert.equal(resAfterRevoke.status, 200);
+    const cardAfterRevoke = resAfterRevoke.body as EntityCardResponse;
+    assert.equal(
+      JSON.stringify(cardAfterRevoke.recommended_qa).includes(
+        "src_emuseum_ps0100202500100000100000",
+      ),
+      false,
+    );
+  });
 });

@@ -7,6 +7,7 @@ import type {
   DbPublicMediaRow,
   DbRagChunkRow,
   DbRagSourceRow,
+  DbRelationSummaryRow,
 } from "./read-types.ts";
 
 /**
@@ -32,6 +33,10 @@ export interface ReadRepository {
   getMediaByEntityId(entityId: string): Promise<DbPublicMediaRow[]>;
   getMediaByIds(mediaIds: readonly string[]): Promise<DbPublicMediaRow[]>;
   listPublishedCutscenes?(): Promise<DbPublicMediaRow[]>;
+  listRelationsByEntityId?(
+    entityId: string,
+    limit?: number,
+  ): Promise<DbRelationSummaryRow[]>;
 }
 
 function uniqueSorted(ids: readonly string[]): string[] {
@@ -259,6 +264,19 @@ export class SupabaseReadRepository implements ReadRepository {
       "public_media",
       `select=media_id,entity_id,source_id,media_type,r2_key,asset_version,access_mode,caption,credit_line,sort_order,publish_ok,revoked_at` +
         `&media_type=eq.cutscene&publish_ok=eq.true&revoked_at=is.null&order=sort_order.asc,media_id.asc`,
+    );
+  }
+
+  async listRelationsByEntityId(
+    entityId: string,
+    limit = 15,
+  ): Promise<DbRelationSummaryRow[]> {
+    const encoded = encodeURIComponent(entityId);
+    return this.select<DbRelationSummaryRow>(
+      "relations",
+      `select=relation_id,subject_id,predicate,object_id,scene_date_from,scene_date_to,origin_type,confidence,claim_id,publish_ok,revoked_at` +
+        `&or=(subject_id.eq.${encoded},object_id.eq.${encoded})` +
+        `&publish_ok=eq.true&revoked_at=is.null&limit=${Math.max(1, Math.min(limit, 30))}`,
     );
   }
 }

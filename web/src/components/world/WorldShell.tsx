@@ -3,17 +3,41 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { PILOT_BOOK_MANIFEST_FIXTURE } from "../../fixtures/item-book-nim.ts";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
+import {
+  JONGNO_SPAWN_ID,
+  resolveExpectedOrigin,
+  type IncomingWorldMessage,
+  type OutgoingParentMessage,
+} from "../../lib/world-bridge.ts";
+import {
+  ALL_WORLD_ASSETS,
+  BOOKSTORE_EMBEDDED_ITEMS,
+  JONGNO_INTERSECTION_PRESET,
+  JONGNO_STREET_BOOKSTORE_PRESET,
+  PLACE_BOOKSTORE_ASSET,
+  PLACE_BOOKSTORE_INTERIOR_PRESET,
+  QUICK_NAV_PLACES,
+  buildBuildingCameraPreset,
+  findEmbeddedItemLabel,
+  type CameraPreset,
+  type WorldModelAsset,
+} from "../../lib/world-scene-catalog.ts";
 import {
   DEFAULT_SCENE_DATE,
   type CutsceneManifestItem,
+  type DiurnalPhase,
   type WorldManifestResponse,
   type WorldPlacementItem,
 } from "../../types/sidaegyeong.ts";
 import { CutsceneOverlay } from "./CutsceneOverlay.tsx";
 import type { PlacementModelStatus } from "./PlacementMesh.tsx";
+import type { VerifiedFirstFrameInfo } from "./WorldCanvas.tsx";
+import type {
+  EmbeddedPlacementInfo,
+  WorldAssetLoadStatus,
+} from "./WorldModelNode.tsx";
 import type { SelectedWorldObject } from "./world-types.ts";
 
 const WorldCanvas = dynamic(
@@ -21,7 +45,9 @@ const WorldCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="world-canvas-loading">3D 경성 서점 공간을 불러오는 중…</div>
+      <div className="world-canvas-loading">
+        1926년 경성 종로 3D 지형과 책방을 불러오는 중…
+      </div>
     ),
   },
 );
@@ -33,12 +59,6 @@ interface WorldShellProps {
   ) => React.ReactNode;
 }
 
-/**
- * Matches a cutscene ONLY when:
- * 1) `cutscene.trigger_entity_id === placement.entity_id`, AND
- * 2) the placement explicitly declares `trigger_event` in `interaction_functions`.
- * Never attaches cutscenes to books or guesses by name.
- */
 function findMatchingCutscene(
   placement: WorldPlacementItem,
   cutscenes: readonly CutsceneManifestItem[],
@@ -55,31 +75,155 @@ function findMatchingCutscene(
   );
 }
 
+const CORE_ASSET_IDS = ALL_WORLD_ASSETS.filter((a) => a.coreRequired).map(
+  (a) => a.id,
+);
+
 export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const searchParams = useSearchParams();
   const focusParam = searchParams.get("focus");
+  const isEmbedded = searchParams.get("embed") === "1";
+  const attemptId = searchParams.get("attemptId") ?? "";
+  const spawnId = searchParams.get("spawnId") ?? JONGNO_SPAWN_ID;
+  const parentOriginParam = searchParams.get("parentOrigin") ?? "";
 
   const [manifest, setManifest] = useState<WorldManifestResponse | null>(null);
-  const [status, setStatus] = useState<"loading" | "live" | "preview" | "error">(
-    "loading",
-  );
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [manifestStatus, setManifestStatus] = useState<
+    "loading" | "live" | "error"
+  >("loading");
+  const [manifestError, setManifestError] = useState<string | null>(null);
+
   const [selected, setSelected] = useState<SelectedWorldObject | null>(null);
   const [activeCutscene, setActiveCutscene] =
     useState<CutsceneManifestItem | null>(null);
-  const [modelStatuses, setModelStatuses] = useState<
+
+  const [diurnalPhase, setDiurnalPhase] = useState<DiurnalPhase>("day");
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>(
+    JONGNO_STREET_BOOKSTORE_PRESET,
+  );
+  const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
+  const [activePlaceId, setActivePlaceId] = useState<string | null>(null);
+  const [exteriorNotice, setExteriorNotice] = useState<string | null>(null);
+
+  const [assetStatuses, setAssetStatuses] = useState<
+    Record<string, WorldAssetLoadStatus>
+  >({});
+  const [assetErrors, setAssetErrors] = useState<Record<string, string>>({});
+  const [assetRetryNonces, setAssetRetryNonces] = useState<
+    Record<string, number>
+  >({});
+  const [placementRetryNonce, setPlacementRetryNonce] = useState(0);
+  const [embeddedByAsset, setEmbeddedByAsset] = useState<
+    Record<string, EmbeddedPlacementInfo[]>
+  >({});
+  const [manifestModelStatuses, setManifestModelStatuses] = useState<
     Record<string, PlacementModelStatus>
   >({});
 
-  // Consume `?focus=` at most ONCE per URL value after manifest loads.
-  // Closing the panel or selecting another copy never re-opens the initial focus target.
+  const [parentEntered, setParentEntered] = useState(!isEmbedded);
+
   const consumedFocusRef = useRef<string | null>(null);
-  // Allow at most 1 automatic manifest re-fetch per placement if a signed GLB URL expires.
   const refreshedGlbIdsRef = useRef<Set<string>>(new Set());
+  const firstControlSentRef = useRef(false);
+  const lastFocusedBeforeModalRef = useRef<HTMLElement | null>(null);
+
+  const closeModal = useCallback(() => {
+    setSelected(null);
+    const prevEl = lastFocusedBeforeModalRef.current;
+    lastFocusedBeforeModalRef.current = null;
+    if (prevEl && typeof prevEl.focus === "function") {
+      setTimeout(() => prevEl.focus(), 0);
+    }
+  }, []);
+
+  const openModalWithSelection = useCallback((next: SelectedWorldObject) => {
+    if (
+      typeof document !== "undefined" &&
+      document.activeElement instanceof HTMLElement
+    ) {
+      lastFocusedBeforeModalRef.current = document.activeElement;
+    }
+    setSelected(next);
+  }, []);
+
+  const moveCameraTo = useCallback((preset: CameraPreset) => {
+    setCameraPreset(preset);
+    setCameraPresetNonce((n) => n + 1);
+    setActivePlaceId(preset.enterable ? preset.place_id : null);
+    setExteriorNotice(null);
+  }, []);
+
+  const handleReturnToStart = useCallback(() => {
+    setSelected(null);
+    setActiveCutscene(null);
+    moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET);
+  }, [moveCameraTo]);
+
+  const postToParent = useCallback(
+    (message: IncomingWorldMessage) => {
+      if (!isEmbedded || !attemptId || typeof window === "undefined") return;
+      if (!window.parent || window.parent === window) return;
+      const targetOrigin = resolveExpectedOrigin(
+        parentOriginParam || window.location.origin,
+        window.location.origin,
+      );
+      window.parent.postMessage(message, targetOrigin);
+    },
+    [isEmbedded, attemptId, parentOriginParam],
+  );
+
+  // Listen for parent lifecycle signals (entered / resume / pause)
+  useEffect(() => {
+    if (!isEmbedded || !attemptId) return;
+    const expectedOrigin = resolveExpectedOrigin(
+      parentOriginParam || window.location.origin,
+      window.location.origin,
+    );
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== expectedOrigin || event.source !== window.parent) {
+        return;
+      }
+      const data = event.data as OutgoingParentMessage | null;
+      if (!data || typeof data !== "object" || data.attemptId !== attemptId) {
+        return;
+      }
+      if (data.type === "parent:entered" || data.type === "parent:resume") {
+        setParentEntered(true);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [isEmbedded, attemptId, parentOriginParam]);
+
+  // Record first user control strictly after world entry is exposed
+  useEffect(() => {
+    if (!isEmbedded || !parentEntered || firstControlSentRef.current) return;
+    const notifyFirstControl = (controlType: "pointer" | "keyboard") => {
+      if (firstControlSentRef.current) return;
+      firstControlSentRef.current = true;
+      postToParent({
+        type: "world:firstControl",
+        attemptId,
+        spawnId,
+        controlType,
+        timestamp: Date.now(),
+      });
+    };
+    const onPointerDown = () => notifyFirstControl("pointer");
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.repeat) notifyFirstControl("keyboard");
+    };
+    window.addEventListener("pointerdown", onPointerDown, { once: true });
+    window.addEventListener("keydown", onKeyDown, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isEmbedded, parentEntered, attemptId, spawnId, postToParent]);
 
   const loadManifest = useCallback(async (signal?: AbortSignal) => {
-    setStatus((prev) => (prev === "live" ? "live" : "loading"));
-    setErrorMessage(null);
+    setManifestStatus((prev) => (prev === "live" ? "live" : "loading"));
+    setManifestError(null);
     try {
       const res = await fetch("/api/world/manifest", {
         cache: "no-store",
@@ -90,7 +234,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       if (res.ok) {
         const data = (await res.json()) as WorldManifestResponse;
         setManifest(data);
-        setStatus("live");
+        setManifestStatus("live");
         return;
       }
 
@@ -98,18 +242,18 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
         | { detail?: string }
         | null;
       setManifest(null);
-      setErrorMessage(
+      setManifestError(
         errData?.detail ??
           (res.status === 503
             ? "실제 월드 DB가 아직 연결되지 않았습니다 (HTTP 503)."
             : `월드 매니페스트 로드 실패 (HTTP ${res.status})`),
       );
-      setStatus("error");
+      setManifestStatus("error");
     } catch {
       if (signal?.aborted) return;
       setManifest(null);
-      setErrorMessage("네트워크 오류로 월드 매니페스트를 불러오지 못했습니다.");
-      setStatus("error");
+      setManifestError("네트워크 오류로 월드 매니페스트를 불러오지 못했습니다.");
+      setManifestStatus("error");
     }
   }, []);
 
@@ -118,6 +262,21 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     void loadManifest(controller.signal);
     return () => controller.abort();
   }, [loadManifest]);
+
+  const placements = manifest?.placements ?? [];
+  const cutscenes = manifest?.cutscenes ?? [];
+
+  const embeddedPlacementIds = useMemo(() => {
+    const ids = new Set<string>(
+      BOOKSTORE_EMBEDDED_ITEMS.map((item) => item.placement_id),
+    );
+    for (const list of Object.values(embeddedByAsset)) {
+      for (const item of list) {
+        ids.add(item.placement_id);
+      }
+    }
+    return ids;
+  }, [embeddedByAsset]);
 
   // One-time `?focus=` consumption per distinct focusParam value
   useEffect(() => {
@@ -135,7 +294,11 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       );
     if (!match) return;
 
-    setSelected({
+    if (match.place_id === "place_bookstore") {
+      moveCameraTo(PLACE_BOOKSTORE_INTERIOR_PRESET);
+    }
+
+    openModalWithSelection({
       entity_id: match.entity_id,
       placement_id: match.placement_id,
       place_id: match.place_id,
@@ -145,11 +308,34 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       clicked_node_name: match.placement_id,
       resolved_via: "extras_parent_walk",
     });
-  }, [manifest, focusParam]);
+  }, [manifest, focusParam, moveCameraTo, openModalWithSelection]);
+
+  const handleAssetStatusChange = useCallback(
+    (assetId: string, nextStatus: WorldAssetLoadStatus, error?: string) => {
+      setAssetStatuses((prev) =>
+        prev[assetId] === nextStatus ? prev : { ...prev, [assetId]: nextStatus },
+      );
+      if (error) {
+        setAssetErrors((prev) => ({ ...prev, [assetId]: error }));
+      }
+    },
+    [],
+  );
+
+  const handleEmbeddedPlacements = useCallback(
+    (assetId: string, items: EmbeddedPlacementInfo[]) => {
+      setEmbeddedByAsset((prev) =>
+        prev[assetId]?.length === items.length
+          ? prev
+          : { ...prev, [assetId]: items },
+      );
+    },
+    [],
+  );
 
   const handleModelStatusChange = useCallback(
     (placementId: string, nextStatus: PlacementModelStatus) => {
-      setModelStatuses((prev) =>
+      setManifestModelStatuses((prev) =>
         prev[placementId] === nextStatus
           ? prev
           : { ...prev, [placementId]: nextStatus },
@@ -160,24 +346,23 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
   const handleGlbError = useCallback(
     (placementId: string) => {
-      if (status !== "live") return;
+      if (manifestStatus !== "live") return;
       if (refreshedGlbIdsRef.current.has(placementId)) return;
       refreshedGlbIdsRef.current.add(placementId);
       void loadManifest();
     },
-    [status, loadManifest],
+    [manifestStatus, loadManifest],
   );
 
-  const handleSelect = useCallback(
+  const handleSelectManifestPlacement = useCallback(
     (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => {
-      const cutscenes = manifest?.cutscenes ?? [];
       const matchedCutscene = findMatchingCutscene(placement, cutscenes);
       if (matchedCutscene) {
         setActiveCutscene(matchedCutscene);
         return;
       }
 
-      setSelected({
+      openModalWithSelection({
         entity_id: placement.entity_id,
         placement_id: placement.placement_id,
         place_id: placement.place_id,
@@ -188,7 +373,62 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
         resolved_via: selection.resolved_via,
       });
     },
-    [manifest],
+    [cutscenes, openModalWithSelection],
+  );
+
+  const handleSelectEmbeddedItem = useCallback(
+    (selection: ResolvedGlbSelection) => {
+      const manifestMatch =
+        placements.find((p) => p.placement_id === selection.placement_id) ??
+        placements.find((p) => p.entity_id === selection.entity_id);
+
+      if (manifestMatch) {
+        handleSelectManifestPlacement(selection, manifestMatch);
+        return;
+      }
+
+      // Real GLB node that is not yet in DB manifest: open inspector with honest metadata
+      // so GET /api/entities/[id] can verify live DB status (never fabricating cards).
+      openModalWithSelection({
+        entity_id: selection.entity_id,
+        placement_id: selection.placement_id,
+        place_id: selection.place_id,
+        label_ko:
+          findEmbeddedItemLabel(selection.entity_id) ?? selection.entity_id,
+        scene_date: manifest?.scene_date ?? DEFAULT_SCENE_DATE,
+        display_role: "exhibit_prop",
+        clicked_node_name: selection.clicked_node_name,
+        resolved_via: selection.resolved_via,
+      });
+    },
+    [placements, manifest, handleSelectManifestPlacement, openModalWithSelection],
+  );
+
+  const handleEnterPlace = useCallback(
+    (asset: WorldModelAsset) => {
+      if (!asset.enterable) {
+        const extPreset = buildBuildingCameraPreset(asset, "exterior");
+        moveCameraTo(extPreset);
+        setExteriorNotice(
+          `${asset.label_ko}은 외관 전용 건물(enterable: false)입니다. 실내 진입을 강제하지 않고 외관 시점으로 이동했습니다.`,
+        );
+        return;
+      }
+      moveCameraTo(buildBuildingCameraPreset(asset, "enter"));
+    },
+    [moveCameraTo],
+  );
+
+  const handleFocusExterior = useCallback(
+    (asset: WorldModelAsset) => {
+      moveCameraTo(buildBuildingCameraPreset(asset, "exterior"));
+      if (!asset.enterable) {
+        setExteriorNotice(
+          `${asset.label_ko}은 외관 중심 건물(enterable: false)입니다.`,
+        );
+      }
+    },
+    [moveCameraTo],
   );
 
   // Close inspector modal on Esc (when cutscene is not open)
@@ -196,44 +436,195 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     if (!selected || activeCutscene) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setSelected(null);
+        closeModal();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected, activeCutscene]);
+  }, [selected, activeCutscene, closeModal]);
 
-  const placements = manifest?.placements ?? [];
-  const cutscenes = manifest?.cutscenes ?? [];
-  const hasGlbFailure = Object.values(modelStatuses).includes("glb_failed");
-  const hasRealGlbLoaded = Object.values(modelStatuses).includes("glb_loaded");
+  const loadedGlbCount = Object.values(assetStatuses).filter(
+    (s) => s === "loaded",
+  ).length;
+  const failedAssets = Object.entries(assetStatuses).filter(
+    ([, s]) => s === "failed",
+  );
+  const failedManifestPlacements = Object.entries(manifestModelStatuses).filter(
+    ([, s]) => s === "glb_failed",
+  );
+  const hasAnyGlbFailure =
+    failedAssets.length > 0 || failedManifestPlacements.length > 0;
+
+  // Core Jongno world GLBs must finish loading before emitting `world:firstFrame`.
+  const coreAssetsSettled = CORE_ASSET_IDS.every((id) => {
+    const st = assetStatuses[id];
+    return st === "loaded" || st === "failed";
+  });
+  const coreAssetsAllLoaded = CORE_ASSET_IDS.every(
+    (id) => assetStatuses[id] === "loaded",
+  );
+
+  const sceneReady = coreAssetsSettled && manifestStatus !== "loading";
+
+  const handleFirstFrameVerified = useCallback(
+    (info: VerifiedFirstFrameInfo) => {
+      if (!isEmbedded) return;
+      postToParent({
+        type: "world:firstFrame",
+        attemptId,
+        spawnId,
+        sceneId: manifest?.scene_id ?? "seoul_danseongsa_1926_10_01",
+        mode: manifestStatus === "live" ? "live" : "preview",
+        canvasWidth: info.canvasWidth,
+        canvasHeight: info.canvasHeight,
+        frameCount: info.frameCount,
+        cameraValid: info.cameraValid,
+        timestamp: Date.now(),
+      });
+    },
+    [isEmbedded, manifest, manifestStatus, attemptId, spawnId, postToParent],
+  );
+
+  const handleRenderLost = useCallback(
+    (reason: string) => {
+      if (!isEmbedded) return;
+      postToParent({
+        type: "world:renderLost",
+        attemptId,
+        spawnId,
+        reason,
+        timestamp: Date.now(),
+      });
+    },
+    [isEmbedded, attemptId, spawnId, postToParent],
+  );
+
+  const handleRetryFailedLoads = useCallback(async () => {
+    const failedAssetIds = Object.entries(assetStatuses)
+      .filter(([, s]) => s === "failed")
+      .map(([id]) => id);
+    const failedPlacementIds = Object.entries(manifestModelStatuses)
+      .filter(([, s]) => s === "glb_failed")
+      .map(([id]) => id);
+
+    try {
+      const drei = await import("@react-three/drei");
+      for (const id of failedAssetIds) {
+        const asset = ALL_WORLD_ASSETS.find((a) => a.id === id);
+        if (asset) {
+          drei.useGLTF.clear(asset.url);
+        }
+      }
+      for (const pid of failedPlacementIds) {
+        const match = manifest?.placements.find((p) => p.placement_id === pid);
+        if (match?.glb_url) {
+          drei.useGLTF.clear(match.glb_url);
+        }
+      }
+    } catch {
+      // ignore cache clear issues and proceed with remount + manifest reload
+    }
+
+    if (failedAssetIds.length > 0) {
+      setAssetRetryNonces((prev) => {
+        const next = { ...prev };
+        for (const id of failedAssetIds) {
+          next[id] = (next[id] ?? 0) + 1;
+        }
+        return next;
+      });
+      setAssetStatuses((prev) => {
+        const next = { ...prev };
+        for (const id of failedAssetIds) {
+          next[id] = "loading";
+        }
+        return next;
+      });
+      setAssetErrors((prev) => {
+        const next = { ...prev };
+        for (const id of failedAssetIds) {
+          delete next[id];
+        }
+        return next;
+      });
+    }
+
+    if (failedPlacementIds.length > 0) {
+      refreshedGlbIdsRef.current.clear();
+      setPlacementRetryNonce((n) => n + 1);
+    }
+
+    void loadManifest();
+  }, [assetStatuses, manifestModelStatuses, manifest, loadManifest]);
+
+  const isInBookstore = activePlaceId === "place_bookstore";
+  const bookstoreEmbeddedItems = embeddedByAsset["place_bookstore"] ?? [];
+  const totalEmbeddedSelectableCount = Object.values(embeddedByAsset).reduce(
+    (acc, list) => acc + list.length,
+    0,
+  );
 
   return (
-    <div className="world-layout">
+    <div className={`world-layout ${isEmbedded ? "world-layout--embedded" : ""}`}>
       <header className="world-topbar">
         <div className="world-topbar-left">
-          <Link href="/" className="world-back-link">
-            ← 시대경
-          </Link>
+          {isEmbedded ? (
+            <span className="world-district-brand">종로</span>
+          ) : (
+            <Link href="/" className="world-back-link">
+              ← 시대경
+            </Link>
+          )}
           <span className="world-scene-pill">
-            {manifest?.scene_date ?? DEFAULT_SCENE_DATE} · 경성 단성사 네거리 · 책방
+            {manifest?.scene_date ?? DEFAULT_SCENE_DATE} · {cameraPreset.label_ko}
           </span>
-          {status === "preview" && (
-            <span className="world-preview-badge">
-              예시 모드 (실제 DB 미연결)
+          {manifestStatus === "error" && (
+            <span className="world-preview-badge" role="status">
+              DB 매니페스트 미연결 · {manifestError}
             </span>
           )}
-          {status === "live" && hasGlbFailure && (
-            <span className="world-preview-badge">
-              GLB 로드 실패 · 대체 모형 표시 중
+          {hasAnyGlbFailure && (
+            <span className="world-preview-badge" role="alert">
+              GLB 로드 실패 {failedAssets.length + failedManifestPlacements.length}건
+              {failedAssets.length > 0
+                ? ` (${failedAssets.map(([id]) => id).slice(0, 2).join(", ")})`
+                : ""}
             </span>
           )}
-          {status === "live" && !hasGlbFailure && hasRealGlbLoaded && (
-            <span className="world-count-badge">GLB 로드됨</span>
+          {!hasAnyGlbFailure && coreAssetsAllLoaded && (
+            <span className="world-count-badge">
+              GLB {loadedGlbCount}/{ALL_WORLD_ASSETS.length} 로드됨
+            </span>
           )}
         </div>
 
         <div className="world-topbar-right">
+          <button
+            type="button"
+            className="world-credits-btn"
+            onClick={handleReturnToStart}
+          >
+            시작점 복귀
+          </button>
+          {(hasAnyGlbFailure || manifestStatus === "error") && (
+            <button
+              type="button"
+              className="world-cutscene-btn"
+              onClick={() => void handleRetryFailedLoads()}
+            >
+              로드 재시도
+            </button>
+          )}
+          <button
+            type="button"
+            className="world-credits-btn"
+            onClick={() =>
+              setDiurnalPhase((p) => (p === "day" ? "evening" : "day"))
+            }
+            aria-label="낮과 저녁 시간대 전환"
+          >
+            {diurnalPhase === "day" ? "낮 (오후)" : "저녁 (19:30)"}
+          </button>
           {cutscenes.length > 0 && (
             <button
               type="button"
@@ -243,86 +634,229 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
               ▶ {cutscenes[0].title_ko}
             </button>
           )}
+          {isEmbedded ? (
+            <button
+              type="button"
+              className="world-credits-btn"
+              onClick={() =>
+                postToParent({
+                  type: "world:openCredits",
+                  attemptId,
+                  spawnId,
+                })
+              }
+            >
+              사진 출처
+            </button>
+          ) : (
+            <a
+              href="/CREDITS.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="world-credits-btn"
+            >
+              사진 출처
+            </a>
+          )}
           <span className="world-count-badge">
-            배치 사물 {placements.length}개
+            DB 배치 {placements.length} · GLB 노드 {totalEmbeddedSelectableCount}
           </span>
         </div>
       </header>
 
       <div className="world-stage">
         <div className="world-canvas-wrap">
-          {status === "error" ? (
-            <div className="world-error-state" style={{ flexDirection: "column", gap: "0.75rem", padding: "1.5rem", textAlign: "center" }}>
-              <p>{errorMessage ?? "월드 데이터를 불러오지 못했습니다."}</p>
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "center" }}>
+          <WorldCanvas
+            placements={placements}
+            embeddedPlacementIds={embeddedPlacementIds}
+            selectedPlacementId={selected?.placement_id ?? null}
+            activePlaceId={activePlaceId}
+            cameraPreset={cameraPreset}
+            cameraPresetNonce={cameraPresetNonce}
+            diurnalPhase={diurnalPhase}
+            isModalOpen={Boolean(selected || activeCutscene)}
+            assetRetryNonces={assetRetryNonces}
+            placementRetryNonce={placementRetryNonce}
+            onSelectManifestPlacement={handleSelectManifestPlacement}
+            onSelectEmbeddedItem={handleSelectEmbeddedItem}
+            onEnterPlace={handleEnterPlace}
+            onFocusExterior={handleFocusExterior}
+            onAssetStatusChange={handleAssetStatusChange}
+            onEmbeddedPlacements={handleEmbeddedPlacements}
+            onModelStatusChange={handleModelStatusChange}
+            onGlbError={handleGlbError}
+            sceneReady={sceneReady}
+            onFirstFrameVerified={handleFirstFrameVerified}
+            onRenderLost={handleRenderLost}
+          />
+
+          {/* Top guidance pill */}
+          {!selected && (
+            <div className="world-hint-pill" role="status">
+              {exteriorNotice
+                ? exteriorNotice
+                : isInBookstore
+                  ? "책방 중앙 평대의 『님의 침묵』이나 진열 소품을 클릭해 사료 카드와 AI 질문을 열어보세요"
+                  : "1926년 종로 거리입니다 · 정면 책방을 클릭하거나 아래 '책방 들어가기'로 입장해 보세요"}
+            </div>
+          )}
+
+          {/* Bottom-left Place & Verified Item Navigation Bar */}
+          <div className="world-quickbar" aria-label="1926 종로 장소 및 사물 탐색">
+            <div className="world-quickbar-row">
+              <span className="world-quickbar-label">장소 이동:</span>
+              {!isInBookstore ? (
                 <button
                   type="button"
-                  className="world-cutscene-btn"
-                  onClick={() => void loadManifest()}
+                  className="world-quick-chip world-quick-chip--primary"
+                  onClick={() => handleEnterPlace(PLACE_BOOKSTORE_ASSET)}
                 >
-                  다시 시도
+                  책방 들어가기
                 </button>
+              ) : (
                 <button
                   type="button"
                   className="world-quick-chip"
-                  onClick={() => {
-                    setManifest(PILOT_BOOK_MANIFEST_FIXTURE);
-                    setStatus("preview");
-                    setErrorMessage(null);
-                  }}
+                  onClick={() => moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET)}
                 >
-                  로컬 예시 모드로 보기
+                  ← 종로 거리로 나가기
                 </button>
-              </div>
-            </div>
-          ) : (
-            <WorldCanvas
-              placements={placements}
-              selectedPlacementId={selected?.placement_id ?? null}
-              onSelect={handleSelect}
-              onModelStatusChange={handleModelStatusChange}
-              onGlbError={handleGlbError}
-            />
-          )}
-
-          {/* Bottom quick-select bar for accessibility & demo reliability */}
-          {placements.length > 0 && (
-            <div className="world-quickbar" aria-label="전시 사물 빠른 선택">
-              <span className="world-quickbar-label">사물 선택:</span>
-              {placements
-                .filter((p) => p.interactive)
-                .map((p) => (
+              )}
+              <button
+                type="button"
+                className={`world-quick-chip ${
+                  cameraPreset.id === JONGNO_INTERSECTION_PRESET.id ? "active" : ""
+                }`}
+                onClick={() => moveCameraTo(JONGNO_INTERSECTION_PRESET)}
+              >
+                단성사 네거리
+              </button>
+              {QUICK_NAV_PLACES.filter((p) => p.entity_id !== "place_bookstore").map(
+                (place) => (
                   <button
-                    key={p.placement_id}
+                    key={place.entity_id}
                     type="button"
                     className={`world-quick-chip ${
-                      selected?.placement_id === p.placement_id ? "active" : ""
+                      activePlaceId === place.entity_id ||
+                      cameraPreset.place_id === place.entity_id
+                        ? "active"
+                        : ""
                     }`}
-                    onClick={() =>
-                      handleSelect(
-                        {
-                          entity_id: p.entity_id,
-                          placement_id: p.placement_id,
-                          place_id: p.place_id,
-                          era_variant: p.era_variant,
-                          interactive: p.interactive,
-                          clicked_node_name: `${p.placement_id}__p_cover`,
-                          resolved_via: "extras_parent_walk",
-                        },
-                        p,
-                      )
+                    onClick={() => handleEnterPlace(place)}
+                    title={
+                      place.enterable
+                        ? `${place.label_ko} 실내 입장`
+                        : `${place.label_ko} (외관 전용)`
                     }
                   >
-                    {p.label_ko} ({p.placement_id})
+                    {place.label_ko}
                   </button>
-                ))}
+                ),
+              )}
             </div>
-          )}
-          {!selected && (
-            <div className="world-hint-pill">
-              3D 공간의 책을 클릭해 사료 카드와 AI 해설 모달을 열어보세요
-            </div>
-          )}
+
+            {/* Verified DB placements & Bookstore interactive items */}
+            {(isInBookstore || placements.length > 0) && (
+              <div className="world-quickbar-row">
+                <span className="world-quickbar-label">
+                  {isInBookstore ? "책방 사물:" : "연결 사물:"}
+                </span>
+                {placements
+                  .filter((p) => p.interactive)
+                  .map((p) => (
+                    <button
+                      key={p.placement_id}
+                      type="button"
+                      className={`world-quick-chip ${
+                        selected?.placement_id === p.placement_id ? "active" : ""
+                      }`}
+                      onClick={() => {
+                        if (p.place_id === "place_bookstore" && !isInBookstore) {
+                          moveCameraTo(PLACE_BOOKSTORE_INTERIOR_PRESET);
+                        }
+                        handleSelectManifestPlacement(
+                          {
+                            entity_id: p.entity_id,
+                            placement_id: p.placement_id,
+                            place_id: p.place_id,
+                            era_variant: p.era_variant,
+                            interactive: p.interactive,
+                            clicked_node_name: `${p.placement_id}__p_cover`,
+                            resolved_via: "extras_parent_walk",
+                          },
+                          p,
+                        );
+                      }}
+                    >
+                      {p.label_ko} ({p.placement_id})
+                    </button>
+                  ))}
+                {isInBookstore &&
+                  bookstoreEmbeddedItems
+                    .filter(
+                      (item) =>
+                        !placements.some((p) => p.placement_id === item.placement_id),
+                    )
+                    .slice(0, 4)
+                    .map((item) => (
+                      <button
+                        key={item.placement_id}
+                        type="button"
+                        className={`world-quick-chip ${
+                          selected?.placement_id === item.placement_id ? "active" : ""
+                        }`}
+                        onClick={() =>
+                          handleSelectEmbeddedItem({
+                            entity_id: item.entity_id,
+                            placement_id: item.placement_id,
+                            place_id: item.place_id,
+                            era_variant: "1926",
+                            interactive: true,
+                            clicked_node_name: item.node_name,
+                            resolved_via: "extras_parent_walk",
+                          })
+                        }
+                      >
+                        {findEmbeddedItemLabel(item.entity_id) ?? item.entity_id}
+                      </button>
+                    ))}
+              </div>
+            )}
+
+            {manifestStatus === "error" && (
+              <div className="world-quickbar-row">
+                <span className="world-quickbar-label">
+                  사료 DB 연결 실패 ({manifestError})
+                </span>
+                <button
+                  type="button"
+                  className="world-quick-chip"
+                  onClick={() => void loadManifest()}
+                >
+                  매니페스트 다시 시도
+                </button>
+              </div>
+            )}
+
+            {failedAssets.length > 0 && (
+              <div className="world-quickbar-row">
+                <span className="world-quickbar-label">
+                  실패 GLB:{" "}
+                  {failedAssets
+                    .map(([id]) => `${id} (${assetErrors[id] ?? "load error"})`)
+                    .slice(0, 2)
+                    .join(", ")}
+                </span>
+                <button
+                  type="button"
+                  className="world-quick-chip"
+                  onClick={() => void handleRetryFailedLoads()}
+                >
+                  실패 GLB 로드 재시도
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {selected && (
@@ -331,15 +865,17 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             role="dialog"
             aria-modal="true"
             aria-label="선택된 사물 정보 모달"
+            onWheel={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               if (e.target === e.currentTarget) {
-                setSelected(null);
+                closeModal();
               }
             }}
           >
             <div className="world-modal-dialog">
               {renderSidePanel ? (
-                renderSidePanel(selected, () => setSelected(null))
+                renderSidePanel(selected, closeModal)
               ) : (
                 <div className="world-inspector-stub">
                   <div className="world-inspector-header">
@@ -350,7 +886,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
                     <button
                       type="button"
                       className="world-close-btn"
-                      onClick={() => setSelected(null)}
+                      onClick={closeModal}
                     >
                       ✕
                     </button>

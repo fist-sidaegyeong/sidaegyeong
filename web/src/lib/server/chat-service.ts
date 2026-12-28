@@ -6,6 +6,7 @@ import {
   type ChatResponse,
   type CitationRecord,
   type EntityCardResponse,
+  type RetrievalScope,
 } from "../../types/sidaegyeong.ts";
 import {
   isValidCanonicalId,
@@ -17,6 +18,7 @@ import {
   hasDirectPlaceSaleClaim,
   hasDirectPriceClaim,
   isPlaceSaleVerificationQuestion,
+  isPriceComparisonQuestion,
   isPriceVerificationQuestion,
   isSimpleBiblioQuestion,
   verifyAndFilterLlmSegments,
@@ -171,6 +173,25 @@ function parseChatRequest(
     };
   }
 
+  const retrievalScopeRaw =
+    body.retrieval_scope === undefined || body.retrieval_scope === null || body.retrieval_scope === ""
+      ? "direct"
+      : typeof body.retrieval_scope === "string"
+        ? body.retrieval_scope.trim()
+        : "__invalid__";
+
+  if (retrievalScopeRaw !== "direct" && retrievalScopeRaw !== "era_expanded") {
+    return {
+      ok: false,
+      response: errorResponse(
+        400,
+        "INVALID_REQUEST",
+        `Invalid retrieval_scope '${retrievalScopeRaw}'. Expected 'direct' or 'era_expanded'.`,
+      ),
+    };
+  }
+  const retrievalScope: RetrievalScope = retrievalScopeRaw;
+
   let history: ChatRequest["history"] = undefined;
   if (Array.isArray(body.history)) {
     history = body.history
@@ -197,6 +218,7 @@ function parseChatRequest(
       place_id: placeId,
       scene_date: sceneDate,
       question,
+      retrieval_scope: retrievalScope,
       history,
     },
   };
@@ -271,6 +293,7 @@ function buildGroundedClaims(params: {
           archive_name: src.archive_name,
           title: src.title,
           ...(src.year_label ? { year_label: src.year_label } : {}),
+          ...(ev.excerpt_public ? { excerpt_public: ev.excerpt_public } : {}),
           locator: {
             ...ev.locator_json,
             ...(!ev.locator_json?.url && isSafePublicHttpsUrl(src.public_url)
@@ -360,12 +383,25 @@ export async function handlePostChat(
     }
     const fallbackCard = cardResult.body as EntityCardResponse;
     const effectivePlaceId = fallbackCard.place_id;
+    const retrievalScope: RetrievalScope = req.retrieval_scope ?? "direct";
 
-    // Step 3: Load live claims, evidence, sources, chunks, and KG relations.
-    const [claims, relations] = await Promise.all([
+    // Step 3: Load live claims (selected item + parent place when distinct), evidence, sources, chunks, and KG relations.
+    const [entityClaims, placeClaims, relations] = await Promise.all([
       deps.repository.getClaimsByEntityId(req.entity_id),
+      effectivePlaceId && effectivePlaceId !== req.entity_id
+        ? deps.repository.getClaimsByEntityId(effectivePlaceId)
+        : Promise.resolve([]),
       deps.repository.listRelationsByEntityId(req.entity_id, 15),
     ]);
+
+    const claims = [...entityClaims];
+    const seenClaimIds = new Set(entityClaims.map((c) => c.claim_id));
+    for (const pc of placeClaims) {
+      if (!seenClaimIds.has(pc.claim_id)) {
+        seenClaimIds.add(pc.claim_id);
+        claims.push(pc);
+      }
+    }
 
     const evidenceRows = await deps.repository.getEvidenceByClaimIds(
       claims.map((c) => c.claim_id),
@@ -410,6 +446,8 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode: "insufficient_evidence",
+          status_reason: "insufficient_direct_evidence",
+          retrieval_scope: retrievalScope,
           rag_used: false,
           llm_called: false,
           entity_id: req.entity_id,
@@ -419,7 +457,7 @@ export async function handlePostChat(
           archive_answer: [],
           general_context: [
             {
-              text: "1926년 이 책방에서 실제로 판매했다는 직접 기록은 확인하지 못했습니다. 현재 공간 배치는 당시 시대적 문맥을 바탕으로 한 전시 연출이며, 확인된 서지 사실(저자·발행 정보 등)은 사료 카드에서 확인하실 수 있습니다.",
+              text: "현재 연결된 자료로는 이 책방에서 판매했는지 확인할 수 없습니다. 1926년 이 책방에서 실제로 판매했다는 직접 기록은 확인하지 못했습니다. 현재 공간 배치는 당시 시대적 문맥을 바탕으로 한 전시 연출이며, 확인된 서지 사실(저자·발행 정보 등)은 사료 카드에서 확인하실 수 있습니다.",
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",
@@ -434,7 +472,47 @@ export async function handlePostChat(
       };
     }
 
-    // Step 4b: Price verification guard — no direct price claim -> insufficient_evidence, exclude irrelevant author source.
+    // Step 4b: Price comparison guard (e.g., "책값이면 당시 설렁탕 몇 그릇?") — require direct price records before comparing.
+    if (
+      isPriceComparisonQuestion(req.question) &&
+      !hasDirectPriceClaim(publicClaims)
+    ) {
+      const irrelevantSources = Array.from(
+        new Set(
+          publicClaims.flatMap((c) => c.citations.map((cit) => cit.source_id)),
+        ),
+      );
+      return {
+        status: 200,
+        body: {
+          mode: "insufficient_evidence",
+          status_reason: "insufficient_direct_evidence",
+          retrieval_scope: retrievalScope,
+          rag_used: false,
+          llm_called: false,
+          entity_id: req.entity_id,
+          placement_id: req.placement_id ?? null,
+          place_id: effectivePlaceId,
+          scene_date: req.scene_date,
+          archive_answer: [],
+          general_context: [
+            {
+              text: "시기·지역·단위가 맞는 이 사물의 정가와 비교 대상 물가 사료가 모두 확인되지 않아 몇 그릇(또는 환산 물가)에 해당하는지 단정할 수 없습니다.",
+              claim_id: null,
+              evidence_level: "general_context",
+              ui_badge: "gemini_tmi",
+              citations: [],
+            },
+          ],
+          rejected_citations_count: 0,
+          excluded_irrelevant_sources: irrelevantSources,
+          fallback_card: fallbackCard,
+        },
+        headers: { ...NO_STORE_HEADERS },
+      };
+    }
+
+    // Step 4c: Price verification guard — no direct price claim -> insufficient_evidence, exclude irrelevant author source.
     if (
       isPriceVerificationQuestion(req.question) &&
       !hasDirectPriceClaim(publicClaims)
@@ -448,6 +526,8 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode: "insufficient_evidence",
+          status_reason: "insufficient_direct_evidence",
+          retrieval_scope: retrievalScope,
           rag_used: false,
           llm_called: false,
           entity_id: req.entity_id,
@@ -480,6 +560,8 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode: "card_direct_no_llm",
+          status_reason: "model_restricted",
+          retrieval_scope: retrievalScope,
           rag_used: false,
           llm_called: false,
           entity_id: req.entity_id,
@@ -511,6 +593,8 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode: "degraded_llm_unavailable",
+          status_reason: "model_error",
+          retrieval_scope: retrievalScope,
           rag_used: false,
           llm_called: false,
           entity_id: req.entity_id,
@@ -520,7 +604,7 @@ export async function handlePostChat(
           archive_answer: claimsToArchiveSegments(publicClaims),
           general_context: [
             {
-              text: "현재 AI 응답 서비스를 사용할 수 없어 저장된 사료 카드의 검증된 사실만 표시합니다.",
+              text: "현재 AI 응답 모델이 연결되어 있지 않아 저장된 사료 카드의 검증된 사실만 표시합니다.",
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",
@@ -534,28 +618,48 @@ export async function handlePostChat(
       };
     }
 
-    // Step 7: Embed query + pgvector retrieval strictly filtered to selected entity candidates.
-    const allowedEntityIds = [req.entity_id];
+    // Step 7: Embed query + pgvector retrieval.
+    // Path B (default "direct"): consider selected item + parent place + active KG-related entities.
+    // Path A ("era_expanded"): explicit separated search across approved same-era/region chunks.
+    const relatedEntityIds = activeRelations.map((r) =>
+      r.subject_id === req.entity_id ? r.object_id : r.subject_id,
+    );
+    const directCandidateEntityIds = Array.from(
+      new Set([
+        req.entity_id,
+        ...(effectivePlaceId ? [effectivePlaceId] : []),
+        ...relatedEntityIds,
+      ]),
+    );
+
     let matchedChunks: MatchedRagChunk[] = [];
     try {
       const queryEmbedding = await deps.geminiClient.embedQuery(req.question);
       const rawMatched = await deps.repository.matchRagChunks({
         queryEmbedding,
-        entityId: req.entity_id,
-        allowedEntityIds,
+        entityId: retrievalScope === "era_expanded" ? null : req.entity_id,
+        allowedEntityIds:
+          retrievalScope === "era_expanded" ? null : directCandidateEntityIds,
         embeddingModel: "gemini-embedding-001",
         matchThreshold: 0.45,
         matchCount: 6,
       });
-      // Defense-in-depth: drop any chunk not belonging to the selected candidate entity set.
-      matchedChunks = rawMatched.filter((ch) =>
-        ch.entity_ids.some((eid) => allowedEntityIds.includes(eid)),
-      );
+      // Defense-in-depth: in Path B ("direct"), keep only chunks referencing the selected item, place, or related entities.
+      matchedChunks =
+        retrievalScope === "era_expanded"
+          ? rawMatched
+          : rawMatched.filter((ch) =>
+              ch.entity_ids.some((eid) =>
+                directCandidateEntityIds.includes(eid),
+              ),
+            );
     } catch {
       return {
         status: 200,
         body: {
           mode: "degraded_llm_unavailable",
+          status_reason: "retrieval_error",
+          retrieval_scope: retrievalScope,
           rag_used: false,
           llm_called: false,
           entity_id: req.entity_id,
@@ -565,7 +669,7 @@ export async function handlePostChat(
           archive_answer: claimsToArchiveSegments(publicClaims),
           general_context: [
             {
-              text: "AI 검색 연결이 일시적으로 원활하지 않아 저장된 사료 카드의 검증된 사실만 안내합니다.",
+              text: "사료 검색(임베딩/벡터 조회) 중 일시적 장애가 발생해 저장된 사료 카드의 검증된 사실만 안내합니다.",
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",
@@ -585,6 +689,8 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode: "zero_approved_chunks",
+          status_reason: "uningested_data",
+          retrieval_scope: retrievalScope,
           rag_used: true,
           llm_called: false,
           entity_id: req.entity_id,
@@ -594,7 +700,7 @@ export async function handlePostChat(
           archive_answer: [],
           general_context: [
             {
-              text: "현재 승인되어 AI 검색에 활용할 수 있는 사료 청크가 없어 답변을 생성하지 않았습니다.",
+              text: "현재 서비스 DB에 승인되어 검색 가능한 사료 청크·사실이 아직 적재되지 않아 AI 답변을 생성하지 않았습니다.",
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",
@@ -618,8 +724,11 @@ export async function handlePostChat(
         question: req.question,
         entityId: req.entity_id,
         entityLabelKo: fallbackCard.label_ko,
+        placementId: req.placement_id ?? null,
         placeId: effectivePlaceId,
         sceneDate: req.scene_date,
+        retrievalScope,
+        curatedNotes: fallbackCard.curated_notes,
         claims: modelEligibleClaims,
         relations: activeRelations,
         chunks: matchedChunks,
@@ -658,6 +767,9 @@ export async function handlePostChat(
                 }))
                 .filter((f) => f.citations.length > 0),
               curated_notes: [],
+              recommended_qa: (fallbackCard.recommended_qa ?? []).filter(
+                (qa) => !qa.source_ids.some((sid) => revokedInFlight.has(sid)),
+              ),
             };
 
       const verified = verifyAndFilterLlmSegments({
@@ -665,6 +777,7 @@ export async function handlePostChat(
         claims: modelEligibleClaims,
         chunks: matchedChunks,
         activeSourceIds,
+        question: req.question,
       });
 
       const mode =
@@ -676,6 +789,11 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode,
+          status_reason:
+            mode === "insufficient_evidence"
+              ? "insufficient_direct_evidence"
+              : "grounded",
+          retrieval_scope: retrievalScope,
           rag_used: true,
           llm_called: true,
           entity_id: req.entity_id,
@@ -705,6 +823,8 @@ export async function handlePostChat(
         status: 200,
         body: {
           mode: "degraded_llm_unavailable",
+          status_reason: "model_error",
+          retrieval_scope: retrievalScope,
           rag_used: true,
           llm_called: false,
           entity_id: req.entity_id,
@@ -714,7 +834,7 @@ export async function handlePostChat(
           archive_answer: claimsToArchiveSegments(publicClaims),
           general_context: [
             {
-              text: "AI 답변 생성 중 오류가 발생하여 저장된 사료 카드의 검증된 사실만 안내합니다.",
+              text: "Gemini 모델 응답 생성 중 장애가 발생하여 저장된 사료 카드의 검증된 사실만 안내합니다.",
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",

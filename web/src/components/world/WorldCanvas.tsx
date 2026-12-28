@@ -1,103 +1,390 @@
 "use client";
 
 import { OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { ACESFilmicToneMapping, Vector3 } from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
-import type { WorldPlacementItem } from "../../types/sidaegyeong.ts";
+import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
+import {
+  PLACE_BOOKSTORE_ASSET,
+  WORLD_BASE_ASSETS,
+  WORLD_BUILDING_ASSETS,
+  localToWorldPoint,
+  type CameraPreset,
+  type WorldModelAsset,
+} from "../../lib/world-scene-catalog.ts";
+import type {
+  DiurnalPhase,
+  WorldPlacementItem,
+} from "../../types/sidaegyeong.ts";
 import { PlacementMesh, type PlacementModelStatus } from "./PlacementMesh.tsx";
+import {
+  WorldModelNode,
+  type EmbeddedPlacementInfo,
+  type WorldAssetLoadStatus,
+} from "./WorldModelNode.tsx";
+
+export interface VerifiedFirstFrameInfo {
+  canvasWidth: number;
+  canvasHeight: number;
+  frameCount: number;
+  cameraValid: boolean;
+}
 
 interface WorldCanvasProps {
   placements: WorldPlacementItem[];
+  embeddedPlacementIds: ReadonlySet<string>;
   selectedPlacementId: string | null;
-  onSelect: (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => void;
+  activePlaceId: string | null;
+  cameraPreset: CameraPreset;
+  cameraPresetNonce: number;
+  diurnalPhase: DiurnalPhase;
+  isModalOpen: boolean;
+  assetRetryNonces: Readonly<Record<string, number>>;
+  placementRetryNonce: number;
+  onSelectManifestPlacement: (
+    selection: ResolvedGlbSelection,
+    placement: WorldPlacementItem,
+  ) => void;
+  onSelectEmbeddedItem: (selection: ResolvedGlbSelection) => void;
+  onEnterPlace: (asset: WorldModelAsset) => void;
+  onFocusExterior: (asset: WorldModelAsset) => void;
+  onAssetStatusChange: (
+    assetId: string,
+    status: WorldAssetLoadStatus,
+    error?: string,
+  ) => void;
+  onEmbeddedPlacements: (
+    assetId: string,
+    items: EmbeddedPlacementInfo[],
+  ) => void;
   onModelStatusChange?: (
     placementId: string,
     status: PlacementModelStatus,
   ) => void;
   onGlbError?: (placementId: string) => void;
+  sceneReady?: boolean;
+  onFirstFrameVerified?: (info: VerifiedFirstFrameInfo) => void;
+  onRenderLost?: (reason: string) => void;
 }
 
-function BookstoreEnvironment() {
+function FirstFrameReporter({
+  sceneReady,
+  onFirstFrameVerified,
+  onRenderLost,
+}: {
+  sceneReady: boolean;
+  onFirstFrameVerified?: (info: VerifiedFirstFrameInfo) => void;
+  onRenderLost?: (reason: string) => void;
+}) {
+  const { gl } = useThree();
+  const frameCountRef = useRef(0);
+  const emittedRef = useRef(false);
+  const contextLostRef = useRef(false);
+
+  useEffect(() => {
+    if (!sceneReady) {
+      frameCountRef.current = 0;
+      emittedRef.current = false;
+    }
+  }, [sceneReady]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const handleContextLost = () => {
+      contextLostRef.current = true;
+      frameCountRef.current = 0;
+      emittedRef.current = false;
+      onRenderLost?.("webglcontextlost");
+    };
+    const handleContextRestored = () => {
+      contextLostRef.current = false;
+      frameCountRef.current = 0;
+      emittedRef.current = false;
+    };
+
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+    };
+  }, [gl, onRenderLost]);
+
+  useFrame(({ gl: renderer, camera, scene }) => {
+    if (
+      !sceneReady ||
+      emittedRef.current ||
+      contextLostRef.current ||
+      !onFirstFrameVerified
+    ) {
+      return;
+    }
+
+    const canvas = renderer.domElement;
+    const hasCanvasSize =
+      canvas.width > 0 &&
+      canvas.height > 0 &&
+      canvas.clientWidth > 0 &&
+      canvas.clientHeight > 0;
+    const cameraValid = Boolean(
+      camera && (camera as { isCamera?: boolean }).isCamera,
+    );
+    const hasSceneContent = scene.children.length > 0;
+
+    if (!hasCanvasSize || !cameraValid || !hasSceneContent) {
+      return;
+    }
+
+    frameCountRef.current += 1;
+    if (frameCountRef.current >= MIN_VERIFIED_FRAMES) {
+      emittedRef.current = true;
+      onFirstFrameVerified({
+        canvasWidth: canvas.clientWidth,
+        canvasHeight: canvas.clientHeight,
+        frameCount: frameCountRef.current,
+        cameraValid: true,
+      });
+    }
+  });
+
+  return null;
+}
+
+function CameraController({
+  preset,
+  nonce,
+  isModalOpen,
+}: {
+  preset: CameraPreset;
+  nonce: number;
+  isModalOpen: boolean;
+}) {
+  const { camera } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const animatingRef = useRef(false);
+  const initializedRef = useRef(false);
+  const desiredPosRef = useRef(new Vector3(...preset.position));
+  const desiredTargetRef = useRef(new Vector3(...preset.target));
+
+  useEffect(() => {
+    desiredPosRef.current.set(
+      preset.position[0],
+      preset.position[1],
+      preset.position[2],
+    );
+    desiredTargetRef.current.set(
+      preset.target[0],
+      preset.target[1],
+      preset.target[2],
+    );
+
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      camera.position.copy(desiredPosRef.current);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(desiredTargetRef.current);
+        controlsRef.current.update();
+      } else {
+        camera.lookAt(desiredTargetRef.current);
+      }
+      animatingRef.current = false;
+      return;
+    }
+
+    animatingRef.current = true;
+  }, [preset, nonce, camera]);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls || !animatingRef.current || isModalOpen) return;
+
+    const alpha = 1 - Math.exp(-Math.min(delta, 0.1) * 5.2);
+    camera.position.lerp(desiredPosRef.current, alpha);
+    controls.target.lerp(desiredTargetRef.current, alpha);
+    controls.update();
+
+    if (
+      camera.position.distanceToSquared(desiredPosRef.current) < 0.002 &&
+      controls.target.distanceToSquared(desiredTargetRef.current) < 0.002
+    ) {
+      camera.position.copy(desiredPosRef.current);
+      controls.target.copy(desiredTargetRef.current);
+      controls.update();
+      animatingRef.current = false;
+    }
+  });
+
   return (
-    <group name="place_bookstore__env">
-      {/* Wooden display table top at y=0.81 so books at y=0.85 rest naturally */}
-      <mesh position={[0.2, 0.81, -0.1]} receiveShadow castShadow>
-        <boxGeometry args={[1.8, 0.06, 1.1]} />
-        <meshStandardMaterial color="#3c2a1d" roughness={0.85} />
-      </mesh>
-      {/* Table legs */}
-      {[
-        [-0.62, 0.4, -0.58],
-        [1.02, 0.4, -0.58],
-        [-0.62, 0.4, 0.38],
-        [1.02, 0.4, 0.38],
-      ].map(([x, y, z], idx) => (
-        <mesh key={idx} position={[x, y, z]} castShadow receiveShadow>
-          <boxGeometry args={[0.06, 0.8, 0.06]} />
-          <meshStandardMaterial color="#2a1d14" roughness={0.9} />
-        </mesh>
-      ))}
-      {/* Floor */}
-      <mesh
-        position={[0.4, 0, -0.2]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[10, 10]} />
-        <meshStandardMaterial color="#181511" roughness={0.95} />
-      </mesh>
-    </group>
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enabled={!isModalOpen}
+      enableRotate={!isModalOpen}
+      enableZoom={!isModalOpen}
+      enablePan={!isModalOpen}
+      enableDamping
+      dampingFactor={0.08}
+      minDistance={preset.minDistance}
+      maxDistance={preset.maxDistance}
+      maxPolarAngle={Math.PI / 2 - 0.03}
+      onStart={() => {
+        animatingRef.current = false;
+      }}
+    />
   );
 }
 
 export function WorldCanvas({
   placements,
+  embeddedPlacementIds,
   selectedPlacementId,
-  onSelect,
+  activePlaceId,
+  cameraPreset,
+  cameraPresetNonce,
+  diurnalPhase,
+  isModalOpen,
+  assetRetryNonces,
+  placementRetryNonce,
+  onSelectManifestPlacement,
+  onSelectEmbeddedItem,
+  onEnterPlace,
+  onFocusExterior,
+  onAssetStatusChange,
+  onEmbeddedPlacements,
   onModelStatusChange,
   onGlbError,
+  sceneReady = false,
+  onFirstFrameVerified,
+  onRenderLost,
 }: WorldCanvasProps) {
+  const isDay = diurnalPhase === "day";
+
+  // Never double-place a standalone book GLB when that placement_id is already embedded inside a loaded building GLB.
+  const standalonePlacements = useMemo(
+    () =>
+      placements.filter((p) => !embeddedPlacementIds.has(p.placement_id)),
+    [placements, embeddedPlacementIds],
+  );
+
+  // Subtle warm interior fill light positioned inside place_bookstore ceiling so books & shelves are clearly legible.
+  const bookstoreLightPos = useMemo(
+    () => localToWorldPoint(PLACE_BOOKSTORE_ASSET, [0, 2.55, -0.4]),
+    [],
+  );
+
+  const skyColor = isDay ? "#c9d7e3" : "#151a26";
+  const fogNear = isDay ? 140 : 75;
+  const fogFar = isDay ? 680 : 340;
+
   return (
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [1.1, 1.45, 0.9], fov: 42 }}
-      style={{ width: "100%", height: "100%", background: "#12100d" }}
+      gl={{
+        antialias: true,
+        toneMapping: ACESFilmicToneMapping,
+        toneMappingExposure: isDay ? 1.04 : 0.92,
+      }}
+      camera={{
+        position: [
+          cameraPreset.position[0],
+          cameraPreset.position[1],
+          cameraPreset.position[2],
+        ],
+        fov: 46,
+        near: 0.1,
+        far: 2600,
+      }}
+      style={{ width: "100%", height: "100%", background: skyColor }}
     >
-      <color attach="background" args={["#12100d"]} />
-      <fog attach="fog" args={["#12100d", 4.5, 11]} />
+      <color attach="background" args={[skyColor]} />
+      <fog attach="fog" args={[skyColor, fogNear, fogFar]} />
 
-      <ambientLight intensity={0.65} color="#f5e7cf" />
-      <directionalLight
-        position={[2.5, 4.2, 2.0]}
-        intensity={1.35}
-        color="#ffe8c2"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+      {/* 1926-10-01 clear early-autumn afternoon vs warm 19:30 evening lighting */}
+      <hemisphereLight
+        args={[isDay ? "#eef5ff" : "#3a4c78", isDay ? "#7d6b56" : "#1c1814", isDay ? 0.95 : 0.42]}
       />
-      <pointLight position={[-1.2, 2.1, -0.8]} intensity={0.55} color="#c9974c" />
+      <ambientLight intensity={isDay ? 0.38 : 0.22} color={isDay ? "#fff7ea" : "#b8c6e0"} />
+      <directionalLight
+        position={isDay ? [85, 115, 65] : [-40, 60, -30]}
+        intensity={isDay ? 1.85 : 0.45}
+        color={isDay ? "#fff0d6" : "#9ab2dc"}
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={10}
+        shadow-camera-far={340}
+        shadow-camera-left={-130}
+        shadow-camera-right={130}
+        shadow-camera-top={130}
+        shadow-camera-bottom={-130}
+      />
 
-      <BookstoreEnvironment />
+      {/* Bookstore interior illumination so 『님의 침묵』 & wooden shelves read clearly */}
+      <pointLight
+        position={[bookstoreLightPos[0], bookstoreLightPos[1], bookstoreLightPos[2]]}
+        intensity={isDay ? 2.4 : 4.2}
+        distance={11}
+        decay={1.6}
+        color="#ffe2b4"
+      />
 
-      {placements.map((placement) => (
+      {/* Real 300x300m Jongno terrain, Tier-3 quadrant backgrounds & mountain horizon */}
+      {WORLD_BASE_ASSETS.map((asset) => (
+        <WorldModelNode
+          key={`${asset.id}__r${assetRetryNonces[asset.id] ?? 0}`}
+          asset={asset}
+          diurnalPhase={diurnalPhase}
+          selectedPlacementId={selectedPlacementId}
+          activePlaceId={activePlaceId}
+          onStatusChange={onAssetStatusChange}
+          onSelectItem={onSelectEmbeddedItem}
+          onEnterPlace={onEnterPlace}
+          onFocusExterior={onFocusExterior}
+        />
+      ))}
+
+      {/* Real Tier 1 enterable buildings (bookstore, danseongsa, seolleongtang, ...) & Tier 2 exterior buildings */}
+      {WORLD_BUILDING_ASSETS.map((asset) => (
+        <WorldModelNode
+          key={`${asset.id}__r${assetRetryNonces[asset.id] ?? 0}`}
+          asset={asset}
+          diurnalPhase={diurnalPhase}
+          selectedPlacementId={selectedPlacementId}
+          activePlaceId={activePlaceId}
+          onStatusChange={onAssetStatusChange}
+          onEmbeddedPlacements={onEmbeddedPlacements}
+          onSelectItem={onSelectEmbeddedItem}
+          onEnterPlace={onEnterPlace}
+          onFocusExterior={onFocusExterior}
+        />
+      ))}
+
+      {/* Standalone manifest placements NOT already embedded inside a loaded building GLB */}
+      {standalonePlacements.map((placement) => (
         <PlacementMesh
-          key={placement.placement_id}
+          key={`${placement.placement_id}__r${placementRetryNonce}`}
           placement={placement}
           isSelected={placement.placement_id === selectedPlacementId}
-          onSelect={onSelect}
+          onSelect={onSelectManifestPlacement}
           onModelStatusChange={onModelStatusChange}
           onGlbError={onGlbError}
         />
       ))}
 
-      <OrbitControls
-        target={[0.2, 0.88, -0.1]}
-        enableDamping
-        dampingFactor={0.08}
-        minDistance={0.55}
-        maxDistance={4.2}
-        maxPolarAngle={Math.PI / 2 - 0.06}
+      <CameraController
+        preset={cameraPreset}
+        nonce={cameraPresetNonce}
+        isModalOpen={isModalOpen}
+      />
+
+      <FirstFrameReporter
+        sceneReady={sceneReady}
+        onFirstFrameVerified={onFirstFrameVerified}
+        onRenderLost={onRenderLost}
       />
     </Canvas>
   );

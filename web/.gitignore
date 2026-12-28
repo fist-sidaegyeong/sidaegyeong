@@ -5,6 +5,10 @@ node_modules/
 .next/
 out/
 
+# Synced world 3D assets (sourced from ../world/models and node_modules/three)
+public/models/
+public/draco/
+
 # Local environment files (never commit secrets)
 .env
 .env.local
