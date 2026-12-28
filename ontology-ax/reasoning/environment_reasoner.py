@@ -11,6 +11,7 @@ ZERO hardcoded district names, years, or prose branches!
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
 from rdflib import Graph, Namespace, RDF, RDFS, URIRef
@@ -41,6 +42,7 @@ class EnvironmentSynthesisResult:
     per_space_conditions: Dict[str, List[SpaceEnvironmentCondition]]
     summary_lighting: str
     summary_surface: str
+    seasonal_diurnal_context: Dict[str, Any] = field(default_factory=dict)
 
 
 class EnvironmentReasoner:
@@ -98,15 +100,22 @@ class EnvironmentReasoner:
         ancestors = self._collect_ancestor_spaces(g, block_uri)
         children = self._collect_child_spaces(g, block_uri)
 
-        # 1. Weather observation matching ref_date across block -> district -> macro_region
+        # 1. Weather observation matching ref_date AND antecedent day (ref_date - 1d) across block -> district -> macro_region
         weather: Optional[Dict[str, Any]] = None
+        prev_day_iso: Optional[str] = None
+        try:
+            prev_day_iso = (date.fromisoformat(ref_date[:10]) - timedelta(days=1)).isoformat()
+        except ValueError:
+            prev_day_iso = None
+        prev_day_precip_mm: Optional[float] = None
+
         for sp in ancestors:
             for w in g.objects(sp, HSO.hasWeatherObservation):
-                vf = str(g.value(w, HSO.validFrom) or "")
-                if vf[:10] == ref_date[:10]:
+                vf = str(g.value(w, HSO.validFrom) or "")[:10]
+                if vf == ref_date[:10] and weather is None:
                     weather = {
                         "uri": str(w),
-                        "date": vf[:10],
+                        "date": vf,
                         "label": str(g.value(w, RDFS.label) or ""),
                         "temp_avg_c": float(v) if (v := g.value(w, HSO.tempAvgC)) is not None else None,
                         "temp_min_c": float(v) if (v := g.value(w, HSO.tempMinC)) is not None else None,
@@ -116,9 +125,15 @@ class EnvironmentReasoner:
                         "wind_speed_ms": float(v) if (v := g.value(w, HSO.windSpeedMs)) is not None else None,
                         "source_uris": [str(s) for s in g.objects(w, HSO.supportedBy)],
                     }
-                    break
-            if weather:
+                elif prev_day_iso and vf == prev_day_iso and prev_day_precip_mm is None:
+                    pv = g.value(w, HSO.precipMm)
+                    if pv is not None:
+                        prev_day_precip_mm = float(pv)
+            if weather is not None and (prev_day_iso is None or prev_day_precip_mm is not None):
                 break
+        if weather is not None and prev_day_precip_mm is not None:
+            weather["prev_day_date"] = prev_day_iso
+            weather["prev_day_precip_mm"] = prev_day_precip_mm
 
         # 2. Astronomy calculated from block's actual KG originLat/originLon
         lat_val = g.value(block_uri, HSO.originLat)
@@ -211,6 +226,7 @@ class EnvironmentReasoner:
 
         # 5. Synthesize grounded per-space conditions from 1st-class RDF attributes for spaces lacking explicit env nodes
         precip_mm = float(weather["precip_mm"]) if weather and weather.get("precip_mm") is not None else 0.0
+        prev_precip_val = float(prev_day_precip_mm) if prev_day_precip_mm is not None else 0.0
         has_elec = len(elec_indicators) > 0
         for sp in children:
             sp_id = self._short_id(sp)
@@ -222,7 +238,7 @@ class EnvironmentReasoner:
 
             if HSO.Alley in stypes or HSO.Road in stypes or HSO.Waterway in stypes:
                 mat = str(g.value(sp, HSO.surfaceMaterial) or ("water_channel" if HSO.Waterway in stypes else "unpaved_earth"))
-                wetness = "wet_muddy" if precip_mm >= 5.0 else ("damp" if precip_mm > 0.0 else "dry")
+                wetness = "wet_muddy" if precip_mm >= 5.0 else ("damp" if (precip_mm > 0.0 or prev_precip_val >= 10.0) else "dry")
                 is_alley = HSO.Alley in stypes
                 surf_cond = SpaceEnvironmentCondition(
                     space_id=sp_id,
@@ -272,6 +288,68 @@ class EnvironmentReasoner:
         summary_lighting = " | ".join(lighting_notes[:6]) if lighting_notes else "KG 공간별 조도 프로파일 미등록(기상·천문 베이스라인 참조)"
         summary_surface = " | ".join(surface_notes[:6]) if surface_notes else "KG 공간별 노면 프로파일 미등록"
 
+        # 6. Domain-agnostic seasonal & diurnal state synthesis from KG WeatherObservation + Astronomy + Electricity
+        lat_f = float(lat_val) if lat_val is not None else 0.0
+        month = int(ref_date[5:7]) if len(ref_date) >= 7 and ref_date[5:7].isdigit() else 6
+        north_hem = lat_f >= 0.0
+        eff_month = month if north_hem else ((month + 5) % 12) + 1
+        if eff_month in (12, 1, 2):
+            season_band = "winter"
+        elif eff_month in (3, 4, 5):
+            season_band = "spring"
+        elif eff_month in (6, 7, 8):
+            season_band = "summer"
+        else:
+            season_band = "autumn"
+
+        temp_avg = weather.get("temp_avg_c") if weather else None
+        temp_min = weather.get("temp_min_c") if weather else None
+        temp_max = weather.get("temp_max_c") if weather else None
+        heating_active = bool(
+            (temp_min is not None and float(temp_min) <= 10.0)
+            or (temp_avg is not None and float(temp_avg) <= 14.0)
+            or (temp_avg is None and season_band == "winter")
+        )
+        if temp_avg is not None:
+            t_f = float(temp_avg)
+            attire_layer_hint = "heavy_winter" if t_f <= 7.0 else ("layered_transitional" if t_f <= 19.0 else "light_warm")
+        else:
+            attire_layer_hint = "heavy_winter" if season_band == "winter" else ("light_warm" if season_band == "summer" else "layered_transitional")
+
+        sunrise_h = float(astronomy["sunrise_hour"]) if astronomy else 6.5
+        sunset_h = float(astronomy["sunset_hour"]) if astronomy else 18.0
+        lighting_mode = "electric_and_lamp" if has_elec else "oil_or_candle_lamp"
+        wetness_global = (
+            "wet_muddy"
+            if precip_mm >= 5.0
+            else ("damp" if (precip_mm > 0.0 or prev_precip_val >= 10.0) else "dry")
+        )
+
+        seasonal_diurnal_context = {
+            "ref_date": ref_date,
+            "month": month,
+            "hemisphere": "northern" if north_hem else "southern",
+            "season_band": season_band,
+            "temp_avg_c": temp_avg,
+            "temp_min_c": temp_min,
+            "temp_max_c": temp_max,
+            "precip_mm": precip_mm,
+            "prev_day_precip_mm": prev_day_precip_mm,
+            "wind_speed_ms": weather.get("wind_speed_ms") if weather else None,
+            "cloud_cover_tenths": weather.get("cloud_cover_tenths") if weather else None,
+            "surface_wetness": wetness_global,
+            "heating_active": heating_active,
+            "attire_layer_hint": attire_layer_hint,
+            "diurnal_cycle": {
+                "sunrise_hour": round(sunrise_h, 2),
+                "sunset_hour": round(sunset_h, 2),
+                "day_window": [round(sunrise_h, 2), round(sunset_h, 2)],
+                "evening_window": [round(sunset_h, 2), 24.0],
+                "lighting_switch_hour": round(sunset_h, 2),
+                "evening_lighting_mode": lighting_mode,
+            },
+        }
+
         return EnvironmentSynthesisResult(
             block_uri=block_uri_str,
             ref_date=ref_date,
@@ -281,4 +359,5 @@ class EnvironmentReasoner:
             per_space_conditions=per_space,
             summary_lighting=summary_lighting,
             summary_surface=summary_surface,
+            seasonal_diurnal_context=seasonal_diurnal_context,
         )

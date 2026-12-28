@@ -43,6 +43,7 @@ from ax_nodes.stages import (
     Stage8VerificationExecutor,
     Stage9BlueprintOutputExecutor,
 )
+from ax_nodes.gemini_provider import GeminiLiveProvider
 from ax_nodes.virtual_llm import PromptEnvelope, VirtualLLMClient
 from ontology.reasoner import run_owl2_rl_reasoner
 
@@ -58,6 +59,7 @@ class HistoricalSpacePipeline:
         kg_path: Optional[Path] = None,
         preloaded_graph: Optional[Graph] = None,
         live_llm_provider: Optional[Callable[[PromptEnvelope], Any]] = None,
+        gemini_provider: Optional[GeminiLiveProvider] = None,
     ):
         if preloaded_graph is not None:
             self.raw_g = preloaded_graph
@@ -67,7 +69,10 @@ class HistoricalSpacePipeline:
 
         self.inferred_g, self.kg_reasoning_report = run_owl2_rl_reasoner(self.raw_g)
         self.engine = AXNodeEngine(self.inferred_g, self.raw_g)
-        self.llm_client = VirtualLLMClient(live_provider_fn=live_llm_provider)
+        self.llm_client = VirtualLLMClient(
+            live_provider_fn=live_llm_provider,
+            gemini_provider=gemini_provider,
+        )
 
         self.executors: Dict[str, BaseStageExecutor] = {
             "stage_1_raw_sources": Stage1RawSourcesExecutor(self.engine),
@@ -178,9 +183,14 @@ class HistoricalSpacePipeline:
     ) -> Dict[str, Any]:
         """Independently execute a single stage (and only its missing minimal upstream dependencies)."""
         supplied = dict(upstream_outputs or {})
+        raw_def = str(self.llm_client.provider_status().get("default_llm_backend", "virtual_llm"))
+        default_backend: Optional[ExecutionBackend] = (
+            raw_def if raw_def in ("local_symbolic", "virtual_llm", "live_llm") else None  # type: ignore[assignment]
+        )
         ctx = NodeContextPacket(
             request=req,
             backend_overrides=dict(req.stage_backends),
+            default_llm_backend=default_backend,
             stage_outputs=supplied,
         )
         plan = self._resolve_minimal_plan(stage_id, set(supplied.keys()))

@@ -31,8 +31,8 @@ PREFIX geo: <http://www.opengis.net/ont/geosparql#>
 
 SOURCE_CLASSES = (
     HSO.HistoricalSource, HSO.MapSource, HSO.PhotoSource,
-    HSO.StatisticalSource, HSO.NewspaperSource, HSO.MagazineSource,
-    HSO.LiterarySource, HSO.ArtifactSource, HSO.BookSource,
+    HSO.StatisticalSource, HSO.NewspaperSource,
+    HSO.LiterarySource, HSO.ArtifactSource,
 )
 # Order subclasses before superclasses so OWL 2 RL inferred graphs resolve the most specific type
 INFRA_CLASSES = (HSO.Alley, HSO.Road, HSO.Waterway, HSO.Bridge, HSO.TransitTrack, HSO.UtilityPole)
@@ -196,6 +196,17 @@ class SparqlService:
             | set(self.g.subjects(HSO.spatiallyWithin, bu))
             | set(self.g.subjects(HSO.locatedIn, bu))
         )
+        # HorizonLandmarks sit outside the 150m TargetBlock within its ancestor District/MacroRegion
+        ancestor_set = set(self._ancestors(bu))
+        if ancestor_set:
+            for hl in self.g.subjects(RDF.type, HSO.HorizonLandmark):
+                parent_links = (
+                    set(self.g.objects(hl, HSO.spatiallyWithin))
+                    | set(self.g.objects(hl, HSO.locatedIn))
+                    | set(self.g.subjects(HSO.spatiallyContains, hl))
+                )
+                if parent_links & ancestor_set:
+                    candidates.add(hl)
         out: List[Dict[str, Any]] = []
         for u in candidates:
             utypes = set(self.g.objects(u, RDF.type))
@@ -404,8 +415,49 @@ class SparqlService:
                 if lbl is None:
                     continue
                 seen.add(u)
-                out.append({"uri": str(u), "label": lbl, "vf": vf, "vt": vt})
+                out.append({
+                    "uri": str(u),
+                    "type": str(cls),
+                    "label": lbl,
+                    "vf": vf,
+                    "vt": vt,
+                    "allowedRoles": self._val(u, HSO.allowedInBuildingRole),
+                    "pubStatus": self._val(u, HSO.hasPublicationStatus),
+                    "ep": self._val(u, HSO.hasEpistemicStatus),
+                    "conf": self._val(u, HSO.confidenceScore),
+                    "disc": self._val(u, HSO.disclosureLabel),
+                })
         return out
+
+    def get_source_samples_for_context(self, target_date: str, limit_per_type: int = 8) -> Dict[str, List[Dict[str, Any]]]:
+        """Retrieve temporally valid, publish-safe KG source samples grouped by source class for grounded synthesis."""
+        samples: Dict[str, List[Dict[str, Any]]] = {}
+        for cls in (HSO.ArtifactSource, HSO.PhotoSource, HSO.NewspaperSource, HSO.LiterarySource):
+            cls_name = str(cls).split("#")[-1]
+            bucket: List[Dict[str, Any]] = []
+            for u in self.g.subjects(RDF.type, cls):
+                vf = self._val(u, HSO.validFrom)
+                vt = self._val(u, HSO.validTo)
+                if not _date_in_range(vf, vt, target_date):
+                    continue
+                pii = self._val(u, HSO.exposesRealPersonPII)
+                if pii is True or str(pii).lower() == "true":
+                    continue
+                lbl = self._val(u, RDFS.label)
+                if not lbl:
+                    continue
+                bucket.append({
+                    "uri": str(u),
+                    "label": str(lbl)[:140],
+                    "archive_id": str(self._val(u, HSO.archiveId) or ""),
+                    "valid_from": str(vf or ""),
+                    "publish_ok": self._val(u, HSO.publishOk) is not False,
+                })
+                if len(bucket) >= limit_per_type:
+                    break
+            if bucket:
+                samples[cls_name] = bucket
+        return samples
 
     def get_actors_for_block(self, block_uri: str, target_date: Optional[str] = None) -> List[Dict[str, Any]]:
         bu = URIRef(block_uri)

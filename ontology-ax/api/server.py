@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from ax_nodes.gemini_provider import GeminiProviderError
 from ax_nodes.nodes import _short_id
 from ax_nodes.pipeline import HistoricalSpacePipeline
 from ax_nodes.schemas import BlueprintRequest, SpatialBlueprint
@@ -43,6 +44,13 @@ class StageInvokeRequest(BaseModel):
     )
 
 
+class LLMPingRequest(BaseModel):
+    model: Optional[str] = Field(
+        None,
+        description="Optional Gemini model override (defaults to GEMINI_MODEL env or gemini-4-hydrogen).",
+    )
+
+
 def _serialize_stage_output(val: Any) -> Any:
     if hasattr(val, "model_dump"):
         return val.model_dump()
@@ -71,8 +79,26 @@ def health() -> Dict[str, Any]:
             }
             for b in blocks
         ],
+        "llm_provider": pipe.llm_client.provider_status(),
         "stages": pipe.list_stages(),
     }
+
+
+@app.get("/api/v1/llm/status")
+def llm_provider_status() -> Dict[str, Any]:
+    """Return safe Gemini live provider configuration status (never exposes raw API keys)."""
+    return get_pipeline().llm_client.provider_status()
+
+
+@app.post("/api/v1/llm/ping")
+def llm_provider_ping(body: LLMPingRequest = LLMPingRequest()) -> Dict[str, Any]:
+    """Verify live Gemini API connectivity and API key validity for the configured model."""
+    provider = get_pipeline().llm_client.gemini_provider
+    try:
+        return provider.ping(model=body.model)
+    except GeminiProviderError as e:
+        code = 503 if e.code == "missing_api_key" else 502
+        raise HTTPException(status_code=code, detail=str(e))
 
 
 @app.get("/api/v1/stages")
@@ -88,6 +114,9 @@ def invoke_single_stage(stage_id: str, body: StageInvokeRequest) -> Dict[str, An
         res = get_pipeline().run_stage(stage_id, body.request, upstream_outputs=body.upstream_outputs)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except GeminiProviderError as e:
+        code = 503 if e.code == "missing_api_key" else 502
+        raise HTTPException(status_code=code, detail=str(e))
     return {
         "stage_id": res["stage_id"],
         "backend_mode": res["backend_mode"],
@@ -106,6 +135,9 @@ def generate_blueprint(req: BlueprintRequest) -> SpatialBlueprint:
         return get_pipeline().run(req)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    except GeminiProviderError as e:
+        code = 503 if e.code == "missing_api_key" else 502
+        raise HTTPException(status_code=code, detail=str(e))
 
 
 @app.post("/api/v1/world-handoff")
@@ -149,6 +181,9 @@ def invoke_single_node(node_id: int, req: BlueprintRequest) -> Dict[str, Any]:
         res = get_pipeline().run_stage(target_stage, req)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    except GeminiProviderError as e:
+        code = 503 if e.code == "missing_api_key" else 502
+        raise HTTPException(status_code=code, detail=str(e))
 
     payload = _serialize_stage_output(extractor(res["output"]))
     return {

@@ -9,6 +9,7 @@ from ax_nodes.base import (
     STAGE_REGISTRY,
     StageSpec,
 )
+from ax_nodes.gemini_provider import DEFAULT_GEMINI_MODEL, GeminiLiveProvider, GeminiProviderError
 from ax_nodes.pipeline import HistoricalSpacePipeline
 from ax_nodes.schemas import (
     BlueprintRequest,
@@ -28,7 +29,10 @@ __all__ = [
     "BaseStageExecutor",
     "BlueprintRequest",
     "BuildingOverride",
+    "DEFAULT_GEMINI_MODEL",
     "ExecutionBackend",
+    "GeminiLiveProvider",
+    "GeminiProviderError",
     "HistoricalSpacePipeline",
     "NodeContextPacket",
     "ORDERED_STAGE_IDS",
