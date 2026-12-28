@@ -31,10 +31,8 @@ BULK_LEAF_TYPES = {
     HSO.MapSource,
     HSO.PhotoSource,
     HSO.NewspaperSource,
-    HSO.MagazineSource,
     HSO.LiterarySource,
     HSO.ArtifactSource,
-    HSO.BookSource,
     HSO.StatisticalSource,
     HSO.HistoricalEvent,
 }

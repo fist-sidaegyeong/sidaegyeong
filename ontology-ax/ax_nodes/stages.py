@@ -86,6 +86,8 @@ class Stage2EntityExtractionExecutor(BaseStageExecutor):
             constraints={"zero_invention": True, "primary_sources_only": True},
             output_schema={"title": "EntityExtractionSummary", "type": "object"},
             local_resolver=_local,
+            model_override=ctx.request.llm_model,
+            strict_live_llm=ctx.request.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -196,6 +198,8 @@ class Stage6GeneralizationExecutor(BaseStageExecutor):
             constraints={"era_ref_year": s5["era_info"]["ref_year"], "require_disclosure_badge": True},
             output_schema=StructureGeneralizationOutput.model_json_schema(),
             local_resolver=lambda: self.engine.node_03_structure_generalization(req.era, geo, placement),
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -225,6 +229,8 @@ class Stage7aTerrainInfraExecutor(BaseStageExecutor):
             constraints={"block_id": s5["block_id"], "map_grounded": True},
             output_schema=GeographyTerrainOutput.model_json_schema(),
             local_resolver=lambda: s5.get("geo_preview") or self.engine.node_01_geography_terrain(req.space_id, req.era),
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -271,6 +277,8 @@ class Stage7bBuildingsInteriorsExecutor(BaseStageExecutor):
                 },
             },
             local_resolver=_local,
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -294,10 +302,24 @@ class Stage7cObjectsActorsEnvExecutor(BaseStageExecutor):
         interiors: InteriorSpaceOutput = s7b["interiors"]
 
         def _local() -> Dict[str, Any]:
-            objects: ObjectCompositionOutput = self.engine.node_06_object_composition(req, geo, placement, interiors)
-            behaviors: BehaviorMovementOutput = self.engine.node_08_behavior_movement(req.era, geo, placement)
-            actors: ActorPersonaOutput = self.engine.node_07_actor_persona(geo, req.era, placement, behaviors, objects)
             environment: EnvironmentProfileOutput = self.engine.node_10_environment(req.era, geo)
+            objects: ObjectCompositionOutput = self.engine.node_06_object_composition(
+                req,
+                geo,
+                placement,
+                interiors,
+                environment=environment,
+                remediation_directives=ctx.remediation_directives,
+            )
+            behaviors: BehaviorMovementOutput = self.engine.node_08_behavior_movement(req.era, geo, placement)
+            actors: ActorPersonaOutput = self.engine.node_07_actor_persona(
+                geo,
+                req.era,
+                placement,
+                behaviors,
+                objects,
+                environment=environment,
+            )
             return {
                 "objects": objects,
                 "behaviors": behaviors,
@@ -305,17 +327,57 @@ class Stage7cObjectsActorsEnvExecutor(BaseStageExecutor):
                 "environment": environment,
             }
 
+        s5 = ctx.get_output("stage_5_spatial_constraints")
+        ref_date = str(s5["era_info"]["ref_date"])
+        kg_source_samples = self.engine.sparql.get_source_samples_for_context(ref_date, limit_per_type=4)
+
         res, env = self.llm.invoke(
             stage_id=self.stage_id,
             backend=backend,
-            system_role="Historical Object, State, Actor Behavior/Path & Per-Space Environment Synthesizer",
-            task_instruction="Place interior-scoped objects with ObjectState specs, synthesize actors with directly bound behaviors and movement paths, and compute per-space environment conditions.",
+            system_role="Historical Multi-Tier 7-Category Object, Day-Evening State, Actor & Environment Synthesizer",
+            task_instruction=(
+                "Synthesize grounded objects across the 7 official HSO categories "
+                "(Furniture, Publication, FoodAndUtensil, EverydayItem, Equipment, Vehicle, AbsentObjectSlot) "
+                "for Tier 1 enterable buildings (interior + exterior), Tier 2 exterior-interactive buildings "
+                "(1-3 exterior facade items each), and public street/infrastructure (building_id=null), "
+                "with Day<->Evening ObjectState transitions and seasonal/diurnal-grounded actors."
+            ),
             kg_fact_evidence={
                 "block_id": geo.block_id,
+                "block_label": geo.block_label,
+                "cultural_context": geo.cultural_context,
+                "era_ref_date": ref_date,
                 "enterable_ids": placement.enterable_ids,
+                "tier_counts": placement.tier_counts,
+                "buildings": [
+                    {
+                        "id": b.id,
+                        "label": b.label,
+                        "building_role": b.building_role,
+                        "spatial_tier": b.spatial_tier,
+                        "signboards": b.raw_facade_spec.get("signboards", []),
+                    }
+                    for b in placement.buildings
+                    if b.spatial_tier in ("tier_1_enterable", "tier_2_exterior_interactive")
+                ],
+                "infrastructure": [
+                    {"id": inf.id, "kind": inf.kind, "label": inf.label}
+                    for inf in geo.infrastructure
+                ],
                 "interior_rooms": {i.building_id: [rs.interior_space_id for rs in i.room_specs] for i in interiors.interiors},
+                "kg_source_samples": kg_source_samples,
             },
-            constraints={"attach_objects_to_interior_space": True, "bind_behaviors_to_actor_id": True},
+            constraints={
+                "official_object_categories": [
+                    "Furniture", "Publication", "FoodAndUtensil", "EverydayItem",
+                    "Equipment", "Vehicle", "AbsentObjectSlot",
+                ],
+                "tier_1_allows_interior_and_exterior": True,
+                "tier_2_allows_exterior_facade_only": True,
+                "tier_3_background_no_interactive_items": True,
+                "public_street_requires_null_building_id": True,
+                "bind_behaviors_to_actor_id": True,
+            },
             output_schema={
                 "title": "Stage7cObjectsActorsEnvBundle",
                 "type": "object",
@@ -327,13 +389,18 @@ class Stage7cObjectsActorsEnvExecutor(BaseStageExecutor):
                 },
             },
             local_resolver=_local,
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
         objs: ObjectCompositionOutput = res["objects"]
         acts: ActorPersonaOutput = res["actors"]
         per_sp = len(res["environment"].climate_baseline.get("per_space_conditions", {}))
-        return res, f"객체 {objs.placed_count}건(상태포함), 인물 {len(acts.actors)}건(행동·동선 귀속), 공간별 환경 {per_sp}건"
+        return (
+            res,
+            f"객체 {objs.placed_count}건(7카테고리={len(objs.category_counts)}종, 범위={objs.placement_scope_counts}), 인물 {len(acts.actors)}건, 공간별 환경 {per_sp}건",
+        )
 
 
 class Stage7dFunctionBindingExecutor(BaseStageExecutor):
@@ -368,6 +435,8 @@ class Stage7dFunctionBindingExecutor(BaseStageExecutor):
             },
             output_schema=FunctionInteractionOutput.model_json_schema(),
             local_resolver=lambda: self.engine.node_09_function_interaction(objects, placement, geo, req.era),
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -391,27 +460,65 @@ class Stage8VerificationExecutor(BaseStageExecutor):
         placement: BuildingPlacementOutput = s7b["buildings"]
         interiors: InteriorSpaceOutput = s7b["interiors"]
         objects: ObjectCompositionOutput = s7c["objects"]
+        actors: ActorPersonaOutput = s7c["actors"]
 
         hist_ver: VerificationResult = self.engine.node_11_historical_verification(
-            req, geo, placement, gen, objects, functions
+            req, geo, placement, gen, objects, functions, actors=actors
         )
         integ_ver: IntegrationVerificationOutput = self.engine.node_12_integration_verification(
             geo, placement, interiors, objects, hist_ver
         )
 
-        # Automated feedback remediation loop when violations occur and auto_remediate=True
-        if req.auto_remediate and (not hist_ver.passed or not integ_ver.passed):
+        # Real Stage 8 -> Stage 7c/7d feedback remediation loop (max 2 rounds) when auto_remediate=True
+        max_rounds = 2
+        round_idx = 0
+        while req.auto_remediate and (not hist_ver.passed or not integ_ver.passed) and round_idx < max_rounds:
+            round_idx += 1
             ctx.remediation_applied = True
+            prune_uris: List[str] = list(ctx.remediation_directives.get("prune_object_uris", []))
+            obj_uri_set = {o.uri for o in objects.objects}
+
             for v in hist_ver.violations:
-                ctx.remediation_log.append(f"[Stage 8→6/7 피드백 교정] SHACL 위반 제거: {v['focus_node']} -> {v['message']}")
+                focus = v.get("focus_node", "")
+                msg = v.get("message", "")
+                if focus in obj_uri_set and focus not in prune_uris:
+                    prune_uris.append(focus)
+                    ctx.remediation_log.append(
+                        f"[Round {round_idx} Stage 8→7c 피드백 교정] 위반 객체 제거 지시: {focus} -> {msg}"
+                    )
+                else:
+                    ctx.remediation_log.append(
+                        f"[Round {round_idx} Stage 8→6/7 피드백 교정] SHACL 위반 제거: {focus} -> {msg}"
+                    )
+
+            for err in integ_ver.errors:
+                ctx.remediation_log.append(f"[Round {round_idx} Stage 8→7c 통합 교정] {err}")
+
+            # Prune violating objects and re-synthesize Stage 7c/7d deterministically when real object violations occurred
+            if prune_uris:
+                ctx.remediation_directives["prune_object_uris"] = prune_uris
+                objects = self.engine.node_06_object_composition(
+                    req,
+                    geo,
+                    placement,
+                    interiors,
+                    environment=s7c["environment"],
+                    remediation_directives=ctx.remediation_directives,
+                )
+                s7c["objects"] = objects
+                functions = self.engine.node_09_function_interaction(objects, placement, geo, req.era)
+                ctx.stage_outputs["stage_7d_function_binding"] = functions
+
             clean_req = req.model_copy(update={"injected_test_violations": []})
             hist_ver = self.engine.node_11_historical_verification(
-                clean_req, geo, placement, gen, objects, functions
+                clean_req, geo, placement, gen, objects, functions, actors=actors
             )
             integ_ver = self.engine.node_12_integration_verification(
                 geo, placement, interiors, objects, hist_ver
             )
-            ctx.remediation_log.append(f"[재검증 완료] SHACL={hist_ver.shacl_conforms}, 통합정합={integ_ver.passed}")
+            ctx.remediation_log.append(
+                f"[Round {round_idx} 재검증 완료] SHACL={hist_ver.shacl_conforms}, 통합정합={integ_ver.passed}, 잔여위반={len(hist_ver.violations)}"
+            )
 
         payload = {
             "historical_verification": hist_ver,
@@ -476,6 +583,8 @@ class Stage9BlueprintOutputExecutor(BaseStageExecutor):
             "active_exclusion_constraints": len(hist_ver.active_exclusions),
             "violation_count": len(hist_ver.violations) + len(integ_ver.errors),
             "world_adapter_id_valid": bool(world_handoff.get("validation", {}).get("passed", False)),
+            "world_adapter_shacl_export_conforms": bool(world_handoff.get("validation", {}).get("shacl_export_conforms", False)),
+            "world_adapter_schema_version": world_handoff.get("schema_version", ""),
             "remediation_applied": ctx.remediation_applied,
         }
 

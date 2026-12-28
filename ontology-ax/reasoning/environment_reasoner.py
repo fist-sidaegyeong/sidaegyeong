@@ -41,6 +41,7 @@ class EnvironmentSynthesisResult:
     per_space_conditions: Dict[str, List[SpaceEnvironmentCondition]]
     summary_lighting: str
     summary_surface: str
+    seasonal_diurnal_context: Dict[str, Any] = field(default_factory=dict)
 
 
 class EnvironmentReasoner:
@@ -272,6 +273,61 @@ class EnvironmentReasoner:
         summary_lighting = " | ".join(lighting_notes[:6]) if lighting_notes else "KG 공간별 조도 프로파일 미등록(기상·천문 베이스라인 참조)"
         summary_surface = " | ".join(surface_notes[:6]) if surface_notes else "KG 공간별 노면 프로파일 미등록"
 
+        # 6. Domain-agnostic seasonal & diurnal state synthesis from KG WeatherObservation + Astronomy + Electricity
+        lat_f = float(lat_val) if lat_val is not None else 0.0
+        month = int(ref_date[5:7]) if len(ref_date) >= 7 and ref_date[5:7].isdigit() else 6
+        north_hem = lat_f >= 0.0
+        eff_month = month if north_hem else ((month + 5) % 12) + 1
+        if eff_month in (12, 1, 2):
+            season_band = "winter"
+        elif eff_month in (3, 4, 5):
+            season_band = "spring"
+        elif eff_month in (6, 7, 8):
+            season_band = "summer"
+        else:
+            season_band = "autumn"
+
+        temp_avg = weather.get("temp_avg_c") if weather else None
+        temp_min = weather.get("temp_min_c") if weather else None
+        temp_max = weather.get("temp_max_c") if weather else None
+        heating_active = bool(
+            (temp_min is not None and float(temp_min) <= 10.0)
+            or (temp_avg is not None and float(temp_avg) <= 14.0)
+            or (temp_avg is None and season_band == "winter")
+        )
+        if temp_avg is not None:
+            t_f = float(temp_avg)
+            attire_layer_hint = "heavy_winter" if t_f <= 7.0 else ("layered_transitional" if t_f <= 19.0 else "light_warm")
+        else:
+            attire_layer_hint = "heavy_winter" if season_band == "winter" else ("light_warm" if season_band == "summer" else "layered_transitional")
+
+        sunrise_h = float(astronomy["sunrise_hour"]) if astronomy else 6.5
+        sunset_h = float(astronomy["sunset_hour"]) if astronomy else 18.0
+        lighting_mode = "electric_and_lamp" if has_elec else "oil_or_candle_lamp"
+        wetness_global = "wet_muddy" if precip_mm >= 5.0 else ("damp" if precip_mm > 0.0 else "dry")
+
+        seasonal_diurnal_context = {
+            "ref_date": ref_date,
+            "month": month,
+            "hemisphere": "northern" if north_hem else "southern",
+            "season_band": season_band,
+            "temp_avg_c": temp_avg,
+            "temp_min_c": temp_min,
+            "temp_max_c": temp_max,
+            "precip_mm": precip_mm,
+            "surface_wetness": wetness_global,
+            "heating_active": heating_active,
+            "attire_layer_hint": attire_layer_hint,
+            "diurnal_cycle": {
+                "sunrise_hour": round(sunrise_h, 2),
+                "sunset_hour": round(sunset_h, 2),
+                "day_window": [round(sunrise_h, 2), round(sunset_h, 2)],
+                "evening_window": [round(sunset_h, 2), 24.0],
+                "lighting_switch_hour": round(sunset_h, 2),
+                "evening_lighting_mode": lighting_mode,
+            },
+        }
+
         return EnvironmentSynthesisResult(
             block_uri=block_uri_str,
             ref_date=ref_date,
@@ -281,4 +337,5 @@ class EnvironmentReasoner:
             per_space_conditions=per_space,
             summary_lighting=summary_lighting,
             summary_surface=summary_surface,
+            seasonal_diurnal_context=seasonal_diurnal_context,
         )
