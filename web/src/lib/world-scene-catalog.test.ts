@@ -3,10 +3,19 @@ import { describe, it } from "node:test";
 import {
   ALL_WORLD_ASSETS,
   BOOKSTORE_EMBEDDED_ITEMS,
+  DANSEONGSA_FRONT_PRESET,
   DEFERRED_WORLD_ASSETS,
   FIRST_VIEW_ASSETS,
+  GGC_PLAZA_PRESET,
   HEAVY_DEFERRED_ASSET_IDS,
+  HISTORICAL_MAP_LANDMARKS,
+  JONGNO_FIRST_VIEW_ASSET_IDS,
+  JONGNO_INTERSECTION_PRESET,
+  JONGNO_STREET_BOOKSTORE_PRESET,
+  JONGNO_VISIBLE_BASE_ASSETS,
+  PLACE_BOOKSTORE_INTERIOR_PRESET,
   WORLD_BUILDING_ASSETS,
+  ZONE_HORIZON_GGC_HERO_ASSET,
   blenderCenterToThree,
   findNearbyAssetIds,
 } from "./world-scene-catalog.ts";
@@ -116,5 +125,41 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
     const nearMyeongwol = findNearbyAssetIds([-54.5, 0, -41.5], 60);
     assert.equal(nearMyeongwol.includes("world_bg_nw"), true);
     assert.equal(nearMyeongwol.includes("place_myeongwolgwan"), true);
+  });
+
+  it("separates GGC from Jongno intersection sightline and enforces grounded pedestrian camera bounds", () => {
+    assert.equal(
+      JONGNO_VISIBLE_BASE_ASSETS.some((a) => a.entity_id === "zone_horizon_ggc"),
+      false,
+    );
+    assert.equal(JONGNO_FIRST_VIEW_ASSET_IDS.includes("zone_horizon_ggc_lod"), false);
+    assert.match(
+      ZONE_HORIZON_GGC_HERO_ASSET.url,
+      /^\/models\/zone_horizon_ggc\.v1\.glb(\?v=[0-9a-f]{8})?$/,
+    );
+    assert.equal(ZONE_HORIZON_GGC_HERO_ASSET.interactiveZone, true);
+
+    assert.equal(HISTORICAL_MAP_LANDMARKS.length, 2);
+    assert.deepEqual(
+      HISTORICAL_MAP_LANDMARKS.map((l) => l.name_ko),
+      ["조선총독부", "단성사"],
+    );
+    for (const lm of HISTORICAL_MAP_LANDMARKS) {
+      assert.ok(lm.mapXPercent > 10 && lm.mapXPercent < 90);
+      assert.ok(lm.mapYPercent > 10 && lm.mapYPercent < 90);
+      assert.ok(lm.cutoutImageUrl.endsWith(".webp"));
+    }
+
+    for (const preset of [
+      JONGNO_STREET_BOOKSTORE_PRESET,
+      JONGNO_INTERSECTION_PRESET,
+      DANSEONGSA_FRONT_PRESET,
+      GGC_PLAZA_PRESET,
+      PLACE_BOOKSTORE_INTERIOR_PRESET,
+    ]) {
+      assert.ok(preset.maxCameraY <= 5.0, `${preset.id} allows aerial camera height`);
+      assert.ok(preset.minPolarAngle >= 1.1, `${preset.id} allows drone top-down angle`);
+      assert.ok(preset.maxDistance <= 60, `${preset.id} allows drone zoom-out distance`);
+    }
   });
 });

@@ -17,6 +17,8 @@ export type WorldAssetTier = "terrain" | "background" | "tier_1" | "tier_2";
 
 export type WorldAssetLoadStage = "first_view" | "deferred";
 
+export type WorldZoneId = "jongno" | "ggc";
+
 export interface WorldModelAsset {
   id: string;
   entity_id: string;
@@ -31,6 +33,8 @@ export interface WorldModelAsset {
   priorityRank: number;
   /** Strictly honors GLB `extras.enterable` / `world/id_registry.json`; exterior-only buildings never force interior entry. */
   enterable: boolean;
+  /** True for standalone landmark zone heroes (e.g. GGC plaza) that trigger interaction on click. */
+  interactiveZone?: boolean;
   position: Vec3Tuple;
   rotationYDeg: number;
   spawnLocal?: Vec3Tuple | null;
@@ -143,6 +147,7 @@ export function localToWorldPoint(
 
 export interface CameraPreset {
   id: string;
+  zone: WorldZoneId;
   label_ko: string;
   place_id: string | null;
   enterable: boolean;
@@ -150,7 +155,43 @@ export interface CameraPreset {
   target: Vec3Tuple;
   minDistance: number;
   maxDistance: number;
+  /** Grounded pedestrian height clamp (prevents drone/aerial flight). */
+  minCameraY: number;
+  maxCameraY: number;
+  /** Grounded polar angle limits (min >= ~70deg prevents overhead bird's-eye drone shot). */
+  minPolarAngle: number;
+  maxPolarAngle: number;
+  minTargetY: number;
+  maxTargetY: number;
 }
+
+/** Shared pedestrian camera bounds that eliminate aerial/drone overview flying. */
+export const GROUNDED_OUTDOOR_CAMERA_BOUNDS = {
+  minCameraY: 1.35,
+  maxCameraY: 4.8,
+  minPolarAngle: 1.22,
+  maxPolarAngle: Math.PI / 2 + 0.34,
+  minTargetY: 0.7,
+  maxTargetY: 6.0,
+} as const;
+
+export const GROUNDED_INDOOR_CAMERA_BOUNDS = {
+  minCameraY: 1.15,
+  maxCameraY: 2.55,
+  minPolarAngle: 1.12,
+  maxPolarAngle: Math.PI / 2 + 0.25,
+  minTargetY: 0.55,
+  maxTargetY: 2.35,
+} as const;
+
+export const GROUNDED_GGC_PLAZA_CAMERA_BOUNDS = {
+  minCameraY: 1.45,
+  maxCameraY: 4.8,
+  minPolarAngle: 1.24,
+  maxPolarAngle: Math.PI / 2 + 0.42,
+  minTargetY: 2.0,
+  maxTargetY: 24.0,
+} as const;
 
 /**
  * Base terrain & Tier 3 backgrounds (loaded at world origin [0, 0, 0];
@@ -912,13 +953,15 @@ export function buildBuildingCameraPreset(
     const tgtLocal: Vec3Tuple = asset.interiorTargetLocal ?? asset.focusLocal ?? [0, 1.2, 0];
     return {
       id: `${asset.entity_id}:interior`,
+      zone: "jongno",
       label_ko: asset.label_ko,
       place_id: asset.entity_id,
       enterable: true,
       position: localToWorldPoint(asset, camLocal),
       target: localToWorldPoint(asset, tgtLocal),
       minDistance: 0.45,
-      maxDistance: 12,
+      maxDistance: 10,
+      ...GROUNDED_INDOOR_CAMERA_BOUNDS,
     };
   }
 
@@ -929,22 +972,56 @@ export function buildBuildingCameraPreset(
     const fx = asset.focusLocal[0];
     const fz = asset.focusLocal[2];
     const len = Math.hypot(fx, fz) || 1;
-    extCamLocal = [(fx / len) * 16, 4.2, (fz / len) * 16];
+    extCamLocal = [(fx / len) * 16, 3.2, (fz / len) * 16];
   } else {
-    extCamLocal = [0, 4.5, -16];
+    extCamLocal = [0, 3.2, -16];
   }
   const extTgtLocal: Vec3Tuple = asset.exteriorTargetLocal ?? [0, 2.2, 0];
   return {
     id: `${asset.entity_id}:exterior`,
+    zone: "jongno",
     label_ko: asset.label_ko,
     place_id: asset.entity_id,
     enterable: asset.enterable,
     position: localToWorldPoint(asset, extCamLocal),
     target: localToWorldPoint(asset, extTgtLocal),
     minDistance: 3,
-    maxDistance: 95,
+    maxDistance: 34,
+    ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
   };
 }
+
+/**
+ * Base assets rendered while walking in Jongno (omits far-horizon GGC silhouette,
+ * because GGC is reached directly via Historical Map fast-travel rather than shown in Jongno sightline).
+ */
+export const JONGNO_VISIBLE_BASE_ASSETS: readonly WorldModelAsset[] =
+  WORLD_BASE_ASSETS.filter((a) => a.entity_id !== "zone_horizon_ggc");
+
+/** Stage 0 first-view IDs actually mounted on Jongno entry (excludes unmounted far-horizon GGC LOD). */
+export const JONGNO_FIRST_VIEW_ASSET_IDS: readonly string[] =
+  FIRST_VIEW_ASSET_ORDER.filter((id) => id !== "zone_horizon_ggc_lod");
+
+/**
+ * Full 1:1 Hero Plaza GLB for Joseon Government-General Building (`zone_horizon_ggc.v1.glb`),
+ * mounted cleanly at origin `[0, 0, 0]` when the user teleports via the historical map.
+ */
+export const ZONE_HORIZON_GGC_HERO_ASSET: WorldModelAsset = {
+  id: "zone_horizon_ggc_hero",
+  entity_id: "zone_horizon_ggc",
+  label_ko: "조선총독부 앞 광장",
+  url: withAssetVersion("/models/zone_horizon_ggc.v1.glb"),
+  tier: "background",
+  coreRequired: false,
+  loadStage: "first_view",
+  priorityRank: 1,
+  enterable: false,
+  interactiveZone: true,
+  position: [0, 0, 0],
+  rotationYDeg: 0,
+  spawnLocal: [0, 0, 54.5],
+  focusLocal: [0, 22, 26],
+};
 
 /**
  * Default Jongno Street arrival camera after landing mirror transition:
@@ -954,27 +1031,102 @@ export function buildBuildingCameraPreset(
  */
 export const JONGNO_STREET_BOOKSTORE_PRESET: CameraPreset = {
   id: "jongno_street_bookstore",
+  zone: "jongno",
   label_ko: "종로 3정목 · 책방 앞 거리",
   place_id: null,
   enterable: false,
-  position: [67.0, 3.6, 0.5],
+  position: [67.0, 2.8, 0.5],
   target: [75.8, 2.1, 15.2],
   minDistance: 2.0,
-  maxDistance: 120,
+  maxDistance: 30,
+  ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
 };
 
 export const JONGNO_INTERSECTION_PRESET: CameraPreset = {
   id: "jongno_intersection",
+  zone: "jongno",
   label_ko: "단성사 네거리 (종로 × 돈화문로)",
   place_id: null,
   enterable: false,
-  position: [0, 4.8, 18.0],
+  position: [0, 3.0, 18.0],
   target: [8.0, 2.5, -24.0],
   minDistance: 2.5,
-  maxDistance: 140,
+  maxDistance: 36,
+  ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
 };
 
 export const PLACE_BOOKSTORE_ASSET = ASSET_BY_ENTITY.get("place_bookstore")!;
+export const PLACE_DANSEONGSA_ASSET = ASSET_BY_ENTITY.get("place_danseongsa")!;
+
+/** Street-level arrival preset directly in front of Danseongsa when selected on the historical map. */
+export const DANSEONGSA_FRONT_PRESET: CameraPreset = {
+  id: "danseongsa_front",
+  zone: "jongno",
+  label_ko: "단성사 앞 (종로 3가)",
+  place_id: "place_danseongsa",
+  enterable: false,
+  position: localToWorldPoint(PLACE_DANSEONGSA_ASSET, [-4.5, 2.6, 20.5]),
+  target: localToWorldPoint(PLACE_DANSEONGSA_ASSET, [0, 4.2, 4.0]),
+  minDistance: 3.0,
+  maxDistance: 32,
+  ...GROUNDED_OUTDOOR_CAMERA_BOUNDS,
+};
+
+/** Plaza-level arrival preset directly in front of the 1:1 Joseon Government-General Building (`zone_horizon_ggc.v1.glb`). */
+export const GGC_PLAZA_PRESET: CameraPreset = {
+  id: "ggc_plaza_front",
+  zone: "ggc",
+  label_ko: "조선총독부 앞 (경복궁 앞 광장)",
+  place_id: "zone_horizon_ggc",
+  enterable: false,
+  position: [0, 2.3, 54.5],
+  target: [0, 14.5, 10.0],
+  minDistance: 12.0,
+  maxDistance: 58.0,
+  ...GROUNDED_GGC_PLAZA_CAMERA_BOUNDS,
+};
+
+export interface HistoricalMapLandmark {
+  id: WorldZoneId;
+  entity_id: string;
+  name_ko: string;
+  location_ko: string;
+  /** Exact normalized percentage coordinates on `/images/map_1927_sigado.webp` (1280x832). */
+  mapXPercent: number;
+  mapYPercent: number;
+  cutoutImageUrl: string;
+  cutoutWidthPercent: number;
+}
+
+/** Verified landmark positions on the cropped 1927 Gyeongseong city map (`H-TRNS-67483-785`). */
+export const HISTORICAL_MAP_LANDMARKS: readonly HistoricalMapLandmark[] = [
+  {
+    id: "ggc",
+    entity_id: "zone_horizon_ggc",
+    name_ko: "조선총독부",
+    location_ko: "조선총독부 앞 (경복궁 앞 광장)",
+    mapXPercent: 27.84,
+    mapYPercent: 38.79,
+    cutoutImageUrl: "/images/landmark_ggc_cutout.webp",
+    cutoutWidthPercent: 19.2,
+  },
+  {
+    id: "jongno",
+    entity_id: "place_danseongsa",
+    name_ko: "단성사",
+    location_ko: "단성사 앞 (종로 3가)",
+    mapXPercent: 73.03,
+    mapYPercent: 74.7,
+    cutoutImageUrl: "/images/landmark_danseongsa_cutout.webp",
+    cutoutWidthPercent: 14.1,
+  },
+];
+
+/** Gwanghwamun intersection elbow connecting GGC -> Gwanghwamun-tong -> Jongno -> Danseongsa on the 1927 map. */
+export const HISTORICAL_MAP_ROUTE_ELBOW = {
+  xPercent: 27.84,
+  yPercent: 77.06,
+} as const;
 
 export const PLACE_BOOKSTORE_INTERIOR_PRESET: CameraPreset =
   buildBuildingCameraPreset(PLACE_BOOKSTORE_ASSET, "enter");

@@ -9,12 +9,14 @@ import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
 import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
+  JONGNO_VISIBLE_BASE_ASSETS,
   PLACE_BOOKSTORE_ASSET,
-  WORLD_BASE_ASSETS,
   WORLD_BUILDING_ASSETS,
+  ZONE_HORIZON_GGC_HERO_ASSET,
   localToWorldPoint,
   type CameraPreset,
   type WorldModelAsset,
+  type WorldZoneId,
 } from "../../lib/world-scene-catalog.ts";
 import type {
   DiurnalPhase,
@@ -40,6 +42,7 @@ interface WorldCanvasProps {
   inspectablePlacementIds: ReadonlySet<string>;
   selectedPlacementId: string | null;
   activePlaceId: string | null;
+  activeZone: WorldZoneId;
   cameraPreset: CameraPreset;
   cameraPresetNonce: number;
   diurnalPhase: DiurnalPhase;
@@ -171,8 +174,6 @@ const MOVE_KEY_CODES = new Set([
   "KeyA",
   "KeyS",
   "KeyD",
-  "KeyQ",
-  "KeyE",
   "ArrowUp",
   "ArrowDown",
   "ArrowLeft",
@@ -201,6 +202,7 @@ function CameraController({
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const animatingRef = useRef(false);
   const initializedRef = useRef(false);
+  const prevZoneRef = useRef<WorldZoneId>(preset.zone);
   const desiredPosRef = useRef(new Vector3(...preset.position));
   const desiredTargetRef = useRef(new Vector3(...preset.target));
   const pressedKeysRef = useRef<Set<string>>(new Set());
@@ -240,8 +242,13 @@ function CameraController({
       preset.target[2],
     );
 
-    if (!initializedRef.current) {
+    const zoneChanged = prevZoneRef.current !== preset.zone;
+    prevZoneRef.current = preset.zone;
+
+    if (!initializedRef.current || zoneChanged) {
       initializedRef.current = true;
+      pressedKeysRef.current.clear();
+      wasMovingRef.current = false;
       camera.position.copy(desiredPosRef.current);
       if (controlsRef.current) {
         controlsRef.current.target.copy(desiredTargetRef.current);
@@ -336,10 +343,8 @@ function CameraController({
     const strafeInput =
       (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
       (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
-    const verticalInput =
-      (keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") ? 1 : 0);
 
-    if (forwardInput !== 0 || strafeInput !== 0 || verticalInput !== 0) {
+    if (forwardInput !== 0 || strafeInput !== 0) {
       animatingRef.current = false;
       wasMovingRef.current = true;
 
@@ -364,25 +369,24 @@ function CameraController({
       const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
       const baseSpeed = isInterior ? 3.2 : 11.5;
       const speed = sprint ? baseSpeed * 2.15 : baseSpeed;
-
       moveDelta.multiplyScalar(speed * clampedDelta);
-      if (verticalInput !== 0) {
-        const verticalSpeed = isInterior ? 2.0 : 6.0;
-        moveDelta.y = verticalInput * verticalSpeed * clampedDelta;
-      }
 
-      const nextCamX = Math.max(-175, Math.min(175, camera.position.x + moveDelta.x));
-      const nextCamY = Math.max(0.55, Math.min(115, camera.position.y + moveDelta.y));
-      const nextCamZ = Math.max(-175, Math.min(175, camera.position.z + moveDelta.z));
+      const minX = preset.zone === "ggc" ? -30 : -175;
+      const maxX = preset.zone === "ggc" ? 30 : 175;
+      const minZ = preset.zone === "ggc" ? 28 : -175;
+      const maxZ = preset.zone === "ggc" ? 66 : 175;
+
+      const nextCamX = Math.max(minX, Math.min(maxX, camera.position.x + moveDelta.x));
+      const nextCamY = Math.max(preset.minCameraY, Math.min(preset.maxCameraY, camera.position.y));
+      const nextCamZ = Math.max(minZ, Math.min(maxZ, camera.position.z + moveDelta.z));
 
       const appliedX = nextCamX - camera.position.x;
-      const appliedY = nextCamY - camera.position.y;
       const appliedZ = nextCamZ - camera.position.z;
 
       camera.position.set(nextCamX, nextCamY, nextCamZ);
       controls.target.set(
         controls.target.x + appliedX,
-        Math.max(0.2, Math.min(110, controls.target.y + appliedY)),
+        Math.max(preset.minTargetY, Math.min(preset.maxTargetY, controls.target.y)),
         controls.target.z + appliedZ,
       );
       controls.update();
@@ -394,22 +398,58 @@ function CameraController({
       reportCamera();
     }
 
-    if (!animatingRef.current) return;
-
-    const alpha = 1 - Math.exp(-clampedDelta * 5.2);
-    camera.position.lerp(desiredPosRef.current, alpha);
-    controls.target.lerp(desiredTargetRef.current, alpha);
-    controls.update();
-
-    if (
-      camera.position.distanceToSquared(desiredPosRef.current) < 0.002 &&
-      controls.target.distanceToSquared(desiredTargetRef.current) < 0.002
-    ) {
-      camera.position.copy(desiredPosRef.current);
-      controls.target.copy(desiredTargetRef.current);
+    if (animatingRef.current) {
+      const alpha = 1 - Math.exp(-clampedDelta * 5.2);
+      camera.position.lerp(desiredPosRef.current, alpha);
+      controls.target.lerp(desiredTargetRef.current, alpha);
       controls.update();
-      animatingRef.current = false;
-      reportCamera();
+
+      if (
+        camera.position.distanceToSquared(desiredPosRef.current) < 0.002 &&
+        controls.target.distanceToSquared(desiredTargetRef.current) < 0.002
+      ) {
+        camera.position.copy(desiredPosRef.current);
+        controls.target.copy(desiredTargetRef.current);
+        controls.update();
+        animatingRef.current = false;
+        reportCamera();
+      }
+    }
+
+    // Enforce grounded pedestrian height & bounds every frame (eliminates aerial/drone camera flight).
+    let clamped = false;
+    if (camera.position.y < preset.minCameraY) {
+      camera.position.y = preset.minCameraY;
+      clamped = true;
+    } else if (camera.position.y > preset.maxCameraY) {
+      camera.position.y = preset.maxCameraY;
+      clamped = true;
+    }
+    if (controls.target.y < preset.minTargetY) {
+      controls.target.y = preset.minTargetY;
+      clamped = true;
+    } else if (controls.target.y > preset.maxTargetY) {
+      controls.target.y = preset.maxTargetY;
+      clamped = true;
+    }
+    if (preset.zone === "ggc") {
+      if (camera.position.x < -30) {
+        camera.position.x = -30;
+        clamped = true;
+      } else if (camera.position.x > 30) {
+        camera.position.x = 30;
+        clamped = true;
+      }
+      if (camera.position.z < 28) {
+        camera.position.z = 28;
+        clamped = true;
+      } else if (camera.position.z > 66) {
+        camera.position.z = 66;
+        clamped = true;
+      }
+    }
+    if (clamped) {
+      controls.update();
     }
   });
 
@@ -421,11 +461,13 @@ function CameraController({
       enableRotate={!isModalOpen}
       enableZoom={!isModalOpen}
       enablePan={!isModalOpen}
+      screenSpacePanning={false}
       enableDamping
       dampingFactor={0.08}
       minDistance={preset.minDistance}
       maxDistance={preset.maxDistance}
-      maxPolarAngle={Math.PI / 2 - 0.03}
+      minPolarAngle={preset.minPolarAngle}
+      maxPolarAngle={preset.maxPolarAngle}
       onStart={() => {
         animatingRef.current = false;
       }}
@@ -442,6 +484,7 @@ export function WorldCanvas({
   inspectablePlacementIds,
   selectedPlacementId,
   activePlaceId,
+  activeZone,
   cameraPreset,
   cameraPresetNonce,
   diurnalPhase,
@@ -525,68 +568,100 @@ export function WorldCanvas({
         shadow-camera-bottom={-130}
       />
 
-      {/* Bookstore interior illumination so 『님의 침묵』 & wooden shelves read clearly */}
-      <pointLight
-        position={[bookstoreLightPos[0], bookstoreLightPos[1], bookstoreLightPos[2]]}
-        intensity={isDay ? 2.4 : 4.2}
-        distance={11}
-        decay={1.6}
-        color="#ffe2b4"
-      />
-
-      {/* Real 300x300m Jongno terrain, Tier-3 quadrant backgrounds & mountain horizon */}
-      {WORLD_BASE_ASSETS.map((asset) => (
-        <WorldModelNode
-          key={asset.id}
-          asset={asset}
-          retryNonce={assetRetryNonces[asset.id] ?? 0}
-          diurnalPhase={diurnalPhase}
-          selectedPlacementId={selectedPlacementId}
-          activePlaceId={activePlaceId}
-          inspectablePlacementIds={inspectablePlacementIds}
-          onStatusChange={onAssetStatusChange}
-          onSelectItem={onSelectEmbeddedItem}
-          onEnterPlace={onEnterPlace}
-          onFocusExterior={onFocusExterior}
+      {/* Bookstore interior illumination (Jongno zone only) */}
+      {activeZone === "jongno" && (
+        <pointLight
+          position={[bookstoreLightPos[0], bookstoreLightPos[1], bookstoreLightPos[2]]}
+          intensity={isDay ? 2.4 : 4.2}
+          distance={11}
+          decay={1.6}
+          color="#ffe2b4"
         />
-      ))}
+      )}
 
-      {/* Real Tier 1 enterable buildings (bookstore, danseongsa, seolleongtang, ...) & Tier 2 exterior buildings */}
-      {WORLD_BUILDING_ASSETS.map((asset) => (
-        <WorldModelNode
-          key={asset.id}
-          asset={asset}
-          retryNonce={assetRetryNonces[asset.id] ?? 0}
-          diurnalPhase={diurnalPhase}
-          selectedPlacementId={selectedPlacementId}
-          activePlaceId={activePlaceId}
-          inspectablePlacementIds={inspectablePlacementIds}
-          onStatusChange={onAssetStatusChange}
-          onEmbeddedPlacements={onEmbeddedPlacements}
-          onSelectItem={onSelectEmbeddedItem}
-          onEnterPlace={onEnterPlace}
-          onFocusExterior={onFocusExterior}
-        />
-      ))}
+      {activeZone === "jongno" ? (
+        <>
+          {/* Real 300x300m Jongno terrain, Tier-3 quadrant backgrounds & mountain horizon (GGC omitted from intersection sightline) */}
+          {JONGNO_VISIBLE_BASE_ASSETS.map((asset) => (
+            <WorldModelNode
+              key={asset.id}
+              asset={asset}
+              retryNonce={assetRetryNonces[asset.id] ?? 0}
+              diurnalPhase={diurnalPhase}
+              selectedPlacementId={selectedPlacementId}
+              activePlaceId={activePlaceId}
+              inspectablePlacementIds={inspectablePlacementIds}
+              onStatusChange={onAssetStatusChange}
+              onSelectItem={onSelectEmbeddedItem}
+              onEnterPlace={onEnterPlace}
+              onFocusExterior={onFocusExterior}
+            />
+          ))}
 
-      {/* Standalone manifest placements NOT already embedded inside a loaded building GLB */}
-      {standalonePlacements.map((placement) => (
-        <PlacementMesh
-          key={placement.placement_id}
-          placement={placement}
-          retryNonce={placementRetryNonce}
-          isSelected={placement.placement_id === selectedPlacementId}
-          onSelect={onSelectManifestPlacement}
-          onModelStatusChange={onModelStatusChange}
-          onGlbError={onGlbError}
-        />
-      ))}
+          {/* Real Tier 1 enterable buildings (bookstore, danseongsa, seolleongtang, ...) & Tier 2 exterior buildings */}
+          {WORLD_BUILDING_ASSETS.map((asset) => (
+            <WorldModelNode
+              key={asset.id}
+              asset={asset}
+              retryNonce={assetRetryNonces[asset.id] ?? 0}
+              diurnalPhase={diurnalPhase}
+              selectedPlacementId={selectedPlacementId}
+              activePlaceId={activePlaceId}
+              inspectablePlacementIds={inspectablePlacementIds}
+              onStatusChange={onAssetStatusChange}
+              onEmbeddedPlacements={onEmbeddedPlacements}
+              onSelectItem={onSelectEmbeddedItem}
+              onEnterPlace={onEnterPlace}
+              onFocusExterior={onFocusExterior}
+            />
+          ))}
+
+          {/* Standalone manifest placements NOT already embedded inside a loaded building GLB */}
+          {standalonePlacements.map((placement) => (
+            <PlacementMesh
+              key={placement.placement_id}
+              placement={placement}
+              retryNonce={placementRetryNonce}
+              isSelected={placement.placement_id === selectedPlacementId}
+              onSelect={onSelectManifestPlacement}
+              onModelStatusChange={onModelStatusChange}
+              onGlbError={onGlbError}
+            />
+          ))}
+        </>
+      ) : (
+        <>
+          {/* Full 1:1 Hero Plaza GLB for Joseon Government-General Building reached via Historical Map fast-travel */}
+          <WorldModelNode
+            key={ZONE_HORIZON_GGC_HERO_ASSET.id}
+            asset={ZONE_HORIZON_GGC_HERO_ASSET}
+            retryNonce={assetRetryNonces[ZONE_HORIZON_GGC_HERO_ASSET.id] ?? 0}
+            diurnalPhase={diurnalPhase}
+            selectedPlacementId={selectedPlacementId}
+            activePlaceId={activePlaceId}
+            inspectablePlacementIds={inspectablePlacementIds}
+            onStatusChange={onAssetStatusChange}
+            onSelectItem={onSelectEmbeddedItem}
+            onEnterPlace={onEnterPlace}
+            onFocusExterior={onFocusExterior}
+          />
+          {!isDay && (
+            <pointLight
+              position={[0, 14, 38]}
+              intensity={6.5}
+              distance={95}
+              decay={1.4}
+              color="#ffdca0"
+            />
+          )}
+        </>
+      )}
 
       <CameraController
         preset={cameraPreset}
         nonce={cameraPresetNonce}
         isModalOpen={isModalOpen}
-        isInterior={activePlaceId !== null}
+        isInterior={activePlaceId !== null && activeZone === "jongno"}
         onCameraSettled={onCameraSettled}
       />
 

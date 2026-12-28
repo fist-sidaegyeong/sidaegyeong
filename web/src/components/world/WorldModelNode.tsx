@@ -352,7 +352,10 @@ export function WorldModelNode({
     return null;
   }
 
-  const isInteractiveBuilding = asset.tier === "tier_1" || asset.tier === "tier_2";
+  const isInteractiveBuilding =
+    asset.tier === "tier_1" ||
+    asset.tier === "tier_2" ||
+    Boolean(asset.interactiveZone);
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     if (!isInteractiveBuilding) return;
@@ -402,7 +405,10 @@ export function WorldModelNode({
       }
       return;
     }
-    if (asset.enterable && activePlaceId !== asset.entity_id) {
+    if (
+      (asset.enterable && activePlaceId !== asset.entity_id) ||
+      asset.interactiveZone
+    ) {
       document.body.style.cursor = "pointer";
     }
   };
