@@ -1,6 +1,6 @@
 # 시대경 팀 준비
 
-각자 최신 main에서 작업별로 새 브랜치를 만든다. 예를 들어 docs/world-handoff에서 인계 문서만 편집한다. 다른 사람의 브랜치나 main에 직접 쓰지 않는다. 아래 예시에서 파일명과 브랜치명을 본인 작업에 맞춘다. 작업 전 변경과 미추적 파일이 있으면 멈춘다.
+작업 하나에 브랜치 하나와 PR 하나를 쓴다. 최신 main에서 시작한다. 예를 들어 docs/world-handoff에서 인계 문서만 편집한다. 다른 사람의 브랜치나 main에 직접 쓰지 않는다. 아래 예시에서 파일명과 브랜치명을 본인 작업에 맞춘다. 작업 전 변경과 미추적 파일이 있으면 멈춘다.
 
 ```sh
 git status --short
@@ -21,10 +21,10 @@ git commit --only -m 'Document world handoff' -- TEAM.md
 git log --oneline origin/main..HEAD
 git diff --stat origin/main...HEAD
 git push -u origin HEAD:refs/heads/docs/world-handoff
-gh pr create --base main --head docs/world-handoff --title 'World handoff' --body '월드 인계 항목을 확인해 주세요.'
+gh pr create --base main --head docs/world-handoff --title 'World handoff' --body '범위 — 월드 인계 문서 | 담당 — 작성자 | 할 일 — 노드 대응 확인 | 확인 결과 — diff 검사 통과'
 ```
 
-PR에서 변경 파일과 검증 결과를 공유하고 다른 팀원의 확인을 받는다. 배포와 D1 쓰기는 서준 담당이다. schema561/README.md의 세 파일 허용 목록은 심사용 DB 자료에 적용한다. 루트 공통 준비 파일은 별도로 검토한다.
+PR 본문에 범위·담당·할 일·확인 결과를 기록하고 갱신한다. 후속 수정도 같은 브랜치에서 작업 단위로 커밋하고 `git push`한다. 기존 검사가 통과하고 충돌과 수정 요청을 해결하면 GitHub에서 바로 main에 병합한다. 다음 작업은 최신 main에서 새 브랜치로 시작한다. 배포와 D1 쓰기는 서준 담당이다. schema561/README.md의 세 파일 허용 목록은 심사용 DB 자료에 적용한다. 루트 공통 준비 파일은 별도로 검토한다.
 
 ## 개발 환경
 
