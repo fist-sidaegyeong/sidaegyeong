@@ -278,14 +278,14 @@
 .mirror-portal-anchor {
   position: absolute;
   left: 50%;
-  top: 48%;
+  top: 44%;
   transform: translate(-50%, -50%);
   z-index: 24;
   display: flex;
   flex-direction: column;
   align-items: center;
   pointer-events: none;
-  transition: top 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: top 1.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .mirror-portal-anchor.is-rewind-mirror {
@@ -316,6 +316,8 @@
 .mirror-state--mirror {
   width: var(--ring-mirror);
   height: var(--ring-mirror);
+  transform: scale(var(--rewind-zoom, 1));
+  will-change: transform;
 }
 
 .mirror-state--expanding_out {
@@ -628,11 +630,15 @@
 }
 
 .opening-emblem-caption {
-  margin-top: calc(var(--ring-small) * 0.045);
+  position: absolute;
+  top: calc(100% + var(--ring-small) * 0.045);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  white-space: nowrap;
   opacity: 0;
   transition: opacity 0.24s ease;
 }
@@ -642,9 +648,18 @@
 }
 
 .brush-hanja--opening {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24em;
   font-size: calc(var(--ring-small) * 0.3);
-  letter-spacing: 0.24em;
-  padding-left: 0.24em;
+  letter-spacing: 0;
+  padding-left: 0;
+}
+
+.brush-hanja-char {
+  display: inline-block;
+  will-change: transform, opacity, clip-path, filter;
 }
 
 .opening-en-sub {

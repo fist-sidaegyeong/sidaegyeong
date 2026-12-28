@@ -7,9 +7,16 @@ import type { WorldRenderMode } from "./world-bridge.ts";
 
 export const CROSSFADE_SEC = 0.48;
 export const RESIDENT_MIN_VISIBLE_MS = 2_000;
-export const OPENING_HOLD_SEC = 3.5;
+export const CIRCLE_DRAW_START_SEC = 0.6;
+export const CIRCLE_DRAW_DURATION_SEC = 3.0;
+export const HANJA_DRAW_START_SEC = 1.6;
+export const HANJA_DRAW_DURATION_SEC = 3.0;
+export const OPENING_PAUSE_AFTER_DRAW_SEC = 1.0;
+export const OPENING_HOLD_SEC =
+  HANJA_DRAW_START_SEC + HANJA_DRAW_DURATION_SEC + OPENING_PAUSE_AFTER_DRAW_SEC; // 5.6s
+export const ZOOM_TO_MIRROR_DURATION_SEC = 1.6;
 export const ZOOM_IN_DURATION_SEC = 2.4;
-export const STORY_END_SEC = 15.2;
+export const STORY_END_SEC = 18.2;
 export const REDUCED_MOTION_STORY_END_SEC = 5.2;
 
 export type StoryCutId =
@@ -61,6 +68,12 @@ export interface StoryFrameView {
   transitionPulse: number;
   /** Continuous [0..1] story progress for slow outer-panorama camera push. */
   outerProgress: number;
+  /** 0..1 brush draw-in progress for the pure-white Rakkojae organic circle (0.6s -> 3.6s). */
+  circleDrawProgress: number;
+  /** 0..1 brush draw-in progress for `時代鏡` calligraphy (1.6s -> 4.6s, 1s after circle). */
+  hanjaDrawProgress: number;
+  /** Smooth 0..1 opacity for the opening `時代鏡` block (fades out gently as slow zoom-in begins). */
+  openingTitleOpacity: number;
   /** Whether the documentary kinetic era HUD & timeline rail are visible (02..08). */
   showTicks: boolean;
   /** Whether central 01 Hanja title & subtitle are visible. */
@@ -110,7 +123,7 @@ export function computeStoryFrame(
   const outerProgress = clamp01(t / STORY_END_SEC);
 
   if (reducedMotion) {
-    if (t < OPENING_HOLD_SEC) {
+    if (t < 3.5) {
       return {
         cut: "01",
         outerPhoto: "2026",
@@ -126,6 +139,9 @@ export function computeStoryFrame(
         eraLocalProgress: 0,
         transitionPulse: 0,
         outerProgress: 0,
+        circleDrawProgress: 1,
+        hanjaDrawProgress: 1,
+        openingTitleOpacity: 1,
         showTicks: false,
         showOpeningTitle: true,
         showTopRightLabel: false,
@@ -151,6 +167,9 @@ export function computeStoryFrame(
         eraLocalProgress: 0,
         transitionPulse: 0,
         outerProgress: 0,
+        circleDrawProgress: 1,
+        hanjaDrawProgress: 1,
+        openingTitleOpacity: 0,
         showTicks: true,
         showOpeningTitle: false,
         showTopRightLabel: false,
@@ -175,6 +194,9 @@ export function computeStoryFrame(
       eraLocalProgress: 0,
       transitionPulse: 0,
       outerProgress: 1,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: false,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -185,8 +207,20 @@ export function computeStoryFrame(
     };
   }
 
-  // 01: 0.00 - 3.50s (3.5s serene opening pause: centered Rakkojae white lens + 時代鏡)
+  // 01: 0.00 - 5.60s
+  // - 0.00 - 0.60s: pure 2026 Seoul + top-left SIDAEGYEONG/시대경 only
+  // - 0.60 - 3.60s: Rakkojae white organic circle draws over 3.0s
+  // - 1.60 - 4.60s: `時代鏡` calligraphy draws in parallel over 3.0s (1.0s delayed)
+  // - 4.60 - 5.60s: 1.0s serene completed pause before slow zoom-in
   if (t < OPENING_HOLD_SEC) {
+    const circleRaw = clamp01(
+      (t - CIRCLE_DRAW_START_SEC) / CIRCLE_DRAW_DURATION_SEC,
+    );
+    const hanjaRaw = clamp01(
+      (t - HANJA_DRAW_START_SEC) / HANJA_DRAW_DURATION_SEC,
+    );
+    const circleDrawProgress = easeInOutCubic(circleRaw);
+    const hanjaDrawProgress = easeInOutCubic(hanjaRaw);
     return {
       cut: "01",
       outerPhoto: "2026",
@@ -202,8 +236,11 @@ export function computeStoryFrame(
       eraLocalProgress: clamp01(t / OPENING_HOLD_SEC),
       transitionPulse: 0,
       outerProgress,
+      circleDrawProgress,
+      hanjaDrawProgress,
+      openingTitleOpacity: hanjaRaw > 0 ? 1 : 0,
       showTicks: false,
-      showOpeningTitle: t < 3.25,
+      showOpeningTitle: t >= HANJA_DRAW_START_SEC,
       showTopRightLabel: false,
       yearLabel: null,
       yearSuffix: null,
@@ -212,9 +249,11 @@ export function computeStoryFrame(
     };
   }
 
-  // 01b: 3.50 - 4.20s (clear opening Hanja first, smooth 0.70s centered lens expansion)
-  if (t < 4.2) {
-    const p = easeInOutCubic((t - OPENING_HOLD_SEC) / 0.7);
+  // 01b: 5.60 - 7.20s (1.60s slow zoom-in while `時代鏡` gently fades away)
+  if (t < 7.2) {
+    const raw = clamp01((t - OPENING_HOLD_SEC) / ZOOM_TO_MIRROR_DURATION_SEC);
+    const p = easeInOutCubic(raw);
+    const fadeOutTitle = 1 - clamp01((t - OPENING_HOLD_SEC) / 0.55);
     return {
       cut: "01b",
       outerPhoto: "2026",
@@ -228,8 +267,11 @@ export function computeStoryFrame(
       eraFloatIndex: 0,
       eraProgress: 0,
       eraLocalProgress: p,
-      transitionPulse: pulseBell(p) * 0.45,
+      transitionPulse: pulseBell(raw) * 0.35,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: fadeOutTitle,
       showTicks: false,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -240,10 +282,10 @@ export function computeStoryFrame(
     };
   }
 
-  // 02: 4.20 - 5.20s (2026 / 서울)
-  if (t < 5.2) {
-    const local = clamp01((t - 4.2) / 1.0);
-    const hideBeforeNext = t >= 5.12;
+  // 02: 7.20 - 8.20s (2026 / 서울)
+  if (t < 8.2) {
+    const local = clamp01((t - 7.2) / 1.0);
+    const hideBeforeNext = t >= 8.12;
     return {
       cut: "02",
       outerPhoto: "2026",
@@ -259,6 +301,9 @@ export function computeStoryFrame(
       eraLocalProgress: local,
       transitionPulse: 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -269,12 +314,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 03: 5.20 - 6.60s (2008 / 서울, 0.48s optical dolly transition)
-  if (t < 6.6) {
-    const fade = clamp01((t - 5.2) / CROSSFADE_SEC);
+  // 03: 8.20 - 9.60s (2008 / 서울, 0.48s optical dolly transition)
+  if (t < 9.6) {
+    const fade = clamp01((t - 8.2) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 6.52;
+    const hideBeforeNext = t >= 9.52;
     const eraFloat = eased;
     return {
       cut: "03",
@@ -288,9 +333,12 @@ export function computeStoryFrame(
       dialAngleDeg: -60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 5.2) / 1.4),
+      eraLocalProgress: clamp01((t - 8.2) / 1.4),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -301,12 +349,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 04: 6.60 - 7.90s (1998 / 서울)
-  if (t < 7.9) {
-    const fade = clamp01((t - 6.6) / CROSSFADE_SEC);
+  // 04: 9.60 - 10.90s (1998 / 서울)
+  if (t < 10.9) {
+    const fade = clamp01((t - 9.6) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 7.82;
+    const hideBeforeNext = t >= 10.82;
     const eraFloat = 1 + eased;
     return {
       cut: "04",
@@ -320,9 +368,12 @@ export function computeStoryFrame(
       dialAngleDeg: -60 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 6.6) / 1.3),
+      eraLocalProgress: clamp01((t - 9.6) / 1.3),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -333,12 +384,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 05: 7.90 - 9.20s (1984 / 서울)
-  if (t < 9.2) {
-    const fade = clamp01((t - 7.9) / CROSSFADE_SEC);
+  // 05: 10.90 - 12.20s (1984 / 서울)
+  if (t < 12.2) {
+    const fade = clamp01((t - 10.9) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 9.12;
+    const hideBeforeNext = t >= 12.12;
     const eraFloat = 2 + eased;
     return {
       cut: "05",
@@ -352,9 +403,12 @@ export function computeStoryFrame(
       dialAngleDeg: -120 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 7.9) / 1.3),
+      eraLocalProgress: clamp01((t - 10.9) / 1.3),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -365,12 +419,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 06: 9.20 - 10.50s (1952 / 서울)
-  if (t < 10.5) {
-    const fade = clamp01((t - 9.2) / CROSSFADE_SEC);
+  // 06: 12.20 - 13.50s (1952 / 서울)
+  if (t < 13.5) {
+    const fade = clamp01((t - 12.2) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 10.42;
+    const hideBeforeNext = t >= 13.42;
     const eraFloat = 3 + eased;
     return {
       cut: "06",
@@ -384,9 +438,12 @@ export function computeStoryFrame(
       dialAngleDeg: -180 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 9.2) / 1.3),
+      eraLocalProgress: clamp01((t - 12.2) / 1.3),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -397,9 +454,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 07: 10.50 - 11.20s (0.70s monochrome 1952 -> 1926 threshold blend)
-  if (t < 11.2) {
-    const fade = clamp01((t - 10.5) / 0.7);
+  // 07: 13.50 - 14.20s (0.70s monochrome 1952 -> 1926 threshold blend)
+  if (t < 14.2) {
+    const fade = clamp01((t - 13.5) / 0.7);
     const eased = easeInOutCubic(fade);
     const eraFloat = 4 + eased;
     return {
@@ -417,6 +474,9 @@ export function computeStoryFrame(
       eraLocalProgress: fade,
       transitionPulse: pulseBell(fade),
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -427,8 +487,8 @@ export function computeStoryFrame(
     };
   }
 
-  // 08: 11.20 - 12.80s (1.60s dignified arrival beat on monochrome 1926년경 / 경성)
-  if (t < 12.8) {
+  // 08: 14.20 - 15.80s (1.60s dignified arrival beat on monochrome 1926년경 / 경성)
+  if (t < 15.8) {
     return {
       cut: "08",
       outerPhoto: "2026",
@@ -441,9 +501,12 @@ export function computeStoryFrame(
       dialAngleDeg: -300,
       eraFloatIndex: 5,
       eraProgress: 1,
-      eraLocalProgress: clamp01((t - 11.2) / 1.6),
+      eraLocalProgress: clamp01((t - 14.2) / 1.6),
       transitionPulse: 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -454,9 +517,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 08_expand: 12.80 - 15.20s (slow, majestic 2.40s cinematic zoom-in into 1926 Gyeongseong)
+  // 08_expand: 15.80 - 18.20s (slow, majestic 2.40s cinematic zoom-in into 1926 Gyeongseong)
   if (t < STORY_END_SEC) {
-    const p = easeInOutCubic((t - 12.8) / ZOOM_IN_DURATION_SEC);
+    const p = easeInOutCubic((t - 15.8) / ZOOM_IN_DURATION_SEC);
     return {
       cut: "08_expand",
       outerPhoto: "2026",
@@ -472,6 +535,9 @@ export function computeStoryFrame(
       eraLocalProgress: p,
       transitionPulse: 0,
       outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
       showTicks: false,
       showOpeningTitle: false,
       showTopRightLabel: false,
@@ -482,7 +548,7 @@ export function computeStoryFrame(
     };
   }
 
-  // 09: 15.20s+ (monochrome full panorama + resident message)
+  // 09: 18.20s+ (monochrome full panorama + resident message)
   return {
     cut: "09",
     outerPhoto: "1926",
@@ -498,6 +564,9 @@ export function computeStoryFrame(
     eraLocalProgress: 1,
     transitionPulse: 0,
     outerProgress: 1,
+    circleDrawProgress: 1,
+    hanjaDrawProgress: 1,
+    openingTitleOpacity: 0,
     showTicks: false,
     showOpeningTitle: false,
     showTopRightLabel: false,

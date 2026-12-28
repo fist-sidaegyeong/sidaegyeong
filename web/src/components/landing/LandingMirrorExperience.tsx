@@ -48,18 +48,22 @@ const ALL_PHOTO_KEYS: readonly TimelinePhotoKey[] = [
 ];
 
 const PREVIEW_CUT_TIME: Record<string, number> = {
-  "01": 1.2,
-  "01b": 3.85,
-  "02": 4.6,
-  "03": 5.9,
-  "04": 7.3,
-  "05": 8.6,
-  "06": 9.9,
-  "07": 10.85,
-  "08": 12.0,
-  "08_expand": 14.0,
-  "09": 15.5,
+  "00": 0.2,
+  "01_draw": 2.6,
+  "01": 5.1,
+  "01b": 6.4,
+  "02": 7.7,
+  "03": 8.9,
+  "04": 10.3,
+  "05": 11.6,
+  "06": 12.9,
+  "07": 13.85,
+  "08": 15.0,
+  "08_expand": 17.0,
+  "09": 18.5,
 };
+
+const HANJA_CHARS = ["時", "代", "鏡"] as const;
 
 interface EraChapterItem {
   key: TimelinePhotoKey;
@@ -127,19 +131,31 @@ function OrganicLensClipDefs() {
  */
 function RakkojaeOrganicRingSvg({
   isMirror,
+  drawProgress = 1,
   opacity = 1,
 }: {
   isMirror: boolean;
+  drawProgress?: number;
   opacity?: number;
 }) {
+  const p = clamp01Local(drawProgress);
+  if (p <= 0.001 || opacity <= 0.001) return null;
+
+  const mainDraw = clamp01Local(p / 0.94);
+  const rightPressDraw = clamp01Local((p - 0.2) / 0.34);
+  const bottomWispDraw = clamp01Local((p - 0.46) / 0.24);
+  const leftPressDraw = clamp01Local((p - 0.6) / 0.28);
+  const topWispDraw = clamp01Local((p - 0.78) / 0.22);
+  const entryFade = clamp01Local(p / 0.05);
+
   return (
     <svg
       className={`mirror-brush-svg ${isMirror ? "is-mirror" : "is-opening"}`}
       viewBox="0 0 240 240"
-      style={{ opacity }}
+      style={{ opacity: opacity * entryFade }}
       aria-hidden="true"
     >
-      {/* Primary crisp pure-white Rakkojae brush contour */}
+      {/* Primary crisp pure-white Rakkojae brush contour drawn smoothly over 3s */}
       <path
         d={ORGANIC_RING_PATH_240}
         fill="none"
@@ -147,38 +163,142 @@ function RakkojaeOrganicRingSvg({
         strokeWidth={isMirror ? "2.5" : "3.4"}
         strokeLinecap="round"
         strokeLinejoin="round"
+        pathLength={1}
+        strokeDasharray={1}
+        strokeDashoffset={1 - mainDraw}
       />
-      {/* Natural brush pressure emphasis along left & lower-right sweeps */}
-      <path
-        d="M 223 112 C 226 168, 184 218, 126 224"
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.92)"
-        strokeWidth={isMirror ? "3.1" : "4.2"}
-        strokeLinecap="round"
-      />
-      <path
-        d="M 24 156 C 12 118, 22 68, 58 36"
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.88)"
-        strokeWidth={isMirror ? "2.9" : "3.9"}
-        strokeLinecap="round"
-      />
-      {/* Expressive fine white brush-tip closure wisps at top & bottom */}
-      <path
-        d="M 88 21 C 114 10, 146 11, 169 24"
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.72)"
-        strokeWidth={isMirror ? "1.3" : "1.75"}
-        strokeLinecap="round"
-      />
-      <path
-        d="M 152 219 C 126 230, 96 229, 76 218"
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.64)"
-        strokeWidth={isMirror ? "1.15" : "1.55"}
-        strokeLinecap="round"
-      />
+      {/* Natural brush pressure emphasis along right/lower-right sweep */}
+      {rightPressDraw > 0.001 && (
+        <path
+          d="M 223 112 C 226 168, 184 218, 126 224"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.92)"
+          strokeWidth={isMirror ? "3.1" : "4.2"}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - rightPressDraw}
+          strokeOpacity={clamp01Local(rightPressDraw / 0.08)}
+        />
+      )}
+      {/* Expressive fine white brush-tip closure wisp at bottom */}
+      {bottomWispDraw > 0.001 && (
+        <path
+          d="M 152 219 C 126 230, 96 229, 76 218"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.64)"
+          strokeWidth={isMirror ? "1.15" : "1.55"}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - bottomWispDraw}
+          strokeOpacity={clamp01Local(bottomWispDraw / 0.1)}
+        />
+      )}
+      {/* Natural brush pressure emphasis along left sweep */}
+      {leftPressDraw > 0.001 && (
+        <path
+          d="M 24 156 C 12 118, 22 68, 58 36"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.88)"
+          strokeWidth={isMirror ? "2.9" : "3.9"}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - leftPressDraw}
+          strokeOpacity={clamp01Local(leftPressDraw / 0.08)}
+        />
+      )}
+      {/* Expressive fine white brush-tip closure wisp at top */}
+      {topWispDraw > 0.001 && (
+        <path
+          d="M 88 21 C 114 10, 146 11, 169 24"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.72)"
+          strokeWidth={isMirror ? "1.3" : "1.75"}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - topWispDraw}
+          strokeOpacity={clamp01Local(topWispDraw / 0.1)}
+        />
+      )}
     </svg>
+  );
+}
+
+/**
+ * Calligraphic 3-character staggered brush draw-in for `時代鏡` over 3.0s
+ * (starts 1.0s after the white circle begins drawing).
+ */
+function OpeningCalligraphyReveal({
+  hanjaDrawProgress,
+  opacity,
+}: {
+  hanjaDrawProgress: number;
+  opacity: number;
+}) {
+  if (hanjaDrawProgress <= 0.001 || opacity <= 0.001) return null;
+
+  const subOpacity = clamp01Local((hanjaDrawProgress - 0.72) / 0.28);
+
+  return (
+    <div
+      className="opening-emblem-caption is-visible"
+      style={{ opacity }}
+    >
+      <h1
+        className="brush-hanja brush-hanja--opening"
+        aria-label="시대경"
+      >
+        {HANJA_CHARS.map((ch, idx) => {
+          const start = idx * 0.27;
+          const span = 0.46;
+          const raw = clamp01Local((hanjaDrawProgress - start) / span);
+          const charP =
+            raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+          const topX = Math.min(115, charP * 145);
+          const botX = Math.min(115, Math.max(0, (charP - 0.18) * 145));
+          const blurPx = (1 - charP) * 3.4;
+          const dy = (1 - charP) * 6;
+          const scale = 1.04 - 0.04 * charP;
+
+          return (
+            <span
+              key={ch}
+              className="brush-hanja-char"
+              style={{
+                opacity: clamp01Local(charP * 1.45),
+                clipPath: `polygon(0% 0%, ${topX.toFixed(1)}% 0%, ${botX.toFixed(1)}% 100%, 0% 100%)`,
+                WebkitClipPath: `polygon(0% 0%, ${topX.toFixed(1)}% 0%, ${botX.toFixed(1)}% 100%, 0% 100%)`,
+                filter: blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "none",
+                transform: `translate3d(0, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
+              }}
+            >
+              {ch}
+            </span>
+          );
+        })}
+      </h1>
+      <p
+        className="opening-en-sub"
+        style={{
+          opacity: subOpacity,
+          transform: `translate3d(0, ${((1 - subOpacity) * 6).toFixed(2)}px, 0)`,
+        }}
+      >
+        Sidaegyeong Seoul
+      </p>
+      <p
+        className="opening-ko-sub"
+        style={{
+          opacity: subOpacity,
+          transform: `translate3d(0, ${((1 - subOpacity) * 6).toFixed(2)}px, 0)`,
+        }}
+      >
+        백 년 전 서울로
+      </p>
+    </div>
   );
 }
 
@@ -803,17 +923,28 @@ export function LandingMirrorExperience() {
         ? "종로를 준비하고 있습니다"
         : "종로로 들어갑니다";
 
-  // Smooth exponential zoom for slow 2.4s 1926 entry (uniform perceptual speed)
+  // Lens interior awakens gently as the white organic brush circle closes (45% -> 100%)
+  const lensAwakenProgress =
+    frame.cut === "01"
+      ? clamp01Local((frame.circleDrawProgress - 0.45) / 0.55)
+      : 1;
+
+  // Smooth exponential zoom for slow 2.4s 1926 entry starting seamlessly from rewind's 1.08 scale
   const isExpandingOut = frame.ringScaleState === "expanding_out";
   const expandZoomScale = isExpandingOut
-    ? Math.pow(4.8, frame.ringTransitionProgress)
+    ? 1.08 * Math.pow(4.5, frame.ringTransitionProgress)
     : 1;
+  // Continuous gentle zoom-in breath during rewind (02..08) so rewind feels dynamically pulling in
+  const rewindZoomBreath =
+    frame.ringScaleState === "mirror" ? 1 + 0.08 * frame.eraProgress : 1;
   const brushStrokeOpacity = isExpandingOut
     ? 1 - clamp01Local((frame.ringTransitionProgress - 0.42) / 0.44)
     : 1;
-  const glassSheenOpacity = isExpandingOut
-    ? 1 - clamp01Local((frame.ringTransitionProgress - 0.3) / 0.5)
-    : 1;
+  const glassSheenOpacity =
+    lensAwakenProgress *
+    (isExpandingOut
+      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.3) / 0.5)
+      : 1);
   const outer1926Opacity =
     frame.outerPhoto === "1926"
       ? 1
@@ -822,18 +953,22 @@ export function LandingMirrorExperience() {
         : 0;
 
   // Dynamic Ken Burns & optical dolly-pull motion inside the lens
-  const outerCameraScale = 1 + 0.08 * frame.outerProgress;
+  const outerCameraScale = 1 + 0.1 * frame.outerProgress;
   const outerCameraPanY = -1.8 * frame.outerProgress;
   const currLensScale =
-    frame.prevInnerPhoto
-      ? 1.24 - 0.14 * frame.crossfadeProgress
-      : isExpandingOut
-        ? 1.06 + 0.04 * frame.ringTransitionProgress
-        : 1.11 - 0.045 * frame.eraLocalProgress;
+    frame.cut === "01"
+      ? 1 + 0.1 * lensAwakenProgress
+      : frame.prevInnerPhoto
+        ? 1.24 - 0.14 * frame.crossfadeProgress
+        : isExpandingOut
+          ? 1.06 + 0.04 * frame.ringTransitionProgress
+          : 1.11 - 0.045 * frame.eraLocalProgress;
   const currLensPanY =
-    frame.prevInnerPhoto
-      ? (1 - frame.crossfadeProgress) * 2.2
-      : (0.5 - frame.eraLocalProgress) * 1.4;
+    frame.cut === "01"
+      ? 0
+      : frame.prevInnerPhoto
+        ? (1 - frame.crossfadeProgress) * 2.2
+        : (0.5 - frame.eraLocalProgress) * 1.4;
   const currLensBlurPx = frame.prevInnerPhoto
     ? (1 - frame.crossfadeProgress) * 3.8
     : 0;
@@ -843,6 +978,7 @@ export function LandingMirrorExperience() {
   const ringProgressStyle = {
     "--ring-progress": String(frame.ringTransitionProgress),
     "--expand-zoom": expandZoomScale.toFixed(4),
+    "--rewind-zoom": rewindZoomBreath.toFixed(4),
   } as React.CSSProperties;
 
   return (
@@ -988,13 +1124,19 @@ export function LandingMirrorExperience() {
                   className="mirror-halation"
                   style={{
                     opacity:
-                      (0.28 + frame.transitionPulse * 0.34) * brushStrokeOpacity,
+                      lensAwakenProgress *
+                      (0.28 + frame.transitionPulse * 0.34) *
+                      brushStrokeOpacity,
                   }}
                   aria-hidden="true"
                 />
 
                 {/* Borderless convex glass lens clipped seamlessly inside Rakkojae's white contour */}
-                <div className="mirror-lens" aria-hidden="true">
+                <div
+                  className="mirror-lens"
+                  style={{ opacity: lensAwakenProgress }}
+                  aria-hidden="true"
+                >
                   {frame.prevInnerPhoto && (
                     <img
                       src={PHOTO_SRC[frame.prevInnerPhoto]}
@@ -1037,30 +1179,19 @@ export function LandingMirrorExperience() {
                   />
                 </div>
 
-                {/* Pure crisp white Rakkojae organic brush circle — the sole visible boundary */}
+                {/* Pure crisp white Rakkojae organic brush circle drawn over 3.0s */}
                 <RakkojaeOrganicRingSvg
                   isMirror={frame.cut !== "01"}
+                  drawProgress={frame.circleDrawProgress}
                   opacity={brushStrokeOpacity}
                 />
               </div>
 
-              {/* 01 Opening Hanja directly below centered organic white glass circle (fades before rewind) */}
-              {frame.cut === "01" && (
-                <div
-                  className={`opening-emblem-caption ${
-                    frame.showOpeningTitle ? "is-visible" : ""
-                  }`}
-                >
-                  <h1
-                    className="brush-hanja brush-hanja--opening"
-                    aria-label="시대경"
-                  >
-                    時代鏡
-                  </h1>
-                  <p className="opening-en-sub">Sidaegyeong Seoul</p>
-                  <p className="opening-ko-sub">백 년 전 서울로</p>
-                </div>
-              )}
+              {/* 01 Opening Hanja drawn in parallel over 3.0s (1.0s after circle), fades gently as zoom-in starts */}
+              <OpeningCalligraphyReveal
+                hanjaDrawProgress={frame.hanjaDrawProgress}
+                opacity={frame.openingTitleOpacity}
+              />
             </div>
           )}
 
