@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { WorldShell } from "../../components/world/WorldShell.tsx";
+import { WorldExperience } from "../../components/world/WorldExperience.tsx";
 import "./world.css";
 
 export default function WorldEntryPage() {
@@ -11,7 +11,7 @@ export default function WorldEntryPage() {
         </main>
       }
     >
-      <WorldShell />
+      <WorldExperience />
     </Suspense>
   );
 }
