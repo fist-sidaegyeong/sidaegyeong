@@ -274,14 +274,14 @@
       "quadrant": "NW",
       "zone": "돈화문로 서변 대로가",
       "center_m": [
-        -33.9,
+        -35.0,
         74.5
       ],
       "size_m": [
         8.5,
-        10.5
+        10.0
       ],
-      "rot_deg": 13.8,
+      "rot_deg": 13.0,
       "evidence_status": "inferred",
       "id": "U_S06",
       "name": "이름 없는 상점",
