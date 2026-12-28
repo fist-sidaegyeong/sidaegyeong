@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_18_fruit_snack_merchant",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "posture": "floor_sit_robe",
+  "title_ko": "과일 과자 상인",
+  "summary_ko": "1926 흰 머릿수건·흰 저고리·짙은 남색 치마 차림 좌식 과일·과자 상인 (사료 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42347",
+    "37307"
+  ],
+  "height_m": 0.9,
+  "walk_speed_mps": 0.88,
+  "allow_indoor_seat": false,
+  "allowed_zones": [
+    "place_night_market",
+    "place_danseongsa_plaza"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 1708,
+  "draco": true,
+  "size_bytes": 89452,
+  "size_kb": 87.36,
+  "size_mib": 0.0853,
+  "sha256": "2dbc4b4cdf428edb4493a89e72de9ed17c2ba22d4696bbb282f2dc5885f157f1",
+  "glb_file": "actor_18_fruit_snack_merchant.v1.glb"
+}

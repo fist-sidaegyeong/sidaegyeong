@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_13_police_officer",
+  "entity_id": "actor_japanese_minority",
+  "kind": "actor",
+  "title_ko": "순사",
+  "summary_ko": "1926 챙모자·어깨끈·허리띠·각반·칼 차림 순사 (사료 42854 기반, 짙은 제복색·칼 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42854"
+  ],
+  "height_m": 1.73,
+  "walk_speed_mps": 1.1,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "place_police_box_nw",
+    "place_police_box_se",
+    "jongno_street",
+    "place_danseongsa_police_seat"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2204,
+  "draco": true,
+  "size_bytes": 107200,
+  "size_kb": 104.69,
+  "size_mib": 0.1022,
+  "sha256": "c99654a61e891feddaaa2e45a069fdef06d9e2bfc50b87b65bd852dcc71d052c",
+  "glb_file": "actor_13_police_officer.v1.glb"
+}

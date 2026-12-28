@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_11_female_student",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "여학생",
+  "summary_ko": "1926 흰 저고리·검은 통치마·보자기 책묶음 여학생 (사료 43419·43450 기반)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "43419",
+    "43450"
+  ],
+  "height_m": 1.54,
+  "walk_speed_mps": 1.15,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_bookstore",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2188,
+  "draco": true,
+  "size_bytes": 106244,
+  "size_kb": 103.75,
+  "size_mib": 0.1013,
+  "sha256": "b1d461b6c1e523dc1b6a47355a57fed8abb0308bf8350d588589fc0b4f471e11",
+  "glb_file": "actor_11_female_student.v1.glb"
+}

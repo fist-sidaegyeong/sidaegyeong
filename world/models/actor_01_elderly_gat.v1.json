@@ -1,0 +1,56 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_01_elderly_gat",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "갓 쓴 노인",
+  "summary_ko": "1926 종로 갓과 흰 두루마기·검은 구두 차림 노인 (사료 42529·42324 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42529",
+    "42324"
+  ],
+  "height_m": 1.66,
+  "walk_speed_mps": 0.82,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_bookstore",
+    "place_seonsuljip",
+    "place_pawnshop",
+    "place_night_market",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2294,
+  "draco": true,
+  "size_bytes": 105216,
+  "size_kb": 102.75,
+  "size_mib": 0.1003,
+  "sha256": "3230ad3b8a0525db62793d9ff352c01b21804ca2efe71a50f4730d75462dd9b9",
+  "glb_file": "actor_01_elderly_gat.v1.glb"
+}

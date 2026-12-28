@@ -1,0 +1,54 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_07_rickshaw_puller",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "인력거꾼",
+  "summary_ko": "1926 밀짚모자·일옷 차림 인력거꾼 (사료 42373 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42373"
+  ],
+  "height_m": 1.69,
+  "walk_speed_mps": 1.25,
+  "allow_indoor_seat": false,
+  "allowed_zones": [
+    "jongno_street",
+    "place_myeongwolgwan",
+    "place_gugilgwan",
+    "place_yeolbinru",
+    "place_danseongsa_plaza"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2028,
+  "draco": true,
+  "size_bytes": 103480,
+  "size_kb": 101.05,
+  "size_mib": 0.0987,
+  "sha256": "245efe233b5292cb17dbc12bfea062484b178bfe4d9ed0873a33320ab72af8eb",
+  "glb_file": "actor_07_rickshaw_puller.v1.glb"
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_12_male_student",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "남학생",
+  "summary_ko": "1926 학생모·검은 교복 남학생 (사료 42528·28999·43450·47775 기반)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42528",
+    "28999",
+    "43450",
+    "47775"
+  ],
+  "height_m": 1.66,
+  "walk_speed_mps": 1.32,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_bookstore",
+    "place_hanseong_tailor",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 1916,
+  "draco": true,
+  "size_bytes": 101560,
+  "size_kb": 99.18,
+  "size_mib": 0.0969,
+  "sha256": "1d95c59ce1beb7b725b5a339ead51fdf46781eedb8f0e11aba7ed10377fb0ac3",
+  "glb_file": "actor_12_male_student.v1.glb"
+}

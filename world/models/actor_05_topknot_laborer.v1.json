@@ -1,0 +1,55 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_05_topknot_laborer",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "상투 튼 노동자",
+  "summary_ko": "1926 상투·통넓은 일옷·짚신 차림 조선인 노동자 (사료 42329·41776 기반)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42329",
+    "41776"
+  ],
+  "height_m": 1.68,
+  "walk_speed_mps": 1.05,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_lumber_shop",
+    "place_seolleongtang",
+    "place_seonsuljip",
+    "place_night_market"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 1984,
+  "draco": true,
+  "size_bytes": 103384,
+  "size_kb": 100.96,
+  "size_mib": 0.0986,
+  "sha256": "29c979a172391ab0258e97247090facc6e15a1cb684d325e83f66771d523cf1d",
+  "glb_file": "actor_05_topknot_laborer.v1.glb"
+}
