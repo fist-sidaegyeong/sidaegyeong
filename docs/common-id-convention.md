@@ -1,124 +1,136 @@
-# 시대경 공통 ID 규격 및 블렌더(GLB) 인계 가이드
+# 시대경 공통 ID 규격 및 Blender · API · RAG 통일 가이드
 
-이 문서는 **DB(`schema561` 및 3단 스키마)**, **온톨로지(`ontology-ax`, PR #5)**, **2D/3D 배치도(`world/`, PR #3·#4)**, **블렌더(Blender → GLB)**, **프론트엔드(Three.js)**가 **하나의 공통 ID**로 연결되도록 정한 표준 규격입니다.
+이 문서는 처음부터 새로 구현하는 **3D(Blender/GLB) · 배치(`world/`) · 온톨로지(`ontology-ax`) · RAG · 관람 API/저장소**가 **하나의 공통 ID와 안전 규칙**으로 연결되도록 정한 팀 표준입니다. 특정 DB나 호스팅 벤더에 종속되지 않으며, 기존 PR #3·#4·#5의 원본 이름과 URI는 덮어쓰지 않고 보존합니다.
 
 - 기계 판독용 통합 대응표: [`world/id_registry.json`](../world/id_registry.json)
-- 기존 `TEAM.md`의 `place_id`·`item_id`(`item_book_nim`)·`source_id` 원칙을 그대로 유지하고 확장합니다.
+- 기존 `TEAM.md`의 `place_id`·`item_id`·`source_id` 및 비공개 원문/키 저장소 외부 보관 원칙을 유지합니다.
 
 ---
 
-## 1. 공통 ID 핵심 문법 (전 팀 공통)
+## 1. 공통 ID 문법 및 구분자 규칙 (밑줄 충돌 차단)
 
-1. **허용 문자**: `^[a-z][a-z0-9_]*$`
-   - **영문 소문자 + 숫자 + 단일 언더스코어(`_`)만 사용**합니다.
-   - 한글, 대문자, 공백, 하이픈(`-`), 마침표(`.`)는 금지합니다.
-   - 특히 블렌더 복제 시 자동 생성되는 `.001`, `.002` 접미사는 내보내기 전 반드시 제거합니다.
-2. **구조**: `<접두사>_<고유명칭>`
-   - 하나의 대상은 DB·RAG·온톨로지·GLB에서 **정확히 같은 ID 1개**를 씁니다.
-3. **연도/판본 분리 원칙**:
-   - 기본 `place_id`에는 건축 연도(`_1918`, `_1928_new`)를 넣지 않습니다.
-   - 시기/버전 차이는 DB와 온톨로지 메타데이터로 관리하며, 같은 위치에 두 시대의 외형을 동시에 교체해야 할 때만 `__<variant>`를 붙입니다.
+1. **기본 ID(`entity_id`)**: `^[a-z][a-z0-9_]*$`
+   - **영문 소문자 + 숫자 + 단일 언더스코어(`_`)만 허용**합니다. (기본 ID 안에 `__` 금지)
+   - 한글, 대문자, 공백, 하이픈(`-`), 마침표(`.`), 블렌더 복제 접미사(`.001`) 금지.
+2. **역할 구분자 (`__<1글자 역할코드>_`)**: 기본 ID의 단일 `_`와 충돌하지 않도록 모든 부가 정보는 고정 토큰으로 분리합니다.
 
-### 접두사(Prefix) 7종 규격
+| 구분자 | 역할 | 예시 |
+|---|---|---|
+| `__v_<버전>` | 시대·외형 변형 (`v`ersion) | `place_danseongsa__v_1918`, `place_myeongwolgwan__v_1926` |
+| `__i_<순번>` | 같은 지식 개체의 배치별 인스턴스 (`i`nstance) | `item_book_nim__i_01`, `item_book_nim__i_02` |
+| `__p_<파츠>` | 건물·물건의 하위 메시 조각 (`p`art) | `place_danseongsa__v_1918__p_roof`, `item_book_nim__i_01__p_cover` |
+| `__m_<보조>` | 비가시 보조 노드 (`m`eta) | `__m_collider`, `__m_focus`, `__m_spawn` |
 
-| 접두사 | 대상 | DB 키 대응 | 프론트 클릭(Raycasting) | 예시 |
-|---|---|---|---|---|
-| `place_` | 클릭·입장 가능한 주요 건물·가게·야외 장소 | `place_id` / `entity_id` | 클릭 대상 | `place_danseongsa`, `place_bookstore`, `place_seolleongtang` |
-| `item_` | 클릭·관찰 가능한 실내외 물건·소품·게시물 | `item_id` / `entity_id` | 클릭 대상 | `item_book_nim`, `item_danseong_jubo`, `item_gaebyeok_empty_slot` |
-| `bg_` | 클릭 불필요한 배경 채움 건물 (PR #3 168채 등) | 참조용(비노출) | 클릭 무시 | `bg_shop_001`~`bg_shop_028`, `bg_house_001`~`bg_house_140` |
-| `infra_` | 도로·골목·물길·다리·전차선로 | `entity_id` (선택) | 기본 무시 | `infra_road_jongno`, `infra_bridge_pajagyo`, `infra_track_jongno_tram` |
-| `zone_` | 빈터·공지·원경(지평선) 랜드마크 | `entity_id` (선택) | 기본 무시 | `zone_danseongsa_lot`, `zone_horizon_donhwamun`, `zone_horizon_ggc` |
-| `actor_` | 인물·군중 NPC | `entity_id` (선택) | 선택적 클릭 | `actor_korean_general`, `actor_byeonsa_band` |
-| `src_` | 사료 원천 (`archive.sql` / `private_raw`) | `source_id` | 비노출(승인 링크만) | `src_001` (아카이브 원번호 `H-TRNS-*`는 메타 컬럼에 저장) |
+### 접두사(Prefix) 7종
+
+| 접두사 | 대상 | 클릭 대상 | 예시 |
+|---|---|---|---|
+| `place_` | 클릭·입장 가능한 주요 건물·가게·야외 장소 | O | `place_danseongsa`, `place_bookstore`, `place_seolleongtang` |
+| `item_` | 클릭·관찰 가능한 실내외 물건·소품·게시물 | O | `item_book_nim`, `item_danseong_jubo` |
+| `bg_` | 클릭 불필요한 배경 채움 건물 (PR #3 168채 등) | X | `bg_shop_001`~`bg_shop_028`, `bg_house_001`~`bg_house_140` |
+| `infra_` | 도로·골목·물길·다리·전차선로 | X | `infra_road_jongno`, `infra_bridge_pajagyo`, `infra_track_jongno_tram` |
+| `zone_` | 빈터·공지·원경(지평선) 랜드마크 | X | `zone_danseongsa_lot`, `zone_horizon_donhwamun`, `zone_horizon_ggc` |
+| `actor_` | 인물·군중 NPC | 선택 | `actor_korean_general`, `actor_byeonsa_band` |
+| `src_` | 사료 원천 (`source_id`) | 비노출 | `src_001` (기관 원번호 `H-TRNS-*` 등은 메타 필드에 별도 보존) |
 
 ---
 
-## 2. 블렌더(Blender) 네이밍·계층·GLB 내보내기 규격
+## 2. Blender(GLB) 네이밍 · 다중 배치 · 불변 키 규칙
 
-### ① 파일명과 최상위 노드명 통일 (2단계 점진적 로딩 대응)
-
-- **핵심 건물/소품을 개별 GLB로 분할 전달할 때 (권장)**
-  - 파일명: `<공통ID>.glb` (예: `place_danseongsa.glb`, `place_bookstore.glb`, `item_book_nim.glb`)
-  - GLB 내부 최상위 루트 Empty(또는 Mesh) 이름도 동일하게 `<공통ID>`로 맞춥니다.
-- **지형·배경 건물을 구역 묶음 GLB로 전달할 때**
-  - 파일명 예시: `world_terrain.glb`, `world_bg_ne.glb`, `world_bg_nw.glb`, `world_bg_se.glb`, `world_bg_sw.glb`
-  - 묶음 내부 개별 채움 건물 루트 노드명: `bg_shop_001`~`bg_shop_028`, `bg_house_001`~`bg_house_140`
-
-### ② 하위 파츠 및 보조 노드: 이중 언더스코어(`__`) 규칙
-
-건물 하나가 지붕·벽·간판 등 여러 메시로 나뉘어도 최상위 Empty에 `<공통ID>`를 두고, 하위 파츠는 **`<공통ID>__<파츠명>`**으로 이름 짓습니다.
+### ① 같은 물건 여러 개 배치하기 (배치별 ID vs 공통 지식 ID)
+예를 들어 책방(`place_bookstore`) 앞 좌판과 뒤쪽 책장에 같은 책 두 권을 놓을 때:
+- **공통 지식 ID(`entity_id`)**는 둘 다 `item_book_nim`으로 통일 (API·RAG에서 같은 지식 조회)
+- **배치별 ID(`placement_id`)**만 `__i_01`, `__i_02`로 분리
 
 ```text
-place_danseongsa                 ← 최상위 Empty (공통 ID, 클릭 기준)
-├── place_danseongsa__body       ← 건물 본체
-├── place_danseongsa__roof       ← 지붕
-├── place_danseongsa__signboard  ← 간판
-├── place_danseongsa__collider   ← (선택) 클릭 판정용 단순 투명 박스
-└── place_danseongsa__focus      ← (선택) 클릭 시 카메라가 바라볼 빈 Empty
+place_bookstore__v_1926                          # 루트 Empty
+├── place_bookstore__v_1926__p_body              # 건물 본체 메시
+├── place_bookstore__v_1926__p_roof              # 지붕 메시
+├── place_bookstore__v_1926__m_focus             # (선택) 카메라 포커스 빈 Empty
+├── item_book_nim__i_01                          # [배치 1] 앞 좌판 Empty (클릭 기준)
+│   ├── item_book_nim__i_01__p_cover             # 표지 메시
+│   └── item_book_nim__i_01__p_pages             # 내지 메시
+└── item_book_nim__i_02                          # [배치 2] 뒤쪽 책장 Empty (클릭 기준)
+    ├── item_book_nim__i_02__p_cover
+    └── item_book_nim__i_02__p_pages
 ```
 
-- Three.js에서는 어느 하위 메시가 클릭되어도 `node.name.split('__')[0]` 또는 상위 노드 탐색으로 즉시 `place_danseongsa`를 식별합니다.
-- **금지 예시**: `place_danseongsa.001`, `단성사_지붕`, `place-danseongsa`, `Cube.014`
+- 실내 물건은 부모 ID를 앞에 붙이지 않고 독립된 `item_<slug>__i_<순번>` 노드로 둡니다.
 
-### ③ 실내 소품(`item_`) 배치 규칙
+### ② 재수출·하위 메시 클릭에도 유지할 불변 키 (2중 보호)
+1. **1차 불변 키: glTF `extras` (Blender Object Custom Properties)**
+   - 클릭 대상 루트 Empty에 아래 Custom Properties를 넣고, 내보내기 시 **`Include → Custom Properties` 필수 체크**합니다.
+   ```json
+   {
+     "entity_id": "item_book_nim",
+     "placement_id": "item_book_nim__i_01",
+     "place_id": "place_bookstore",
+     "era_variant": "1926",
+     "interactive": true
+   }
+   ```
+2. **2차 Fallback 키: 부모 체인 탐색 + 노드명 파싱**
+   - 하위 메시(`item_book_nim__i_01__p_cover`)가 클릭되면 부모 노드로 올라가 최초의 `extras.entity_id`를 읽고, 누락 시 `node.name.replace(/\.\d+$/, '').split('__')[0]`로 `entity_id`를 복원합니다.
 
-- 건물 내부의 상호작용 물건은 부모 ID를 앞에 붙이지 않고 **독립된 `item_<slug>` 노드**(또는 별도 `item_<slug>.glb`)로 둡니다.
-  - 올바른 예: `place_bookstore` 하위에 `item_book_nim` (세부 파츠는 `item_book_nim__cover`)
-  - 잘못된 예: `place_bookstore__item_book_nim`
-
-### ④ 좌표계·피벗·용량 체크리스트 (내보내기 전 필수 확인)
+### ③ 내보내기 체크리스트 (점진적 로딩 대응)
 
 | 항목 | 확정 규칙 | 비고 |
 |---|---|---|
+| 파일 분할 | 핵심 건물/소품: `<entity_id>.glb` (변형 분리 시 `<entity_id>__v_<코드>.glb`) | 배경 구역 묶음은 `world_terrain.glb`, `world_bg_ne.glb` 등 |
 | 스케일 단위 | `1 Blender Unit = 1 meter` | `Scene Properties → Units → Metric` |
-| 축 방향 | 블렌더 `+X = 동`, `+Y = 북`, `+Z = 위` | glTF Export `+Y Up` 적용 시 Three.js(`+X = 동`, `+Z = 남`, `+Y = 위`)와 자동 일치 |
-| 건물 피벗(Origin) | 바닥면 중앙(또는 정문 바닥 중앙) `(0, 0, 0)` | 배치 좌표 기준과 일치 필요 |
-| 변환 적용 | `Ctrl+A → Rotation & Scale` 적용 필수 | 음수 스케일(`-1`)·비균일 스케일 금지 |
-| 압축 & 텍스처 | Draco 압축 ON, 텍스처 최대 `1024px`(WebP/JPEG) | 주요 건물 목표 `0.8~2 MB`, 단일 파일 `25 MiB` 미만 (`TEAM.md` 기준) |
-| 시대 고증 주의 | `world/id_registry.json`의 `era_note` 확인 | 예: 1926-10-01 장면에 1927년 라디오(`item_regular_radio_1927`)·1926년 11~12월 간행물 기본 비배치 |
-
-> **좌표계 참고**: 현재 PR #3(`world/layout/*.json`)은 2D 수학 좌표(`+Y = 북`), PR #4(`world/layout.json`)는 Three.js 좌표(`+Z = 남`)를 씁니다. 블렌더에서 `+Y = 북, +Z = 위`로 작업하고 glTF `+Y Up`으로 내보내면 PR #4 Three.js 좌표와 자동으로 맞습니다.
+| 축 방향 | 블렌더 `+X = 동`, `+Y = 북`, `+Z = 위` | glTF `+Y Up` 내보내기 시 Three.js(`+X = 동`, `+Z = 남`, `+Y = 위`)와 자동 일치 |
+| 피벗 & 변환 | 바닥면(또는 정문 바닥) 중앙 `(0, 0, 0)`, **`Ctrl+A → Rotation & Scale`** 필수 | 음수 스케일·`.001` 접미사 금지 |
+| 압축 & 용량 | **Draco 압축 ON**, 텍스처 최대 `1024px`(WebP/JPEG) | 주요 건물 목표 `0.8~2 MB`, 단일 파일 `25 MiB` 미만 (`TEAM.md`) |
 
 ---
 
-## 3. 기존 PR #3·#4·#5 핵심 ID 통합 대응 요약
+## 3. 기존 PR #3·#4·#5 원본 보존 및 `obj_` 수동 검토 원칙
 
-전체 목록(1924 실존 가게 31곳, 이야기 장소 5곳, 실내 물건 30종, 인프라, 구역, NPC)은 [`world/id_registry.json`](../world/id_registry.json)에 정리했습니다.
-
-### 핵심 상호작용 장소 (`place_*`)
-
-| 공통 ID (`place_id`) | 한글명 | 입장 가능 | PR #3 (`world/layout/`) | PR #4 (`layout.json`) | PR #5 (`ontology-ax`) |
-|---|---|---|---|---|---|
-| `place_danseongsa` | 단성사 | O | `#1` | `danseongsa` | `danseongsa_1918` |
-| `place_myeongwolgwan` | 명월관 본점 | X (외관) | `#11` | `myeongwolgwan` | `myeongwolgwan_1928_new` |
-| `place_bookstore` | 종로 책방 (영창서관 유형) | O | `#23` (위치 합의 필요) | `bookstore` | `bookstore_jongno` |
-| `place_seolleongtang` | 설렁탕집 | O | `S1` | `seolleongtang` | `seolleongtang_house` |
-| `place_seonsuljip` | 선술집 | O | `S2` | `seonsuljip` | `tavern_seonsuljip` |
-| `place_pawnshop` | 전당포 | O | `S3` | `jeondangpo` | `pawnshop_sueundong` |
-| `place_hanok_modest` | 형편이 빠듯한 민가 | O | `S4` | `minga` | `hanok_modest` |
-| `place_hanok_intellectual` | 지식인 집 | O | `S5` | `jishikin_house` | `hanok_intellectual` |
-| `place_police_box_nw` | 경관파출소 (단성사 앞/북서) | X (외관) | `#18` | `pachulso` | `police_box_danseongsa` |
-| `place_police_box_se` | 경관파출소 (남동) | X (외관) | `#19` | — | — |
-| `place_night_market` | 종로 야시장 | O (야외) | — | `night_market` | `jongno_night_market` |
-
-### 대표 상호작용 물건 (`item_*`)
-
-| 공통 ID (`item_id`) | 소속 `place_id` | 물건명 | `TEAM.md` / PR #5 대응 |
-|---|---|---|---|
-| `item_book_nim` | `place_bookstore` | 한용운 시집 『님의 침묵』 (1926년 5월) | `item_book_nim` / `obj_nimui_chimmuk` |
-| `item_gaebyeok_empty_slot` | `place_bookstore` | 『개벽』 진열대의 빈자리 (1926년 8월 발행금지) | `obj_gaebyeok_empty_slot` |
-| `item_danseong_jubo` | `place_danseongsa` | 단성사 주보 | `obj_danseong_jubo` |
-| `item_censorship_notice` | `place_danseongsa` | 활동사진 필름 검열 규칙 알림 | `obj_censorship_notice` |
-| `item_hidden_shinhanminbo` | `place_hanok_intellectual` | 책 뒤에 숨겨 둔 『신한민보』 | `obj_hidden_shinhanminbo` |
-| `item_hornless_gramophone` | `place_hanok_intellectual` | 나팔 없는 유성기와 소리판 | `obj_hornless_gramophone` |
-| `item_ttukbaegi` | `place_seolleongtang` | 뚝배기와 설렁탕 | `obj_ttukbaegi` |
-| `item_pawn_ledger` | `place_pawnshop` | 전당포 대장·주판·먹벼루 | `obj_pawn_ledger` |
+- 기존 PR #3(`#1`~`#31`, `S1`~`S5`, `U_S*`/`U_H*`), PR #4(`danseongsa` 등), PR #5 `ontology-ax/kg/unified_kg.ttl`의 **원본 ID와 RDF URI(`https://w3id.org/hso/resource/...`)는 변경하지 않고 `world/id_registry.json`에 그대로 보존**합니다.
+- **`obj_*` → `item_*` 자동 치환 금지**:
+  - 온톨로지 `obj_*`는 다수 장소 허용 개념(`bookstore,hanok_intellectual`), 빈자리(`hso:AbsentObjectSlot`), 또는 1926-10-01 제외 시점 개체를 포함합니다.
+  - 따라서 접두사만 바꿔 자동 확정하지 않고 `mapping_status: "pending_review"`로 등록한 뒤, 사람 검토를 거쳐 `"confirmed"`로 승격합니다.
+- **배치 전 `place_id` 허용**: 사료·소장 정보를 먼저 등록할 때는 `item_*`의 `place_id`가 `null`일 수 있으며, 3D 장면 배치 또는 관람 공개 승격 시점에만 `place_id`를 필수로 검증합니다.
+- **GLB·manifest 수령 시 등록**: 책방 GLB 및 3D `manifest` 파일은 현재 저장소에 없으므로, 산출물이 준비되면 `world/id_registry.json`의 `entity_id`·`placement_id`와 대조해 반영합니다.
 
 ---
 
-## 4. DB · RAG · 온톨로지 연동 원칙
+## 4. API · RAG 연동 규격 및 안전 규칙 (DB·호스팅 중립)
 
-1. **DB (`public_view` / `schema561`)**: `place_id`와 `item_id`에 위 공통 ID를 그대로 기본키(PK)로 사용합니다.
-2. **RAG (`rag_index`)**: 문서 청크와 지식그래프 노드·엣지의 `entity_id`에 동일한 `place_*` / `item_*` ID를 기록해, 프론트에서 클릭한 ID 하나로 요약·원문 발췌·그래프 이웃·RAG 채팅 컨텍스트를 즉시 조회합니다.
-3. **온톨로지 (`ontology-ax`, PR #5)**: 기존 `ontology-ax/` 내부 ID(`danseongsa_1918`, `obj_*`)를 즉시 전부 변경하지 않아도 되며, **Stage 9 World Adapter**가 `world/id_registry.json`을 읽어 `place_*` / `item_*`로 자동 변환해 출력합니다.
-4. **신규 ID 추가 절차**: 새 건물·물건을 추가할 때는 반드시 `world/id_registry.json`에 먼저 등록(PR)한 뒤 블렌더·DB·RAG에 반영합니다.
+### ① 표준 연동 흐름 (클릭 → 관람 API → 자유 질문 RAG)
+1. **클릭**: 3D 하위 메시 클릭 → `extras`에서 `entity_id`, `placement_id`, `place_id` 추출.
+2. **관람 카드 조회 (`GET /api/v1/entities/{entity_id}?place_id=...&scene_date=1926-10-01`)**:
+   - 사전 저장된 `title`, `era_period`, `epistemic_status`, `summary`, `holding_institution`, `sources[]`(승인된 출처·URL·표시 순서), `ontology_uri` 반환.
+3. **자유 질문 (`POST /api/v1/qa`)**:
+   - 요청: `{ entity_id, placement_id, place_id, scene_date, question }`
+   - 응답: 검증된 1차 사료 청크(`source_tier: "primary_verified"`) 기반 답변 + 짧은 발췌(1~2문장) + 출처·소장처 인용.
+
+### ② 권한 게이트 · 청크 기준 · 지어내기 차단
+- **AI/RAG 투입 게이트**: `review='approved' AND model=1` 조건을 통과한 자료만 임베딩·RAG 색인에 넣습니다. (`model=0` 격리 자료 및 비공개 원문·키 전송 금지)
+- **관람 노출 게이트**: `review='approved' AND publish=1 AND relation='confirmed'` 조건을 통과한 요약·발췌·승인 링크만 외부 API로 응답합니다.
+- **청크 ID 분할 기준**: 원문 검수·권한 추적이 끊어지지 않도록 1차 분할 단위를 **`source_id + page + zone`**(기사·광고·도판 단위)으로 두고, 영역이 길 때만 `part`로 2차 분할합니다.
+  - 형식: `chk_<source_id>_p<page>_<zone>_<part>` (예: `chk_src_001_p02_z01_01`)
+- **근거 부족 시 지어내기 차단**:
+  - 1차 원사료 청크(`primary_verified`)가 0건이고 **팀 정리 문서(`hso:CuratedRuleSource`)만 연결된 질문**에 대해서는 사실이나 수치를 지어내지 않고 `status: "insufficient_primary_evidence"`와 *"확인된 1차 원사료 근거가 없어 단정할 수 없습니다"* 안내를 반환합니다.
+
+---
+
+## 5. 담당별 필수 필드 및 5분 체크리스트
+
+### 담당별 등록 책임
+
+| 담당 | 책임 역할 | 필수 관리 필드 |
+|---|---|---|
+| **공통 레지스트리** | 데이터·스키마 총괄 | `entity_id`, `mapping_status`, 원본 ID/URI 보존, 중복 승인 |
+| **Blender / 3D** | 3D·시각화 담당 | `entity_id`, `placement_id`, `place_id`, `era_variant`, `glb_file`, `extras` |
+| **배치 (`world/`)** | 배치 담당 | `entity_id`, `placement_id`, 좌표·회전·크기, `epistemic_status` |
+| **온톨로지 (`ontology-ax`)** | 온톨로지 담당 | `ontology_uri`, `valid_from/to`, `source_tier`, Stage 9 어댑터 매핑 |
+| **RAG / 색인** | RAG 담당 | `chunk_id`, `entity_id`, `source_id`, `source_tier`, `model=1` 필터 |
+| **관람 API / 저장소** | 백엔드·DB 쓰기 담당 | `entity_id`, `place_id`, `summary`, `holding_institution`, `sources[]` |
+
+### 병합·배포 전 5분 체크리스트
+1. **형식·충돌 (1분)**: 모든 `entity_id`가 `^[a-z][a-z0-9_]*$`를 만족하고 기본 ID 내부에 `__`·`.001`이 없는지 검사.
+2. **중복 검사 (1분)**: 레지스트리 `entity_id`, GLB `placement_id`, 관람 출처 `(entity_id, position)` 중복 0건 확인.
+3. **고아 참조 (1분)**: GLB 클릭 노드의 `entity_id`가 관람 API에 존재하는지, 장면 배치·공개 대상 `item_*`의 `place_id`가 유효한지 확인.
+4. **미검토 자동치환 차단 (1분)**: `mapping_status != "confirmed"`인 `obj_*`↔`item_*` 항목이 공개 관람 API·프로덕션 GLB에 섞이지 않았는지 확인.
+5. **권한·근거 경계 (1분)**: 관람 API 응답에 비공개 원문·키·내부 검수 필드가 없고, `curated_only` 질문 1건이 `insufficient_primary_evidence`로 응답하는지 확인.

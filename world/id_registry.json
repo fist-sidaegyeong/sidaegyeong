@@ -1,41 +1,59 @@
 {
   "meta": {
-    "schema_version": "sidaegyeong-id-registry-1.0",
-    "description": "시대경 전 팀(Blender/Three.js, world/ 배치, schema561/DB, RAG, ontology-ax) 공통 ID 단일 대응표",
+    "schema_version": "sidaegyeong-id-registry-1.1",
+    "description": "시대경 전 팀(Blender/Three.js, world/ 배치, 온톨로지, RAG, 관람 API) 통일 ID 기준 및 PR #3·#4·#5 원본 보존 대응표",
     "id_regex": "^[a-z][a-z0-9_]*$",
-    "subpart_delimiter": "__",
+    "role_delimiters": {
+      "variant": "__v_",
+      "instance": "__i_",
+      "part": "__p_",
+      "meta": "__m_"
+    },
     "prefixes": {
-      "place_": "클릭·입장 가능한 주요 건물·가게·야외 장소 (DB place_id / entity_id)",
-      "item_": "클릭·관찰 가능한 실내외 물건·소품·게시물 (DB item_id / entity_id)",
+      "place_": "클릭·입장 가능한 주요 건물·가게·야외 장소 (place_id / entity_id)",
+      "item_": "클릭·관찰 가능한 실내외 물건·소품·게시물 (item_id / entity_id; 배치 전 place_id null 허용)",
       "bg_": "클릭 불필요한 배경 채움 건물 (PR #3 U_S*, U_H* 대응)",
       "infra_": "도로·골목·물길·다리·전차선로",
       "zone_": "빈터·공지·원경(지평선) 랜드마크",
       "actor_": "인물·군중 NPC",
-      "src_": "사료 원천 (DB source_id)"
+      "src_": "사료 원천 (source_id)"
     },
     "blender_rules": {
       "unit": "1 unit = 1 meter",
       "blender_axes": "+X=East, +Y=North, +Z=Up (glTF Export +Y Up -> Three.js +X=East, +Z=South, +Y=Up)",
+      "required_extras_keys": [
+        "entity_id",
+        "placement_id",
+        "place_id",
+        "era_variant",
+        "interactive"
+      ],
+      "fallback_resolution": "walk ancestors for extras.entity_id, else strip trailing .001 and split('__')[0]",
       "forbidden_patterns": [
         ".001",
         "uppercase",
         "spaces",
         "hyphens",
-        "korean_chars"
-      ],
-      "reserved_subpart_suffixes": [
-        "__body",
-        "__roof",
-        "__signboard",
-        "__collider",
-        "__focus",
-        "__spawn"
+        "korean_chars",
+        "double_underscore_in_base_id"
       ],
       "max_file_size_mib": 25,
       "target_building_size_mb": "0.8-2.0",
       "compression": "Draco",
       "max_texture_px": 1024
-    }
+    },
+    "rag_and_evidence_rules": {
+      "chunk_id_format": "chk_<source_id>_p<page>_<zone>_<part>",
+      "rag_ingest_gate": "review='approved' AND model=1",
+      "public_display_gate": "review='approved' AND publish=1 AND relation='confirmed'",
+      "curated_only_policy": "return status='insufficient_primary_evidence' without fabricating facts when primary_verified chunks == 0",
+      "obj_to_item_policy": "never auto-confirm by prefix replacement; preserve pr5_uri and review manually"
+    },
+    "mapping_statuses": [
+      "confirmed",
+      "pending_review",
+      "rejected"
+    ]
   },
   "places": [
     {
@@ -44,11 +62,16 @@
       "category": "theater",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_danseongsa.glb",
+      "default_era_variant": "1918",
+      "glb_file": "place_danseongsa__v_1918.glb",
       "pr3_id": "1",
       "pr4_id": "danseongsa",
-      "pr5_id": "danseongsa_1918",
-      "status_note": "1927 지도 풋프린트 확인(confirmed); 1926-10-01 기준 1918년 신축 건물"
+      "pr5_uri": "https://w3id.org/hso/resource/building/danseongsa_1918",
+      "pr5_alt_uris": [
+        "https://w3id.org/hso/resource/building/danseongsa_1934_new"
+      ],
+      "mapping_status": "confirmed",
+      "status_note": "1927 지도 풋프린트 확인; 1926-10-01 기준 1918년 건물(__v_1918) 사용, 1934년 신축과 변형 분리"
     },
     {
       "canonical_id": "place_myeongwolgwan",
@@ -56,11 +79,16 @@
       "category": "restaurant",
       "interactive": true,
       "enterable": false,
-      "glb_file": "place_myeongwolgwan.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_myeongwolgwan__v_1926.glb",
       "pr3_id": "11",
       "pr4_id": "myeongwolgwan",
-      "pr5_id": "myeongwolgwan_1928_new",
-      "status_note": "1926-10-01 기준 1928년 2층 양옥 신축 이전 상태 주의"
+      "pr5_uri": "https://w3id.org/hso/resource/building/myeongwolgwan_1926",
+      "pr5_alt_uris": [
+        "https://w3id.org/hso/resource/building/myeongwolgwan_1928_new"
+      ],
+      "mapping_status": "confirmed",
+      "status_note": "1926-10-01 기준 1928년 2층 양옥 신축 이전 대문(__v_1926) 사용"
     },
     {
       "canonical_id": "place_bookstore",
@@ -68,11 +96,14 @@
       "category": "bookstore",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_bookstore.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_bookstore__v_1926.glb",
       "pr3_id": "23",
       "pr4_id": "bookstore",
-      "pr5_id": "bookstore_jongno",
-      "status_note": "PR #3 #23 대(태)□서림과 PR #4/#5 종로 책방 최종 위치 일치 확인 필요"
+      "pr5_uri": "https://w3id.org/hso/resource/building/bookstore_jongno",
+      "pr5_alt_uris": [],
+      "mapping_status": "pending_review",
+      "status_note": "PR #3 #23 대(태)□서림과 PR #4/#5 종로 책방 최종 위치 일치 확인 필요; 책방 GLB·manifest 수령 시 대조"
     },
     {
       "canonical_id": "place_seolleongtang",
@@ -80,10 +111,13 @@
       "category": "eatery",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_seolleongtang.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_seolleongtang__v_1926.glb",
       "pr3_id": "S1",
       "pr4_id": "seolleongtang",
-      "pr5_id": "seolleongtang_house",
+      "pr5_uri": "https://w3id.org/hso/resource/building/seolleongtang_house",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "이야기 장소(inferred 추정)"
     },
     {
@@ -92,10 +126,13 @@
       "category": "tavern",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_seonsuljip.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_seonsuljip__v_1926.glb",
       "pr3_id": "S2",
       "pr4_id": "seonsuljip",
-      "pr5_id": "tavern_seonsuljip",
+      "pr5_uri": "https://w3id.org/hso/resource/building/tavern_seonsuljip",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "이야기 장소(inferred 추정)"
     },
     {
@@ -104,10 +141,13 @@
       "category": "pawnshop",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_pawnshop.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_pawnshop__v_1926.glb",
       "pr3_id": "S3",
       "pr4_id": "jeondangpo",
-      "pr5_id": "pawnshop_sueundong",
+      "pr5_uri": "https://w3id.org/hso/resource/building/pawnshop_sueundong",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "이야기 장소(inferred 추정)"
     },
     {
@@ -116,10 +156,13 @@
       "category": "hanok_residential",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_hanok_modest.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_hanok_modest__v_1926.glb",
       "pr3_id": "S4",
       "pr4_id": "minga",
-      "pr5_id": "hanok_modest",
+      "pr5_uri": "https://w3id.org/hso/resource/building/hanok_modest",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "이야기 장소(inferred 추정)"
     },
     {
@@ -128,10 +171,13 @@
       "category": "hanok_residential",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_hanok_intellectual.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_hanok_intellectual__v_1926.glb",
       "pr3_id": "S5",
       "pr4_id": "jishikin_house",
-      "pr5_id": "hanok_intellectual",
+      "pr5_uri": "https://w3id.org/hso/resource/building/hanok_intellectual",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "이야기 장소(inferred 추정)"
     },
     {
@@ -140,10 +186,13 @@
       "category": "police_box",
       "interactive": true,
       "enterable": false,
-      "glb_file": "place_police_box_nw.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_police_box_nw__v_1926.glb",
       "pr3_id": "18",
       "pr4_id": "pachulso",
-      "pr5_id": "police_box_danseongsa",
+      "pr5_uri": "https://w3id.org/hso/resource/building/police_box_danseongsa",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "PR #3 북서(#18)와 남동(#19) 파출소 2곳 구분"
     },
     {
@@ -152,10 +201,13 @@
       "category": "police_box",
       "interactive": true,
       "enterable": false,
-      "glb_file": "place_police_box_se.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_police_box_se__v_1926.glb",
       "pr3_id": "19",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "PR #3 1924 지도 남동측 파출소"
     },
     {
@@ -164,10 +216,13 @@
       "category": "open_market",
       "interactive": true,
       "enterable": true,
-      "glb_file": "place_night_market.glb",
+      "default_era_variant": "1926",
+      "glb_file": "place_night_market__v_1926.glb",
       "pr3_id": null,
       "pr4_id": "night_market",
-      "pr5_id": "jongno_night_market",
+      "pr5_uri": "https://w3id.org/hso/resource/building/jongno_night_market",
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "저녁 7시 이후 야외 상권"
     },
     {
@@ -176,11 +231,14 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_unnamed_shop_02.glb",
       "pr3_id": "2",
       "pr4_id": null,
-      "pr5_id": "unknown_lot_jongno_east",
-      "status_note": "1924 지도 무표기 점포(NE)"
+      "pr5_uri": "https://w3id.org/hso/resource/building/unknown_lot_jongno_east",
+      "pr5_alt_uris": [],
+      "mapping_status": "pending_review",
+      "status_note": "1924 지도 무표기 점포(NE); PR #5 미상 필지 대응 확인 필요"
     },
     {
       "canonical_id": "place_unnamed_shop_03",
@@ -188,10 +246,13 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_unnamed_shop_03.glb",
       "pr3_id": "3",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 지도 무표기 점포(NE)"
     },
     {
@@ -200,10 +261,13 @@
       "category": "factory",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_gyeongseong_soap.glb",
       "pr3_id": "4",
       "pr4_id": "gyeongseong_soap",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NE)"
     },
     {
@@ -212,10 +276,13 @@
       "category": "print_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_heungmundang_print.glb",
       "pr3_id": "5",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NE)"
     },
     {
@@ -224,10 +291,13 @@
       "category": "shoe_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_samsan_shoes.glb",
       "pr3_id": "6",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NE)"
     },
     {
@@ -236,10 +306,13 @@
       "category": "clinic",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_seongdang_clinic.glb",
       "pr3_id": "7",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NE)"
     },
     {
@@ -248,10 +321,13 @@
       "category": "print_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_gwangmunsa_print.glb",
       "pr3_id": "8",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NE)"
     },
     {
@@ -260,10 +336,13 @@
       "category": "dry_goods",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_jeongok_goods.glb",
       "pr3_id": "9",
       "pr4_id": "jeongok_goods",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -272,10 +351,13 @@
       "category": "dye_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_boksu_dye.glb",
       "pr3_id": "10",
       "pr4_id": "boksu_dye",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -284,10 +366,13 @@
       "category": "auto_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_oseong_auto.glb",
       "pr3_id": "12",
       "pr4_id": "oseong_auto",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -296,10 +381,13 @@
       "category": "auto_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_gyeonggang_auto.glb",
       "pr3_id": "13",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -308,10 +396,13 @@
       "category": "finance",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_jongno_credit_union.glb",
       "pr3_id": "14",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -320,10 +411,13 @@
       "category": "auto_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_gyeong_auto_15.glb",
       "pr3_id": "15",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -332,10 +426,13 @@
       "category": "restaurant",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_yeolbinru.glb",
       "pr3_id": "16",
       "pr4_id": "yeolbinru",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(NW)"
     },
     {
@@ -344,11 +441,14 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_unnamed_shop_17.glb",
       "pr3_id": "17",
       "pr4_id": null,
-      "pr5_id": "unknown_lot_donhwamun_west",
-      "status_note": "1924 실존 가게(NW)"
+      "pr5_uri": "https://w3id.org/hso/resource/building/unknown_lot_donhwamun_west",
+      "pr5_alt_uris": [],
+      "mapping_status": "pending_review",
+      "status_note": "1924 실존 가게(NW); PR #5 미상 필지 대응 확인 필요"
     },
     {
       "canonical_id": "place_geumseongjong_shop",
@@ -356,10 +456,13 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_geumseongjong_shop.glb",
       "pr3_id": "20",
       "pr4_id": "geumseongjong_shop",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SE)"
     },
     {
@@ -368,10 +471,13 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_unnamed_shop_21.glb",
       "pr3_id": "21",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SE)"
     },
     {
@@ -380,10 +486,13 @@
       "category": "lumber_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_lumber_shop.glb",
       "pr3_id": "22",
       "pr4_id": "lumber_shop",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SE)"
     },
     {
@@ -392,10 +501,13 @@
       "category": "textile_company",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_dongyang_dyeing.glb",
       "pr3_id": "24",
       "pr4_id": "dongyang_dyeing",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SE)"
     },
     {
@@ -404,10 +516,13 @@
       "category": "print_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_jungang_print.glb",
       "pr3_id": "25",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SE)"
     },
     {
@@ -416,10 +531,13 @@
       "category": "tailor",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_hanseong_tailor.glb",
       "pr3_id": "26",
       "pr4_id": "hanseong_tailor",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SW)"
     },
     {
@@ -428,10 +546,13 @@
       "category": "shoe_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_jisin_shoes.glb",
       "pr3_id": "27",
       "pr4_id": "hwasin_shoes",
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "pending_review",
       "status_note": "PR #3(지신양화점)과 PR #4(화신양화점) 표기 판독 확인 필요"
     },
     {
@@ -440,10 +561,13 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_unnamed_shop_28.glb",
       "pr3_id": "28",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SW)"
     },
     {
@@ -452,10 +576,13 @@
       "category": "general_shop",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_jinheung_shop.glb",
       "pr3_id": "29",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SW)"
     },
     {
@@ -464,10 +591,13 @@
       "category": "dry_goods",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_yusin_goods.glb",
       "pr3_id": "30",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SW)"
     },
     {
@@ -476,10 +606,13 @@
       "category": "restaurant",
       "interactive": true,
       "enterable": false,
+      "default_era_variant": "1926",
       "glb_file": "place_gugilgwan.glb",
       "pr3_id": "31",
       "pr4_id": null,
-      "pr5_id": null,
+      "pr5_uri": null,
+      "pr5_alt_uris": [],
+      "mapping_status": "confirmed",
       "status_note": "1924 실존 가게(SW)"
     }
   ],
@@ -490,8 +623,11 @@
       "label_ko": "한용운 시집 『님의 침묵』 (1926년 5월)",
       "category": "Publication",
       "pr5_id": "obj_nimui_chimmuk",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_nimui_chimmuk",
       "team_md_id": "item_book_nim",
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 유효; obj_nimui_chimmuk은 bookstore/hanok_intellectual 공용 개념이므로 수동 대조 후 확정"
     },
     {
       "canonical_id": "item_gaebyeok_empty_slot",
@@ -499,8 +635,11 @@
       "label_ko": "『개벽』 진열대의 빈자리 (1926년 8월 발행금지)",
       "category": "AbsentObjectSlot",
       "pr5_id": "obj_gaebyeok_empty_slot",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_gaebyeok_empty_slot",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 빈칸(폐간 반영)"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "실물 책이 아닌 빈자리(AbsentObjectSlot) — 수동 검토 후 슬롯 처리 확정"
     },
     {
       "canonical_id": "item_dongailbo_issue",
@@ -508,8 +647,11 @@
       "label_ko": "『동아일보』·『조선일보』 가판 묶음",
       "category": "Publication",
       "pr5_id": "obj_dongailbo_issue",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_dongailbo_issue",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_okrumong",
@@ -517,8 +659,11 @@
       "label_ko": "딱지본 얘기책 『옥루몽』·『옥중화』",
       "category": "Publication",
       "pr5_id": "obj_okrumong",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_okrumong",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_sinyeoseong_mag",
@@ -526,8 +671,11 @@
       "label_ko": "월간지 『신여성』·『어린이』",
       "category": "Publication",
       "pr5_id": "obj_sinyeoseong_mag",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_sinyeoseong_mag",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (복수 간행물 묶음 여부 검토 필요)"
     },
     {
       "canonical_id": "item_yorijebeop",
@@ -535,25 +683,34 @@
       "label_ko": "이용기 『조선무쌍신식요리제법』",
       "category": "Publication",
       "pr5_id": "obj_yorijebeop",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_yorijebeop",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_byeolgeon_gon",
-      "place_id": "place_bookstore",
+      "place_id": null,
       "label_ko": "『별건곤』 창간호 (1926년 11월 1일)",
       "category": "Publication",
       "pr5_id": "obj_byeolgeon_gon",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_byeolgeon_gon",
       "team_md_id": null,
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
       "era_note": "1926-10-01 장면 자동 배제 대상 (1926-11-01 이후 장면용)"
     },
     {
       "canonical_id": "item_baekpal_beonnoe",
-      "place_id": "place_bookstore",
+      "place_id": null,
       "label_ko": "최남선 시조집 『백팔번뇌』 (1926년 12월)",
       "category": "Publication",
       "pr5_id": "obj_baekpal_beonnoe",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_baekpal_beonnoe",
       "team_md_id": null,
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
       "era_note": "1926-10-01 장면 자동 배제 대상 (1926-12 이후 장면용)"
     },
     {
@@ -562,8 +719,11 @@
       "label_ko": "단성사 주보 (단색 무료 소책자)",
       "category": "Publication",
       "pr5_id": "obj_danseong_jubo",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_danseong_jubo",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_censorship_notice",
@@ -571,8 +731,11 @@
       "label_ko": "활동사진 필름 검열 규칙 알림",
       "category": "Publication",
       "pr5_id": "obj_censorship_notice",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_censorship_notice",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_electric_light",
@@ -580,8 +743,11 @@
       "label_ko": "실내 백열 전등",
       "category": "EverydayItem",
       "pr5_id": "obj_electric_light",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_electric_light",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_hidden_shinhanminbo",
@@ -589,8 +755,11 @@
       "label_ko": "책 뒤에 숨겨 둔 『신한민보』",
       "category": "Publication",
       "pr5_id": "obj_hidden_shinhanminbo",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_hidden_shinhanminbo",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_hornless_gramophone",
@@ -598,8 +767,11 @@
       "label_ko": "나팔 없는 유성기와 소리판 20장",
       "category": "EverydayItem",
       "pr5_id": "obj_hornless_gramophone",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_hornless_gramophone",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_pocket_watch",
@@ -607,8 +779,11 @@
       "label_ko": "회중시계와 영한사전·만년필",
       "category": "EverydayItem",
       "pr5_id": "obj_pocket_watch",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_pocket_watch",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_study_abroad_docs",
@@ -616,8 +791,11 @@
       "label_ko": "미국 유학 서류 일체",
       "category": "Publication",
       "pr5_id": "obj_study_abroad_docs",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_study_abroad_docs",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_uraki_vol2",
@@ -625,16 +803,22 @@
       "label_ko": "미국 유학생회 잡지 『우라키』 제2호 (1926년 9월)",
       "category": "Publication",
       "pr5_id": "obj_uraki_vol2",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_uraki_vol2",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_regular_radio_1927",
-      "place_id": "place_hanok_intellectual",
+      "place_id": null,
       "label_ko": "경성방송국 정규 라디오 수신기 (1927년 이후)",
       "category": "EverydayItem",
       "pr5_id": "obj_regular_radio_1927",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_regular_radio_1927",
       "team_md_id": null,
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
       "era_note": "1926-10-01 장면 자동 배제 대상 (1927-02-16 개국 이후 장면용)"
     },
     {
@@ -643,8 +827,11 @@
       "label_ko": "다듬잇돌과 방망이",
       "category": "EverydayItem",
       "pr5_id": "obj_dadeumi",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_dadeumi",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_empty_kimjangdok",
@@ -652,8 +839,11 @@
       "label_ko": "빈 김장독 (10월 초 김장 전)",
       "category": "EverydayItem",
       "pr5_id": "obj_empty_kimjangdok",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_empty_kimjangdok",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_muljige",
@@ -661,8 +851,11 @@
       "label_ko": "물지게와 물독",
       "category": "EverydayItem",
       "pr5_id": "obj_muljige",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_muljige",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_rubber_straw_shoes",
@@ -670,8 +863,11 @@
       "label_ko": "댓돌 위 고무신과 짚신",
       "category": "EverydayItem",
       "pr5_id": "obj_rubber_straw_shoes",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_rubber_straw_shoes",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_pawn_ledger",
@@ -679,8 +875,11 @@
       "label_ko": "전당포 대장·주판·먹벼루",
       "category": "EverydayItem",
       "pr5_id": "obj_pawn_ledger",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_pawn_ledger",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_pawned_winter_coat",
@@ -688,8 +887,11 @@
       "label_ko": "전당포에 맡긴 겨울옷·전당표",
       "category": "EverydayItem",
       "pr5_id": "obj_pawned_winter_coat",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_pawned_winter_coat",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_delivery_bike",
@@ -697,8 +899,11 @@
       "label_ko": "설렁탕집 배달 자전거",
       "category": "Vehicle",
       "pr5_id": "obj_delivery_bike",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_delivery_bike",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_gamasot",
@@ -706,8 +911,11 @@
       "label_ko": "가마솥과 부뚜막",
       "category": "Equipment",
       "pr5_id": "obj_gamasot",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_gamasot",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_kkakdugi",
@@ -715,8 +923,11 @@
       "label_ko": "깍두기 접시·파·고춧가루·소금",
       "category": "FoodAndUtensil",
       "pr5_id": "obj_kkakdugi",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_kkakdugi",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_suyuk_plate",
@@ -724,8 +935,11 @@
       "label_ko": "수육 접시와 소주 한 잔",
       "category": "FoodAndUtensil",
       "pr5_id": "obj_suyuk_plate",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_suyuk_plate",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_ttukbaegi",
@@ -733,8 +947,11 @@
       "label_ko": "뚝배기와 설렁탕",
       "category": "FoodAndUtensil",
       "pr5_id": "obj_ttukbaegi",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_ttukbaegi",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_bindaetteok_plate",
@@ -742,8 +959,11 @@
       "label_ko": "빈대떡·파전과 탁주 주전자",
       "category": "FoodAndUtensil",
       "pr5_id": "obj_bindaetteok_plate",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_bindaetteok_plate",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     },
     {
       "canonical_id": "item_grilled_neobiani",
@@ -751,8 +971,11 @@
       "label_ko": "석쇠 너비아니와 약주·막걸리 사발",
       "category": "FoodAndUtensil",
       "pr5_id": "obj_grilled_neobiani",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_grilled_neobiani",
       "team_md_id": null,
-      "era_note": "1926-10-01 기준 유효"
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "era_note": "1926-10-01 기준 유효 (obj_ 수동 검토 대기)"
     }
   ],
   "background_ranges": [
@@ -776,49 +999,49 @@
       "canonical_id": "infra_road_jongno",
       "label_ko": "종로 (큰길)",
       "pr4_id": "jongno",
-      "pr5_id": "road_jongno"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/road_jongno"
     },
     {
       "canonical_id": "infra_road_donhwamunro",
       "label_ko": "돈화문로",
       "pr4_id": "donhwamunro",
-      "pr5_id": "road_donhwamunno"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/road_donhwamunno"
     },
     {
       "canonical_id": "infra_track_jongno_tram",
       "label_ko": "종로 전차 복선 궤도",
       "pr4_id": "jongno.tram_tracks",
-      "pr5_id": "track_jongno_tram"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/track_jongno_tram"
     },
     {
       "canonical_id": "infra_water_bukyeongcheon",
       "label_ko": "북영천 (단성사 동측 개천)",
       "pr4_id": "buyeongcheon",
-      "pr5_id": "waterway_bukyeongcheon"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/waterway_bukyeongcheon"
     },
     {
       "canonical_id": "infra_water_jongno_north_ditch",
       "label_ko": "종로 북쪽 가게 뒤 동서 물길",
       "pr4_id": "stream_ew_west / stream_ew_east",
-      "pr5_id": "waterway_jongno_north_ditch"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/waterway_jongno_north_ditch"
     },
     {
       "canonical_id": "infra_bridge_pajagyo",
       "label_ko": "파자교 (돈화문로×물길 교차)",
       "pr4_id": "pajagyo_site",
-      "pr5_id": "bridge_pajagyo"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/bridge_pajagyo"
     },
     {
       "canonical_id": "infra_alley_north_hanok",
       "label_ko": "단성사 북쪽 한옥 골목",
       "pr4_id": "alley_north_ew",
-      "pr5_id": "alley_north_hanok"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/alley_north_hanok"
     },
     {
       "canonical_id": "infra_alley_south_eatery",
       "label_ko": "종로 남쪽 뒷골목",
       "pr4_id": "alley_se_ew / alley_sw_ew",
-      "pr5_id": "alley_south_eatery"
+      "pr5_uri": "https://w3id.org/hso/resource/infra/alley_south_eatery"
     }
   ],
   "zones": [
@@ -827,57 +1050,57 @@
       "label_ko": "단성사 정면 진입 마당 (빈터)",
       "pr3_id": "E3",
       "pr4_id": "danseongsa_lot",
-      "pr5_id": null
+      "pr5_uri": null
     },
     {
       "canonical_id": "zone_empty_donuidong",
       "label_ko": "돈의동 103번지 일대 공지",
       "pr3_id": "E1",
       "pr4_id": null,
-      "pr5_id": null
+      "pr5_uri": null
     },
     {
       "canonical_id": "zone_empty_gwansudong_temple",
       "label_ko": "관수동 사찰 경내 공지",
       "pr3_id": "E2",
       "pr4_id": null,
-      "pr5_id": null
+      "pr5_uri": null
     },
     {
       "canonical_id": "zone_horizon_donhwamun",
       "label_ko": "창덕궁 돈화문 & 북악산 (원경)",
       "pr3_id": null,
       "pr4_id": null,
-      "pr5_id": "horizon_donhwamun"
+      "pr5_uri": "https://w3id.org/hso/resource/building/horizon_donhwamun"
     },
     {
       "canonical_id": "zone_horizon_ggc",
       "label_ko": "조선총독부 새 청사 (원경)",
       "pr3_id": null,
       "pr4_id": null,
-      "pr5_id": "horizon_ggc_building"
+      "pr5_uri": "https://w3id.org/hso/resource/building/horizon_ggc_building"
     }
   ],
   "actors": [
     {
       "canonical_id": "actor_korean_general",
       "label_ko": "조선인 거리 행인·관객",
-      "pr5_id": "actor_korean_general"
+      "pr5_uri": "https://w3id.org/hso/resource/actor/actor_korean_general"
     },
     {
       "canonical_id": "actor_japanese_minority",
       "label_ko": "일본인 소수 (순사·관리·통행 상인)",
-      "pr5_id": "actor_japanese_minority"
+      "pr5_uri": "https://w3id.org/hso/resource/actor/actor_japanese_minority"
     },
     {
       "canonical_id": "actor_modern_woman",
       "label_ko": "양장 단발 신여성",
-      "pr5_id": "actor_modern_woman"
+      "pr5_uri": "https://w3id.org/hso/resource/actor/actor_modern_woman"
     },
     {
       "canonical_id": "actor_byeonsa_band",
       "label_ko": "단성사 변사 및 악대",
-      "pr5_id": "actor_byeonsa_band"
+      "pr5_uri": "https://w3id.org/hso/resource/actor/actor_byeonsa_band"
     }
   ],
   "interaction_functions": [
