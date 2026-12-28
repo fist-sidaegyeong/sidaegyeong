@@ -1,0 +1,139 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "world_terrain",
+  "canonical_id": "world_terrain",
+  "place_id": "world_terrain",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 단성사 네거리 사방 300m 공용 지형 (종로·돈화문로·전차궤도·북영천·파자교·4분면 골목·공지 3곳)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -150,
+      "maxX": 150,
+      "minY": -150,
+      "maxY": 150
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/roads_water_1927.json",
+    "world/layout/infill_buildings_1926.json",
+    "world/detail-plans/05_street_nightmarket.md"
+  ],
+  "included_entities": [
+    "infra_alley_north_hanok",
+    "infra_alley_south_eatery",
+    "infra_bridge_pajagyo",
+    "infra_road_donhwamunro",
+    "infra_road_jongno",
+    "infra_track_jongno_tram",
+    "infra_water_bukyeongcheon",
+    "infra_water_jongno_north_ditch",
+    "item_street_wood_pole",
+    "zone_danseongsa_lot",
+    "zone_empty_donuidong",
+    "zone_empty_gwansudong_temple",
+    "world_terrain"
+  ],
+  "variants": {
+    "main_terrain": {
+      "placement_id": "world_terrain",
+      "filename": "world_terrain.v1.glb",
+      "git_path": "world/models/world_terrain.v1.glb",
+      "r2_key": "models/world_terrain.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "shared_300m_base_terrain",
+      "size_bytes": 1262732,
+      "size_kb": 1233.1,
+      "size_mib": 1.204,
+      "triangles": 78504,
+      "draco_compressed": true,
+      "embedded_textures": 24,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 192
+      },
+      "sha256": "41d72becae01d8654a89be60b56125c8104e6192bade50a908623978bfca780d",
+      "nodes": [
+        "infra_alley_north_hanok__surface",
+        "infra_alley_north_hanok",
+        "infra_alley_south_eatery__surface",
+        "infra_alley_south_eatery",
+        "infra_bridge_pajagyo__deck",
+        "infra_bridge_pajagyo",
+        "infra_road_donhwamunro__surface",
+        "infra_road_donhwamunro",
+        "infra_road_jongno__poles",
+        "infra_road_jongno__surface",
+        "infra_road_jongno",
+        "infra_track_jongno_tram__overhead",
+        "infra_track_jongno_tram__rails",
+        "infra_track_jongno_tram__setts",
+        "infra_track_jongno_tram",
+        "infra_water_bukyeongcheon__channel",
+        "infra_water_bukyeongcheon__trees",
+        "infra_water_bukyeongcheon__water",
+        "infra_water_bukyeongcheon",
+        "infra_water_jongno_north_ditch__channel",
+        "infra_water_jongno_north_ditch__water",
+        "infra_water_jongno_north_ditch",
+        "item_street_wood_pole__body",
+        "item_street_wood_pole",
+        "world_terrain__base_ground",
+        "world_terrain__collider",
+        "world_terrain__focus",
+        "world_terrain__lamp_evening",
+        "world_terrain__spawn",
+        "zone_danseongsa_lot__ground",
+        "zone_danseongsa_lot",
+        "zone_empty_donuidong__ground",
+        "zone_empty_donuidong__trees",
+        "zone_empty_donuidong",
+        "zone_empty_gwansudong_temple__ground",
+        "zone_empty_gwansudong_temple__trees",
+        "zone_empty_gwansudong_temple",
+        "world_terrain"
+      ],
+      "spawn_point_blender_m": [
+        0.0,
+        -16.0,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        0.0,
+        0.0,
+        16.0
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        4.0,
+        2.0
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        2.0,
+        -4.0
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
