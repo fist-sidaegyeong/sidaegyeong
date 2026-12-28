@@ -1,0 +1,137 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_pawnshop",
+  "canonical_id": "place_pawnshop",
+  "place_id": "place_pawnshop",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 관수동 전당포 (S3 · 典當舖 / 뎐당포 · 단층 기와 상가 + 창살 계산대 + 8종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -4.8,
+      "maxX": 4.8,
+      "minY": -5.8,
+      "maxY": 6.4
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/story_places_1926.json",
+    "world/detail-plans/06_pawnshop.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "S3",
+    "center_m": [
+      -29.0,
+      -43.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      15.0,
+      12.5
+    ]
+  },
+  "included_entities": [
+    "item_pawn_brassware_shelf",
+    "item_pawn_curtain_sign",
+    "item_pawn_interest_notice",
+    "item_pawn_ledger",
+    "item_pawn_member_book",
+    "item_pawn_student_goods",
+    "item_pawn_valuables_box",
+    "item_pawned_winter_coat",
+    "place_pawnshop"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_pawnshop__i_01",
+      "filename": "place_pawnshop.v1.glb",
+      "git_path": "world/models/place_pawnshop.v1.glb",
+      "r2_key": "models/place_pawnshop.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 817816,
+      "size_kb": 798.6,
+      "size_mib": 0.78,
+      "triangles": 28520,
+      "draco_compressed": true,
+      "embedded_textures": 30,
+      "pbr_maps": {
+        "normal_map_materials": 14,
+        "roughness_map_materials": 14,
+        "max_texture_px": 1024
+      },
+      "sha256": "f2702ecc5a7b1a578b872c5a9c5792f693e7fb70b14d6109f6d2f4beb22cbdc3",
+      "nodes": [
+        "item_pawn_brassware_shelf__i_01__p_brass",
+        "item_pawn_brassware_shelf__i_01",
+        "item_pawn_curtain_sign__i_01__p_curtain",
+        "item_pawn_curtain_sign__i_01",
+        "item_pawn_interest_notice__i_01__p_sheet",
+        "item_pawn_interest_notice__i_01",
+        "item_pawn_ledger__i_01__p_abacus",
+        "item_pawn_ledger__i_01__p_ledger",
+        "item_pawn_ledger__i_01",
+        "item_pawn_member_book__i_01__p_book",
+        "item_pawn_member_book__i_01",
+        "item_pawn_student_goods__i_01__p_goods",
+        "item_pawn_student_goods__i_01",
+        "item_pawn_valuables_box__i_01__p_box",
+        "item_pawn_valuables_box__i_01",
+        "item_pawned_winter_coat__i_01__p_bundles",
+        "item_pawned_winter_coat__i_01__p_ticket",
+        "item_pawned_winter_coat__i_01",
+        "place_pawnshop__body",
+        "place_pawnshop__collider",
+        "place_pawnshop__focus",
+        "place_pawnshop__lamp_evening",
+        "place_pawnshop__roof",
+        "place_pawnshop__shutter_day",
+        "place_pawnshop__shutter_evening",
+        "place_pawnshop__signboard",
+        "place_pawnshop__spawn",
+        "place_pawnshop"
+      ],
+      "spawn_point_blender_m": [
+        0.0,
+        7.6,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        0.0,
+        0.0,
+        -7.6
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        3.2,
+        1.45
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        1.45,
+        -3.2
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
