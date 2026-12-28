@@ -1,0 +1,136 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_seolleongtang",
+  "canonical_id": "place_seolleongtang",
+  "place_id": "place_seolleongtang",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 설렁탕집 (S1 돈화문로 서측 · 개방 가마솥 부뚜막·목로/긴 걸상 홀 + 9종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -5.3,
+      "maxX": 5.0,
+      "minY": -4.9,
+      "maxY": 4.9
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/story_places_1926.json",
+    "world/detail-plans/03_seolleongtang.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "S1",
+    "center_m": [
+      -28.5,
+      45.0
+    ],
+    "rot_deg": 13.0,
+    "footprint_m": [
+      7.6,
+      8.4
+    ]
+  },
+  "included_entities": [
+    "item_delivery_bike",
+    "item_gamasot",
+    "item_kkakdugi",
+    "item_seolleongtang_bench",
+    "item_seolleongtang_shelf",
+    "item_seolleongtang_sign",
+    "item_seolleongtang_wall_paper",
+    "item_suyuk_plate",
+    "item_ttukbaegi",
+    "place_seolleongtang"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_seolleongtang_01",
+      "filename": "place_seolleongtang.v1.glb",
+      "git_path": "world/models/place_seolleongtang.v1.glb",
+      "r2_key": "models/place_seolleongtang.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 1500924,
+      "size_kb": 1465.7,
+      "size_mib": 1.431,
+      "triangles": 14848,
+      "draco_compressed": true,
+      "embedded_textures": 75,
+      "pbr_maps": {
+        "normal_map_materials": 24,
+        "roughness_map_materials": 25,
+        "max_texture_px": 192
+      },
+      "sha256": "2dbd66a7731a951cd977b74646f465811b5963633eaec6fec675feb63e45fa9a",
+      "nodes": [
+        "item_delivery_bike__tray",
+        "item_delivery_bike",
+        "item_gamasot__firewood",
+        "item_gamasot__lid",
+        "item_gamasot",
+        "item_kkakdugi__seasonings",
+        "item_kkakdugi",
+        "item_seolleongtang_bench",
+        "item_seolleongtang_shelf",
+        "item_seolleongtang_sign",
+        "item_seolleongtang_wall_paper",
+        "item_suyuk_plate__soju_cup",
+        "item_suyuk_plate",
+        "item_ttukbaegi__spoon",
+        "item_ttukbaegi",
+        "place_seolleongtang__body",
+        "place_seolleongtang__collider",
+        "place_seolleongtang__focus",
+        "place_seolleongtang__lamp_evening",
+        "place_seolleongtang__roof",
+        "place_seolleongtang__shutter_day",
+        "place_seolleongtang__shutter_evening",
+        "place_seolleongtang__signboard",
+        "place_seolleongtang__spawn",
+        "place_seolleongtang__steam_effect",
+        "place_seolleongtang"
+      ],
+      "spawn_point_blender_m": [
+        5.8,
+        0.6,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        5.8,
+        0.0,
+        -0.6
+      ],
+      "focus_point_blender_m": [
+        1.2,
+        -0.3,
+        1.15
+      ],
+      "focus_point_threejs_m": [
+        1.2,
+        1.15,
+        0.3
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
