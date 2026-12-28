@@ -161,5 +161,14 @@ place_danseongsa                       ← 최상위 Empty (피벗: 본관 바�
 ├── item_danseong_seating              ← (신규 선등록 독립 item_ 노드, 1층 긴 의자열 포커스)
 ├── item_danseong_projector            ← (신규 선등록 독립 item_ 노드, 2층 영사실 창·렌즈)
 └── item_danseong_police_seat          ← (신규 선등록 독립 item_ 노드, 뒷벽 임검석 의자·단)
+
+zone_danseongsa_lot                    ← 단성사 앞마당 E3 구역 Empty (`world_terrain.glb` 연계)
+├── zone_danseongsa_lot__ground        ← 비포장 다진 흙마당·배수로 경계
+├── zone_danseongsa_lot__collider      ← 클릭 안내용 단순 투명 박스
+└── zone_danseongsa_lot__focus         ← 카메라 포커스 Empty
+
+actor_byeonsa_band                     ← 변사 및 악대 NPC 모듈 (`actor_byeonsa_band.glb`)
+├── actor_byeonsa_band__day            ← (낮 전환) 마당 선전 악대 배치
+└── actor_byeonsa_band__evening        ← (저녁 전환) 상영관 무대 옆 변사·악대 배치
 ```
 - **내보내기 기준**: `1 unit = 1m`, `Ctrl+A` Rotation & Scale 적용, Draco ON, 텍스처 최대 `1024px`, 건물 GLB 목표 `0.8~2.0 MB` (`< 25 MiB`).

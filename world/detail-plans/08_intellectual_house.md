@@ -150,20 +150,25 @@
 ### D. 블렌더(GLB) 노드 계층 (`place_hanok_intellectual.glb`)
 ```text
 place_hanok_intellectual                       ← 최상위 Empty (피벗: 대지 바닥 중앙 0,0,0 / +X 동, +Y 북, +Z 위)
-├── place_hanok_intellectual__body             ← 돌벽·회벽·높은 창·행랑채·안채 외관·서재 온돌/벽/보료·안석·천 씌운 책상·박태원 4단 책장
+├── place_hanok_intellectual__body             ← 돌벽·회벽·높은 창·행랑채·안채 외관·서재 온돌/벽/보료·안석·천 씌운 책상
 ├── place_hanok_intellectual__roof             ← 회흑색 기와지붕·처마·벽돌 굴뚝·기와 얹은 안담
-├── place_hanok_intellectual__courtyard        ← 다진 맨흙 안마당·담 밑 잔돌·댓돌·넉넉한 장독대·담 너머 초가을 나무
+├── place_hanok_intellectual__courtyard        ← 다진 맨흙 안마당·담 밑 잔돌·댓돌·담 너머 초가을 나무
 ├── place_hanok_intellectual__door_day         ← (낮 전환) 한 짝 열린 두 짝 대문·반개방 행랑방 문·서재 창호지 문·낮 창살 그림자 가이드
 ├── place_hanok_intellectual__door_evening     ← (저녁 전환) 닫힌/반쯤 걸린 대문·닫힌 행랑방 문·닫힌 서재 창호지 미닫이문
 ├── place_hanok_intellectual__lamp_evening     ← (저녁 전환) 천장 전등 광원·서재 창호지 밝은 불빛·행랑방/안채 은은한 창빛·굴뚝 연기 위치 Empty
 ├── place_hanok_intellectual__collider         ← 클릭·진입 판정용 단순 투명 박스
 ├── place_hanok_intellectual__focus            ← 클릭 시 카메라 포커스 Empty
 ├── place_hanok_intellectual__spawn            ← 안골목 대문 진입 / 안마당·서재 내부 이동 스폰 Empty
-├── item_electric_light                        ← (독립 item_ 노드, 하위 item_electric_light__shade)
-├── item_hornless_gramophone                   ← (독립 item_ 노드, 하위 item_hornless_gramophone__records)
-├── item_pocket_watch                          ← (독립 item_ 노드, 하위 item_pocket_watch__fountain_pen)
-├── item_study_abroad_docs                     ← (독립 item_ 노드)
-├── item_uraki_vol2                            ← (독립 item_ 노드)
-└── item_hidden_shinhanminbo                   ← (독립 item_ 노드, 책장 뒤 은닉 위치)
+├── item_electric_light                        ← (기등록 독립 item_ 노드, 하위 item_electric_light__shade)
+├── item_hornless_gramophone                   ← (기등록 독립 item_ 노드, 하위 item_hornless_gramophone__records)
+├── item_pocket_watch                          ← (기등록 독립 item_ 노드, 하위 item_pocket_watch__fountain_pen)
+├── item_study_abroad_docs                     ← (기등록 독립 item_ 노드)
+├── item_uraki_vol2                            ← (기등록 독립 item_ 노드)
+├── item_hidden_shinhanminbo                   ← (기등록 독립 item_ 노드, 책장 뒤 은닉 위치)
+├── item_intel_bookcase_books                  ← (신규 선등록 독립 item_ 노드, 박태원 4단 나무 책장·1926년 이전 서재 장서)
+├── item_intel_four_paintings                  ← (신규 선등록 독립 item_ 노드, 서재 벽 그림 네 폭·문 양옆 세로 글씨)
+├── item_intel_glasses_clock                   ← (신규 선등록 독립 item_ 노드, 가는 테 둥근 안경·종 달린 탁상시계)
+├── item_intel_coffee_tea_set                  ← (신규 선등록 독립 item_ 노드, 작은 손잡이 찻잔·주전자)
+└── item_intel_jangdokdae                      ← (신규 선등록 독립 item_ 노드, 안마당 넉넉한 장독대)
 ```
 - **내보내기 기준**: `1 unit = 1m`, `Ctrl+A` Rotation & Scale 적용, Draco ON, 텍스처 최대 `1024px`, 건물 GLB 목표 `0.8~2.0 MB` (`< 25 MiB`), 블렌더 `.001` 접미사 전면 제거.
