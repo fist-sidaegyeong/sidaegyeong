@@ -1,0 +1,56 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_04_suit_man",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "양복",
+  "summary_ko": "1926 종로 중절모·안경·양복 신사 (사료 241061·241059 기반, 세부 형태·색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "241061",
+    "241059"
+  ],
+  "height_m": 1.72,
+  "walk_speed_mps": 1.18,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_hanseong_tailor",
+    "place_yusin_goods",
+    "place_seonsuljip",
+    "place_myeongwolgwan",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2340,
+  "draco": true,
+  "size_bytes": 109100,
+  "size_kb": 106.54,
+  "size_mib": 0.104,
+  "sha256": "4415b5daa9a707728dfbd80d966393e5c51bc063cae11432c3f849250ecc72fd",
+  "glb_file": "actor_04_suit_man.v1.glb"
+}

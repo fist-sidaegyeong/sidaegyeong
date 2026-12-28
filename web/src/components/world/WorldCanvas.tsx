@@ -23,6 +23,7 @@ import type {
   DiurnalPhase,
   WorldPlacementItem,
 } from "../../types/sidaegyeong.ts";
+import { NpcCrowdLayer } from "./NpcCrowdLayer.tsx";
 import { PlacementMesh, type PlacementModelStatus } from "./PlacementMesh.tsx";
 import {
   WorldModelNode,
@@ -631,6 +632,9 @@ export function WorldCanvas({
               onGlbError={onGlbError}
             />
           ))}
+
+          {/* 1926 Jongno street pedestrians, storefront browsers, and Danseongsa audience/police seat */}
+          <NpcCrowdLayer diurnalPhase={diurnalPhase} />
         </>
       ) : (
         <>

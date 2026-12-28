@@ -1,0 +1,55 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_02_fedora_durumagi",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "중절모와 두루마기",
+  "summary_ko": "1926 종로 중절모와 흰 두루마기 차림 행인 (사료 42529·42528 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42529",
+    "42528"
+  ],
+  "height_m": 1.7,
+  "walk_speed_mps": 1.08,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_bookstore",
+    "place_seonsuljip",
+    "place_danseongsa",
+    "place_night_market"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2234,
+  "draco": true,
+  "size_bytes": 105596,
+  "size_kb": 103.12,
+  "size_mib": 0.1007,
+  "sha256": "f138d45fa7e7db08c097825434431c77474ecdd7939477c46dbb4164b1b46244",
+  "glb_file": "actor_02_fedora_durumagi.v1.glb"
+}

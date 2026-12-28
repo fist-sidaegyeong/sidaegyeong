@@ -1,0 +1,56 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_08_hanbok_woman",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "치마저고리 여성",
+  "summary_ko": "1926 흰 저고리·짙은 치마·접은 검은 양산 차림 여성 (사료 42347·37307 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42347",
+    "37307"
+  ],
+  "height_m": 1.56,
+  "walk_speed_mps": 0.96,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_samsan_shoes",
+    "place_jisin_shoes",
+    "place_boksu_dye",
+    "place_night_market",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2264,
+  "draco": true,
+  "size_bytes": 106196,
+  "size_kb": 103.71,
+  "size_mib": 0.1013,
+  "sha256": "6b59bf187c1286620cfdb405093fcec2abcbf982456dc5d88f15667b7e9154e1",
+  "glb_file": "actor_08_hanbok_woman.v1.glb"
+}

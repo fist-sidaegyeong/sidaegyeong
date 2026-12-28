@@ -1,0 +1,55 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_03_dark_durumagi",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "검은 두루마기",
+  "summary_ko": "1926 안경과 짙은 두루마기 차림 지식인·청년 (사료 42529·36496 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42529",
+    "36496"
+  ],
+  "height_m": 1.71,
+  "walk_speed_mps": 1.15,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "jongno_street",
+    "place_bookstore",
+    "place_jungang_print",
+    "place_gwangmunsa_print",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2338,
+  "draco": true,
+  "size_bytes": 105396,
+  "size_kb": 102.93,
+  "size_mib": 0.1005,
+  "sha256": "f1a83f922a87925a0ce8d2f47d40444308ec4becd558fc72dce0ed1a5641b0e8",
+  "glb_file": "actor_03_dark_durumagi.v1.glb"
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_10_modern_woman",
+  "entity_id": "actor_modern_woman",
+  "kind": "actor",
+  "title_ko": "양장 여성",
+  "summary_ko": "1926 클로슈 모자·단발·양장 차림 신여성 (사료 240998·47090 기반, 1926 경성 희소·색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "240998",
+    "47090"
+  ],
+  "height_m": 1.58,
+  "walk_speed_mps": 1.05,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "place_jeongok_goods",
+    "place_yusin_goods",
+    "place_danseongsa"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2084,
+  "draco": true,
+  "size_bytes": 104584,
+  "size_kb": 102.13,
+  "size_mib": 0.0997,
+  "sha256": "2206eec348c87952068188da070773831063f32002022774d44843c4ee7946a9",
+  "glb_file": "actor_10_modern_woman.v1.glb"
+}

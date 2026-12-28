@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_14_young_girl",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "여자아이",
+  "summary_ko": "1926 노란 저고리·붉은 치마 차림 조선 여자아이 (사료 42331·42781 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42331",
+    "42781"
+  ],
+  "height_m": 1.16,
+  "walk_speed_mps": 1.1,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "place_night_market",
+    "place_samsan_shoes",
+    "jongno_alley"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2176,
+  "draco": true,
+  "size_bytes": 105080,
+  "size_kb": 102.62,
+  "size_mib": 0.1002,
+  "sha256": "0792c662e1aded224e0e19f7fd4cf5a61f57c9270933197fe36cf605fd3ed005",
+  "glb_file": "actor_14_young_girl.v1.glb"
+}

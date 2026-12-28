@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_06_jige_carrier",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "title_ko": "지게꾼",
+  "summary_ko": "1926 흰 머릿수건·지게·작대기·짚신 차림 지게꾼 (사료 40609·42387 기반, 실내 좌석 제외)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "40609",
+    "42387"
+  ],
+  "height_m": 1.68,
+  "walk_speed_mps": 0.9,
+  "allow_indoor_seat": false,
+  "allowed_zones": [
+    "jongno_street",
+    "place_lumber_shop",
+    "place_night_market"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2398,
+  "draco": true,
+  "size_bytes": 105664,
+  "size_kb": 103.19,
+  "size_mib": 0.1008,
+  "sha256": "4435e2c1828de56cde47e6f94edc8b94f45b992b42ea186508b2649897938b58",
+  "glb_file": "actor_06_jige_carrier.v1.glb"
+}
