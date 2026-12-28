@@ -62,8 +62,8 @@
       "r2_key": "models/place_hanok_modest.v1.glb",
       "access_mode": "public_cdn",
       "role": "tier1_hero_place",
-      "size_bytes": 311784,
-      "size_kb": 304.5,
+      "size_bytes": 311908,
+      "size_kb": 304.6,
       "size_mib": 0.297,
       "triangles": 10166,
       "draco_compressed": true,
@@ -73,7 +73,7 @@
         "roughness_map_materials": 13,
         "max_texture_px": 192
       },
-      "sha256": "5632e4f370af2d6e5b7cb133587ba530ea60d790b8c410ff2e1a262063450592",
+      "sha256": "563058b28eb2e1e72940eb82e5a7a586a71c7a2cb0eba829fbdb5770f6a68054",
       "nodes": [
         "item_dadeumi__sticks",
         "item_dadeumi__stone",

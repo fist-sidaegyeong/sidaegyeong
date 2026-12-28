@@ -64,7 +64,7 @@
       "r2_key": "models/place_hanok_intellectual.v1.glb",
       "access_mode": "public_cdn",
       "role": "tier1_hero_place",
-      "size_bytes": 402092,
+      "size_bytes": 402076,
       "size_kb": 392.7,
       "size_mib": 0.383,
       "triangles": 18700,
@@ -75,7 +75,7 @@
         "roughness_map_materials": 14,
         "max_texture_px": 192
       },
-      "sha256": "a0bd7b01de877806caec6c12038b0bde26916dab22752b143b1bca97746b753f",
+      "sha256": "30be90fbafd8bf4db8a83c00916a0afe53da472a9d205c469cf1568a74abc85d",
       "nodes": [
         "item_electric_light__shade",
         "item_electric_light",
