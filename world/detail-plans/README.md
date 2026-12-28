@@ -1,8 +1,8 @@
 # 1926 단성사 네거리 디테일 계획 (`world/detail-plans/`)
 
-[world/layout/](../layout/README.md)의 확정 배치도(건물 204채, 도로·물길·골목 겹침 0.0 m²)를 바탕으로, 3D 제작에 들어가기 전에 **장소별 형태·재질·배치·상호작용·고증 경계**를 정리하는 공간입니다.
+[world/layout/](../layout/README.md)의 확정 배치도(건물 204채, 도로·물길·골목 겹침 0.0 m²)와 **PR #8 공통 ID 규격(`docs/common-id-convention.md`, `world/id_registry.json`)**을 바탕으로, 3D 제작(Blender → GLB → Three.js) 및 DB·RAG·온톨로지 연동 전에 **장소별 형태·재질·배치·상호작용·고증 경계**를 정리하는 공간입니다.
 
-- 기준 완성 예시: [01_bookstore.md](./01_bookstore.md) (`#23 대(태)□서림` 책방)
+- 기준 완성 예시: [01_bookstore.md](./01_bookstore.md) (`place_bookstore` · `#23 대(태)□서림` 책방)
 
 ---
 
@@ -14,18 +14,45 @@
 3. **좌표·규모 기준**: [world/layout/shops_1924.json](../layout/shops_1924.json), [story_places_1926.json](../layout/story_places_1926.json), [infill_buildings_1926.json](../layout/infill_buildings_1926.json)의 중심 좌표(`center_m`)와 필지 크기(`size_m`)를 그대로 따릅니다.
    - 단, 필지 폭이 큰 상가 줄(예: `#23` 31m)은 실제 점포 체급(2~3칸, `6~8m`)으로 본체를 잡고 양옆 남은 폭은 맞벽 인접 상가로 처리합니다.
 4. **구현 범위 원칙**:
-   - **Tier 1 (핵심 체험 8곳)**: 외관 + 내부/준내부 진입 + 다수 상호작용(`item_id`).
-   - **Tier 2 (1924 실존 상점 29곳)**: **외관 중심 구현 + 가게별 외관 상호작용 요소(`item_id` 1~3개)** 필수 포함.
-   - **Tier 3 (배경 채움 168채 + 공지 3곳 + 원경 1곳)**: 모듈 인스턴싱(비상호작용).
+   - **Tier 1 (핵심 체험 8곳 + 야외 공용)**: 외관 + 내부/준내부 진입 + 다수 상호작용(`item_*`).
+   - **Tier 2 (1924 실존 상점 29곳)**: **외관 중심 구현 + 가게별 외관 상호작용 요소(`item_*` 1~3개)** 필수 포함 (`interactive: true`, `enterable: false`).
+   - **Tier 3 (배경 채움 168채 + 공지 3곳 + 원경 2곳)**: 모듈 인스턴싱(비상호작용, `bg_*` / `zone_*`).
 5. **1926-10-01 금지 목록 (절대 넣지 않기)**:
-   - 1934년 개축 단성사, 1930년형 전차(363·381호), 라디오(1927~), 시내버스(1928~), 조선인 다방 카카두(1927~), 화신백화점(1931~), 잡지 『별건곤』(1926.11 창간), 국민복·몸뻬, 장옷·쓰개치마, 소방 망루(1926년 존재 미확인), 단성사 옆 토막/빈민굴.
+   - 1934년 개축 단성사, 1928년 신축 2층 양옥 명월관, 1930년형 전차(363·381호), 정규 라디오(`item_regular_radio_1927`), 시내버스(1928~), 조선인 다방 카카두(1927~), 화신백화점(1931~), 잡지 『별건곤』(`item_byeolgeon_gon`, 1926.11 창간), 시조집 『백팔번뇌』(`item_baekpal_beonnoe`, 1926.12), 국민복·몸뻬, 장옷·쓰개치마, 소방 망루(1926년 존재 미확인), 단성사 옆 토막/빈민굴.
 6. **저장소 규칙 (`TEAM.md`)**:
-   - 정적 GLB 자산은 파일당 **25 MiB 이하** 목표.
    - 기사 원문, 원본 사진 파일, 사료 DB 파일, OCR, 공공누리 4유형 2차물은 저장소에 커밋하지 않고 **자료번호·기사번호·설명 요약**만 기록합니다.
 
 ---
 
-## 2. 디테일 계획 작성 절차 (책방과 동일하게 진행)
+## 2. PR #8 공통 ID & 블렌더(GLB) 인계 규격 (필수 준수)
+
+모든 디테일 계획 문서는 PR #8(`docs/common-id-convention.md`, `world/id_registry.json`)의 단일 ID 체계를 그대로 따릅니다.
+
+1. **ID 문법**: `^[a-z][a-z0-9_]*$` (영문 소문자·숫자·단일 `_`만 허용. 한글·대문자·공백·`-`·`.` 금지, 블렌더 자동 접미사 `.001` 반드시 제거).
+   - **기본 `place_id`에 건축 연도(`_1918`, `_1928_new`)를 넣지 않습니다.**
+2. **접두사 7종**:
+   - `place_` (클릭·입장 주요 장소) · `item_` (클릭·관찰 실내외 소품/게시물) · `bg_` (클릭 무시 배경 건물 `bg_shop_001`~`028`, `bg_house_001`~`140`) · `infra_` (도로·골목·물길·다리·전차선로) · `zone_` (빈터·공지·원경 랜드마크) · `actor_` (인물·군중 NPC) · `src_` (사료 원천).
+3. **블렌더 파일명·노드 계층 (`__` 이중 언더스코어 규칙)**:
+   - 개별 주요 건물: 파일명 `<공통ID>.glb`, 최상위 루트 Empty명 `<공통ID>`.
+   - 구역 묶음 배경: `world_terrain.glb`, `world_bg_ne.glb`, `world_bg_nw.glb`, `world_bg_se.glb`, `world_bg_sw.glb`.
+   - 하위 파츠: `<공통ID>__body`, `__roof`, `__signboard`, `__collider`, `__focus`, `__spawn` (낮/저녁 전환 파츠도 `__shutter_day`, `__shutter_evening`, `__lamp_evening` 등 `__` 규칙 사용).
+   - **실내외 상호작용 소품(`item_`)**: 부모 ID를 접두사로 붙이지 않고 **독립 `item_<slug>` 노드**(또는 별도 `item_<slug>.glb`)로 배치합니다.
+     - 올바른 예: `place_bookstore` 하위 `item_book_nim` (파츠 `item_book_nim__cover`)
+     - 잘못된 예: `place_bookstore__item_book_nim`
+4. **좌표계·피벗·내보내기 체크리스트**:
+   - 스케일 `1 Blender Unit = 1 meter` (`Metric`), 축 **블렌더 `+X = 동, +Y = 북, +Z = 위`** → glTF Export `+Y Up` 시 Three.js(`+X = 동, +Z = 남, +Y = 위`)와 자동 일치 (PR #3 2D 좌표 `+Y = 북`이 블렌더 `+Y = 북`과 직결됨).
+   - 피벗은 건물 바닥면 중앙 `(0, 0, 0)`, 내보내기 전 `Ctrl+A → Rotation & Scale` 필수(음수/비균일 스케일 금지).
+   - Draco 압축 ON, 텍스처 최대 `1024px`(WebP/JPEG), 주요 건물 목표 `0.8~2.0 MB`, 단일 파일 `25 MiB` 미만.
+5. **상호작용 함수 (`interaction_functions` 7종)** 및 **신규 ID 등록 절차**:
+   - 허용 함수: `show_info`, `open_source`, `inspect_object`, `change_state`, `show_process`, `compare`, `trigger_event`.
+   - `world/id_registry.json`에 **이미 등록된 ID를 최우선으로 그대로 사용**합니다. 새 `item_*` 등 신규 ID가 필요할 때는 문서에 **"신규 등록 제안 (`world/id_registry.json` PR 선등록 필요)"**으로 구분 표기하고, 실제 블렌더·DB 반영 전에 `world/id_registry.json`에 먼저 등록합니다.
+6. **PR #8 미합의 확인 항목 (팀 확인 중)**:
+   - `place_bookstore`: PR #3 `#23 대(태)□서림`(종로 3정목 남변)과 PR #4/#5 종로 책방 최종 위치 일치 여부.
+   - `place_jisin_shoes` (`#27`): PR #3(`지신양화점`) vs PR #4(`화신양화점`) 원지도 한자 판독 확인.
+
+---
+
+## 3. 디테일 계획 작성 절차 (책방과 동일하게 진행)
 
 각 장소를 작성할 때 아래 4단계를 빠짐없이 밟습니다.
 
@@ -41,49 +68,50 @@
 
 ---
 
-## 3. 2인 장소 분담표 (권성윤 · 팀원)
+## 4. 2인 장소 분담표 (권성윤 · 팀원, PR #8 공식 ID 반영)
 
 > **파일 번호(`01`~`14`)를 완전히 분리해 두었으므로, 두 사람이 동시에 작업해도 파일 충돌이 나지 않습니다.**
 > **권장 순서**: 1차로 **Tier 1(핵심 7곳)**을 먼저 완성해 전체 체험 축을 확정하고, 2차로 **Tier 2(실존 상점 29곳)**와 **Tier 3(배경 모듈)**을 마무리합니다.
 
 ### Track A · 권성윤 (문화·먹거리·상점가 메인 축)
 
-| 순위 | 파일명 | 구분 | 담당 장소 | 배치도 ID / 참고 간단판 | 상태 |
+| 순위 | 파일명 | 구분 | 담당 장소 | PR #8 공식 ID (`world/id_registry.json`) / 배치도 ID | 상태 |
 |---|---|---|---|---|---|
-| 기준 | [01_bookstore.md](./01_bookstore.md) | Tier 1 | **책방 (`대(태)□서림`)** | `#23` / 간단판 `#65~78, #198~201` | **완료** |
-| 1차 | `02_danseongsa.md` | Tier 1 | **단성사 + 앞마당(`E3`)** | `#1`, `E3` / 간단판 `#1~2, #53~64, #195~197` | 대기 |
-| 1차 | `03_seolleongtang.md` | Tier 1 | **설렁탕집** | `S1` / 간단판 `#89~97, #168~171` | 대기 |
-| 1차 | `04_seonsuljip.md` | Tier 1 | **선술집** | `S2` / 간단판 `#172~185` | 대기 |
-| 2차 | `09_shops_dining.md` | Tier 2 (3곳) | **요리집·중국요리** (`명월관`·`열빈루`·`국일관`) | `#11, #16, #31` / 간단판 `#117~124, #165~167, #223~226, #237~238` | 대기 |
-| 2차 | `10_shops_fashion_dye.md` | Tier 2 (6곳) | **양복·양화·양품·염료** (`한성양복점`·`지신양화점`·`삼산화점`·`정옥양품점`·`양품유신상회`·`복수염료점`) | `#6, #9, #10, #26, #27, #30` / 간단판 `#125~129, #134~149, #227~231, #234, #239` | 대기 |
-| 2차 | `11_shops_print_industry.md` | Tier 2 (6곳) | **인쇄소·제조·염직·금융** (`흥문당`·`광문사`·`중앙인쇄소`·`경성석감제조소`·`동양염직`·`종로금융조합`) | `#4, #5, #8, #14, #24, #25` / 간단판 `#159~164, #235~236` | 대기 |
+| 기준 | [01_bookstore.md](./01_bookstore.md) | Tier 1 | **책방 (`대(태)□서림`)** | `place_bookstore`, `infra_alley_south_eatery` / `#23` | **완료** |
+| 1차 | [02_danseongsa.md](./02_danseongsa.md) | Tier 1 | **단성사 + 앞마당** | `place_danseongsa`, `zone_danseongsa_lot`, `actor_byeonsa_band` / `#1`, `E3` | **완료** |
+| 1차 | `03_seolleongtang.md` | Tier 1 | **설렁탕집** | `place_seolleongtang` / `S1` | 대기 |
+| 1차 | `04_seonsuljip.md` | Tier 1 | **선술집** | `place_seonsuljip` / `S2` | 대기 |
+| 2차 | `09_shops_dining.md` | Tier 2 (3곳) | **요리집·중국요리** (`명월관`·`열빈루`·`국일관`) | `place_myeongwolgwan`, `place_yeolbinru`, `place_gugilgwan` / `#11, #16, #31` | 대기 |
+| 2차 | `10_shops_fashion_dye.md` | Tier 2 (6곳) | **양복·양화·양품·염료** | `place_samsan_shoes`, `place_jeongok_goods`, `place_boksu_dye`, `place_hanseong_tailor`, `place_jisin_shoes`, `place_yusin_goods` / `#6, #9, #10, #26, #27, #30` | 대기 |
+| 2차 | `11_shops_print_industry.md` | Tier 2 (6곳) | **인쇄소·제조·염직·금융** | `place_gyeongseong_soap`, `place_heungmundang_print`, `place_gwangmunsa_print`, `place_jongno_credit_union`, `place_dongyang_dyeing`, `place_jungang_print` / `#4, #5, #8, #14, #24, #25` | 대기 |
 
-- **Track A 남은 분량**: Tier 1 **3곳** + Tier 2 **15곳** (이미 완료한 책방 1곳 포함 시 총 Tier 1 4곳 + Tier 2 15곳)
+- **Track A 분량**: Tier 1 **4곳**(책방 완료 + 남은 3곳) + Tier 2 **15곳**
 
 ### Track B · 팀원 (거리 공용·북서 생활권·치안/일반상점·배경 모듈 축)
 
-| 순위 | 파일명 | 구분 | 담당 장소 | 배치도 ID / 참고 간단판 | 상태 |
+| 순위 | 파일명 | 구분 | 담당 장소 | PR #8 공식 ID (`world/id_registry.json`) / 배치도 ID | 상태 |
 |---|---|---|---|---|---|
-| 1차 | `05_street_nightmarket.md` | Tier 1 | **종로·돈화문로 네거리 + 종로 야시장 + 개천 + 거리 인물/복장** | 공용 도로·물길 / 간단판 `#3~26, #186~194` | 대기 |
-| 1차 | `06_pawnshop.md` | Tier 1 | **전당포** | `S3` / 간단판 `#79~88, #202~206` | 대기 |
-| 1차 | `07_poor_house.md` | Tier 1 | **형편이 빠듯한 민가** | `S4` / 간단판 `#30~52, #207~212` | 대기 |
-| 1차 | `08_intellectual_house.md` | Tier 1 | **지식인 집** | `S5` / 간단판 `#98~109, #213~217` | 대기 |
-| 2차 | `12_shops_police_clinic_auto.md` | Tier 2 (6곳) | **파출소·의원·자동차부** (`경관파출소 2곳`·`□성당의원`·`오성/경강/경□자동차부`) | `#7, #12, #13, #15, #18, #19` / 간단판 `#110~116, #150~154, #218~222, #232~233` | 대기 |
-| 2차 | `13_shops_general_lumber.md` | Tier 2 (8곳) | **목재상·일반/판독 흐림 상점** (`□□材木店`·`□□□三□洋行`·`金□□商店`·`진흥상점`·`#2·#3·#17·#28`) | `#2, #3, #17, #20, #21, #22, #28, #29` / 간단판 `#130~133, #155~158` | 대기 |
-| 2차 | `14_background_modules.md` | Tier 3 | **무명 대로변 상가(28채)·마당형 한옥(140채) 모듈 + 공지(`E1~E3`) + 원경 총독부 신청사** | `U_S01~28`, `U_H001~140`, `E1~E3` | 대기 |
+| 1차 | `05_street_nightmarket.md` | Tier 1 | **종로·돈화문로 네거리 + 종로 야시장 + 개천 + 거리 인물/복장** | `place_night_market`, `infra_road_jongno`, `infra_road_donhwamunro`, `infra_track_jongno_tram`, `infra_water_bukyeongcheon`, `infra_water_jongno_north_ditch`, `infra_bridge_pajagyo`, `infra_alley_north_hanok`, `actor_korean_general`, `actor_japanese_minority`, `actor_modern_woman` | 대기 |
+| 1차 | `06_pawnshop.md` | Tier 1 | **전당포** | `place_pawnshop` / `S3` | 대기 |
+| 1차 | `07_poor_house.md` | Tier 1 | **형편이 빠듯한 민가** | `place_hanok_modest` / `S4` | 대기 |
+| 1차 | `08_intellectual_house.md` | Tier 1 | **지식인 집** | `place_hanok_intellectual` / `S5` | 대기 |
+| 2차 | `12_shops_police_clinic_auto.md` | Tier 2 (6곳) | **파출소·의원·자동차부** | `place_seongdang_clinic`, `place_oseong_auto`, `place_gyeonggang_auto`, `place_gyeong_auto_15`, `place_police_box_nw`, `place_police_box_se` / `#7, #12, #13, #15, #18, #19` | 대기 |
+| 2차 | `13_shops_general_lumber.md` | Tier 2 (8곳) | **목재상·일반/판독 흐림 상점** | `place_unnamed_shop_02`, `place_unnamed_shop_03`, `place_unnamed_shop_17`, `place_geumseongjong_shop`, `place_unnamed_shop_21`, `place_lumber_shop`, `place_unnamed_shop_28`, `place_jinheung_shop` / `#2, #3, #17, #20, #21, #22, #28, #29` | 대기 |
+| 2차 | `14_background_modules.md` | Tier 3 | **무명 대로변 상가(28채)·마당형 한옥(140채) 모듈 + 공지 + 원경** | `bg_shop_001`~`028`, `bg_house_001`~`140`, `zone_empty_donuidong`, `zone_empty_gwansudong_temple`, `zone_horizon_donhwamun`, `zone_horizon_ggc` / `U_S*`, `U_H*`, `E1~E2` | 대기 |
 
-- **Track B 분량**: Tier 1 **4곳**(`S4·S5`는 민가 겉·안 사료 공유) + Tier 2 **14곳**(8곳은 경량 일반상점/야시 연계) + Tier 3 **1묶음**(`S4·S5` 한옥 사료와 연계)
+- **Track B 분량**: Tier 1 **4곳**(`S4·S5` 민가 사료 공유) + Tier 2 **14곳**(경량 일반상점 8곳 포함) + Tier 3 **1묶음**(`S4·S5` 한옥 사료 연계)
 
 ---
 
-## 4. 문서 작성 표준 템플릿
+## 5. 문서 작성 표준 템플릿
 
 새 파일(예: `06_pawnshop.md`)을 만들 때 아래 목차를 그대로 따릅니다.
 
 ```markdown
 # [번호] [장소명] 디테일 계획
 
-- **배치도 ID / 좌표**: `...` (`center_m`, `size_m`, `rot_deg`)
+- **PR #8 공식 ID / GLB**: `place_...` (`place_....glb`, `interactive: true`, `enterable: true/false`)
+- **배치도 ID / 좌표**: `...` (`center_m`, `size_m`, `rot_deg` — 블렌더 `+X=동, +Y=북, +Z=위` 직결)
 - **담당**: 작성자 이름
 - **구현 단계**: Tier 1 (외관+내부) / Tier 2 (외관+상호작용)
 - **참고 사료**: 간단판 `#번호`, DB `자료번호`, `신문기사_1926` 번호
@@ -92,7 +120,7 @@
 - 간단판에 있는 핵심 항목 + 부족해서 DB에서 보강한 내용
 
 ## 2. 공간 틀과 크기·동선
-- 실제 구현 치수(가로×세로×층고), 정면/이면 연결 동선
+- 실제 구현 치수(가로×세로×층고), 피벗 `(0,0,0)` 위치, 정면/이면 연결 동선
 
 ## 3. 세부 항목 (모양 · 재질 · 위치 · 고증 분리)
 | 항목 | 모양과 재질 | 놓을 위치 | 사진 확인 / 사료 기록 / 짐작(추정) |
@@ -105,22 +133,25 @@
 ## 5. 5대 고증 검수 및 수정 사항
 - 다른 해 / 다른 동네·업종 / 계절·시간대 / 가게 체급 / 100년 유물 착시 점검 결과
 
-## 6. 금지 요소 & `place_id` / `item_id` 초안
-- 넣지 않을 것, 상호작용 노드 ID 후보(`confirmed` / `inferred`)
+## 6. 금지 요소 · 공식 ID 대응 (`world/id_registry.json`) · 블렌더(GLB) 계층
+- **금지 및 자동 배제**: 1926-10-01 장면에서 넣지 않을 요소
+- **기등록 공식 ID (`world/id_registry.json`)**: `place_*`, `item_*`, `infra_*`, `zone_*`, `actor_*` + `interaction_functions`
+- **신규 등록 제안 ID (`world/id_registry.json` PR 선등록 필요)**: 추가 `item_*` 후보
+- **블렌더(GLB) 노드 트리**: `<공통ID>` 루트 Empty, `__body`/`__roof`/`__signboard`/`__collider`/`__focus`/`__spawn`, 독립 `item_*` 노드
 ```
 
 ---
 
-## 5. 팀원 이어하기 Git 절차
+## 6. 팀원 이어하기 Git 절차
 
-1. 현재 배치도와 책방 기준본이 올라온 브랜치를 받습니다. (PR #3이 `main`에 병합된 뒤에는 `main`에서 시작합니다.)
+1. 현재 배치도와 책방 기준본이 올라온 브랜치를 받습니다. (PR #3·#8이 `main`에 병합된 뒤에는 `main`에서 시작합니다.)
    ```sh
    git fetch origin
    git switch feat/danseongsa-layout
    git pull --ff-only origin feat/danseongsa-layout
    git switch -c docs/detail-plans-track-b
    ```
-2. [01_bookstore.md](./01_bookstore.md)를 기준으로 본인 담당 파일(`05_...` ~ `14_...`)만 작성합니다. (`README.md`의 상태 열은 PR 병합 시점에 갱신합니다.)
+2. [01_bookstore.md](./01_bookstore.md)와 [02_danseongsa.md](./02_danseongsa.md)를 기준으로 본인 담당 파일(`05_...` ~ `14_...`)만 작성합니다. (`README.md`의 상태 열은 PR 병합 시점에 갱신합니다.)
 3. 커밋 전 점검 후 푸시·PR을 올립니다 (`TEAM.md` 규칙 준수).
    ```sh
    git status --short
