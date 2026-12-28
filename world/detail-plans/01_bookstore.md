@@ -127,7 +127,9 @@
 - `item_book_jindallae` — 김소월 시집 『진달래꽃』 초판 (1925.12.26) (`inspect_object`, `show_info`)
 - `item_book_seonjang_textbook` — 1926 선장본(『소년모범 작문집』·『무쌍 초간독』) & 보통학교 조선어독본 (`inspect_object`, `compare`)
 - `item_bookstore_sign` — 지붕 위 `大/太□書林` 가로 간판 (`show_info`, `open_source`)
+- `item_bookstore_stand_bike` — 출입구 우측 흰 신간 입간판(『님의 침묵』)과 벽에 기대어 세운 검은 철제 자전거 (`inspect_object`, `show_info`, `change_state`)
 - `item_bookstore_calendar` — 벽의 파란 단색 1926년 월일표 (`inspect_object`, `show_info`)
+- `item_bookstore_catalog` — 계산대 옆 벽에 붙인 갱지 도서 목록 분류표 (`inspect_object`, `show_info`, `open_source`)
 - `item_bookstore_counter` — 계산대·윗알 2개 주판·소형 문방구 선반 (`inspect_object`, `show_info`)
 
 ### D. 블렌더(GLB) 노드 계층 (`place_bookstore.glb`)
@@ -135,18 +137,25 @@
 place_bookstore                      ← 최상위 Empty (피벗: 바닥 중앙 0,0,0 / 정면 +Y 북)
 ├── place_bookstore__body            ← 2층 목조 외벽·기둥·1층 실내 바닥·벽·서가·평대·뒷문
 ├── place_bookstore__roof            ← 회흑색 기와 경사지붕·1층 출입구 돌출 박공 차양
-├── place_bookstore__signboard       ← 지붕 위 기울인 가로 간판·기둥 세로 팻말·신간 입간판
+├── place_bookstore__signboard       ← 기둥 세로 팻말·간판 지지대
 ├── place_bookstore__shutter_day     ← (낮 전환) 개방된 접이 널문·열린 2층 덧문·처마 소형 선반
 ├── place_bookstore__shutter_evening ← (저녁 전환) 반개방 널문·닫힌 2층 덧문·실내 진열
 ├── place_bookstore__lamp_evening    ← (저녁 전환) 처마 외등 1등 + 천장 흰 갓 백열등 3등 + 2층 창 불빛
 ├── place_bookstore__collider        ← 클릭·진입 판정용 단순 투명 박스
 ├── place_bookstore__focus           ← 클릭 시 카메라 포커스 Empty
 ├── place_bookstore__spawn           ← 1층 입장 / 남쪽 뒷문 이동 스폰 Empty
-├── item_book_nim                    ← (독립 item_ 노드, 하위 파츠 item_book_nim__cover)
-├── item_gaebyeok_empty_slot         ← (독립 item_ 노드)
-├── item_sinyeoseong_mag             ← (독립 item_ 노드)
-├── item_dongailbo_issue             ← (독립 item_ 노드)
-├── item_okrumong                    ← (독립 item_ 노드)
-└── item_yorijebeop                  ← (독립 item_ 노드)
+├── item_book_nim                    ← (기등록 독립 item_ 노드, 하위 파츠 item_book_nim__cover)
+├── item_gaebyeok_empty_slot         ← (기등록 독립 item_ 노드)
+├── item_sinyeoseong_mag             ← (기등록 독립 item_ 노드)
+├── item_dongailbo_issue             ← (기등록 독립 item_ 노드)
+├── item_okrumong                    ← (기등록 독립 item_ 노드)
+├── item_yorijebeop                  ← (기등록 독립 item_ 노드)
+├── item_book_jindallae              ← (신규 선등록 독립 item_ 노드)
+├── item_book_seonjang_textbook      ← (신규 선등록 독립 item_ 노드)
+├── item_bookstore_sign              ← (신규 선등록 독립 item_ 노드)
+├── item_bookstore_stand_bike        ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_bookstore_stand_bike__bicycle)
+├── item_bookstore_calendar          ← (신규 선등록 독립 item_ 노드)
+├── item_bookstore_catalog           ← (신규 선등록 독립 item_ 노드)
+└── item_bookstore_counter           ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_bookstore_counter__abacus)
 ```
 - **내보내기 기준**: `1 unit = 1m`, `Ctrl+A` Rotation & Scale 적용, Draco ON, 텍스처 최대 `1024px`, 건물 GLB 목표 `0.8~2.0 MB` (`< 25 MiB`).
