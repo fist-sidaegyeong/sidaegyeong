@@ -26,6 +26,7 @@ import {
 import {
   isR2SigningConfigured,
   isSafePublicHttpsUrl,
+  isSafeR2Key,
   resolveMediaUrl,
 } from "./r2-signer.ts";
 import type { ReadRepository } from "./read-store.ts";
@@ -348,28 +349,185 @@ export async function handleGetWorldManifest(
     );
 
     const entityIds = new Set<string>();
+    const placementEntityIds = new Set<string>();
     const mediaIds = new Set<string>();
     for (const p of rawPlacements) {
       entityIds.add(p.entity_id);
+      placementEntityIds.add(p.entity_id);
       if (p.place_id) entityIds.add(p.place_id);
       if (p.glb_media_id) mediaIds.add(p.glb_media_id);
     }
 
-    const [entities, mediaRows, rawCutscenes] = await Promise.all([
+    const placementEntityIdList = Array.from(placementEntityIds).sort();
+
+    // Stage 1: Fetch entities, GLB media, cutscenes, and per-entity card/claim/media metadata in parallel
+    // so `/api/world/manifest` determines selectable targets in ONE server-side shot (zero per-hover API calls).
+    const [
+      entities,
+      mediaRows,
+      rawCutscenes,
+      entityCardEntries,
+      entityClaimsEntries,
+      entityMediaEntries,
+    ] = await Promise.all([
       deps.repository.getEntitiesByIds(Array.from(entityIds)),
       deps.repository.getMediaByIds(Array.from(mediaIds)),
       deps.repository.listPublishedCutscenes
         ? deps.repository.listPublishedCutscenes()
         : Promise.resolve([]),
+      Promise.all(
+        placementEntityIdList.map(async (eid) => [
+          eid,
+          await deps.repository!.getEntityCard(eid),
+        ] as const),
+      ),
+      Promise.all(
+        placementEntityIdList.map(async (eid) => [
+          eid,
+          await deps.repository!.getClaimsByEntityId(eid),
+        ] as const),
+      ),
+      Promise.all(
+        placementEntityIdList.map(async (eid) => [
+          eid,
+          await deps.repository!.getMediaByEntityId(eid),
+        ] as const),
+      ),
     ]);
 
     const entityMap = new Map(entities.map((e) => [e.entity_id, e]));
-    const mediaSourceIds = [...mediaRows, ...rawCutscenes]
-      .map((m) => m.source_id)
-      .filter((s): s is string => typeof s === "string" && s.length > 0);
-    const mediaSources = await deps.repository.getSourcesByIds(mediaSourceIds);
-    const sourceMap = new Map(mediaSources.map((s) => [s.source_id, s]));
+    const cardMap = new Map(entityCardEntries);
+    const claimsMap = new Map(entityClaimsEntries);
+    const entityMediaMap = new Map(entityMediaEntries);
+
+    const allClaimIds: string[] = [];
+    for (const [, claimList] of entityClaimsEntries) {
+      for (const c of claimList) allClaimIds.push(c.claim_id);
+    }
+    const allEvidenceRows = await deps.repository.getEvidenceByClaimIds(allClaimIds);
+
+    const allSourceIds = new Set<string>();
+    for (const m of mediaRows) {
+      if (m.source_id) allSourceIds.add(m.source_id);
+    }
+    for (const c of rawCutscenes) {
+      if (c.source_id) allSourceIds.add(c.source_id);
+    }
+    for (const [, card] of entityCardEntries) {
+      for (const sid of extractReferencedCardSourceIds(card)) {
+        allSourceIds.add(sid);
+      }
+    }
+    for (const ev of allEvidenceRows) {
+      allSourceIds.add(ev.source_id);
+    }
+    for (const [, mList] of entityMediaEntries) {
+      for (const m of mList) {
+        if (m.source_id) allSourceIds.add(m.source_id);
+      }
+    }
+
+    const allChunkIds = allEvidenceRows
+      .map((ev) => ev.chunk_id)
+      .filter((cid): cid is string => typeof cid === "string" && cid.length > 0);
+
+    const [allSources, allChunks] = await Promise.all([
+      deps.repository.getSourcesByIds(Array.from(allSourceIds)),
+      deps.repository.getChunksByIds(allChunkIds),
+    ]);
+
+    const sourceMap = new Map(allSources.map((s) => [s.source_id, s]));
+    const chunkMap = new Map(allChunks.map((c) => [c.chunk_id, c]));
     const mediaMap = new Map(mediaRows.map((m) => [m.media_id, m]));
+
+    const validEvidenceByClaim = new Map<string, DbClaimEvidenceRow[]>();
+    for (const ev of allEvidenceRows) {
+      if (!isEvidenceActiveForPublicRead(ev, sourceMap, chunkMap)) continue;
+      const list = validEvidenceByClaim.get(ev.claim_id) ?? [];
+      list.push(ev);
+      validEvidenceByClaim.set(ev.claim_id, list);
+    }
+
+    const hasPublicCardForPlacement = (
+      entityId: string,
+      placeId: string | null,
+    ): boolean => {
+      const card = cardMap.get(entityId) ?? null;
+      const claims = claimsMap.get(entityId) ?? [];
+      const entityMedia = entityMediaMap.get(entityId) ?? [];
+
+      const cardSourceIds = extractReferencedCardSourceIds(card);
+      const cardHasTaintedSource = cardSourceIds.some(
+        (sid) => !isSourceActiveForPublicRead(sourceMap.get(sid)),
+      );
+
+      let validClaimsCount = 0;
+      for (const claim of claims) {
+        if (!isClaimActiveForPublicRead(claim)) continue;
+        if (!isClaimDateAndPlaceValid(claim, sceneDate, placeId)) continue;
+        const validEvidence = validEvidenceByClaim.get(claim.claim_id) ?? [];
+        if (validEvidence.length > 0) {
+          validClaimsCount += 1;
+        }
+      }
+
+      let validNotesCount = 0;
+      if (card) {
+        for (const note of card.curated_notes_json ?? []) {
+          if (typeof note.statement_ko !== "string" || !note.statement_ko.trim()) {
+            continue;
+          }
+          if (note.claim_id) continue;
+          const noteSources = [
+            ...(typeof note.source_id === "string" && note.source_id.trim()
+              ? [note.source_id.trim()]
+              : []),
+            ...(Array.isArray(note.source_ids)
+              ? note.source_ids.filter(
+                  (sid): sid is string =>
+                    typeof sid === "string" && sid.trim().length > 0,
+                )
+              : []),
+          ];
+          if (noteSources.length === 0) {
+            if (cardHasTaintedSource) continue;
+          } else if (
+            !noteSources.every((sid) =>
+              isSourceActiveForPublicRead(sourceMap.get(sid)),
+            )
+          ) {
+            continue;
+          }
+          validNotesCount += 1;
+        }
+      }
+
+      let validDisplayMediaCount = 0;
+      for (const m of entityMedia) {
+        if (m.media_type !== "photo" && m.media_type !== "map") continue;
+        if (m.publish_ok !== true || !isNotRevoked(m.revoked_at)) continue;
+        if (!isSafeR2Key(m.r2_key)) continue;
+        if (
+          m.access_mode === "signed_url" &&
+          !isR2SigningConfigured(deps.r2Config)
+        ) {
+          continue;
+        }
+        if (
+          m.source_id !== null &&
+          !isSourceActiveForPublicRead(sourceMap.get(m.source_id))
+        ) {
+          continue;
+        }
+        validDisplayMediaCount += 1;
+      }
+
+      return (
+        validClaimsCount > 0 ||
+        validNotesCount > 0 ||
+        validDisplayMediaCount > 0
+      );
+    };
 
     const placements: WorldPlacementItem[] = [];
     for (const row of rawPlacements) {
@@ -410,6 +568,9 @@ export async function handleGetWorldManifest(
         }
       }
 
+      const hasPublicCard = hasPublicCardForPlacement(row.entity_id, row.place_id);
+      const inspectable = row.interactive === true && hasPublicCard;
+
       placements.push({
         entity_id: row.entity_id,
         placement_id: row.placement_id,
@@ -425,6 +586,8 @@ export async function handleGetWorldManifest(
         rotation: row.rotation_json,
         scale: row.scale_json,
         interactive: row.interactive,
+        has_public_card: hasPublicCard,
+        inspectable,
         display_role: row.display_role,
         selectable_node_names: [...(row.selectable_node_names ?? [])],
         interaction_functions: [...(row.interaction_functions ?? [])],

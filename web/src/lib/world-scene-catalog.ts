@@ -9,9 +9,13 @@
  * - Rotation mapping: [0, (rot_deg * Math.PI) / 180, 0]
  */
 
+import { withAssetVersion } from "./world-asset-versions.ts";
+
 export type Vec3Tuple = readonly [number, number, number];
 
 export type WorldAssetTier = "terrain" | "background" | "tier_1" | "tier_2";
+
+export type WorldAssetLoadStage = "first_view" | "deferred";
 
 export interface WorldModelAsset {
   id: string;
@@ -21,6 +25,10 @@ export interface WorldModelAsset {
   tier: WorldAssetTier;
   /** True for assets required before emitting `world:firstFrame` for Jongno entry. */
   coreRequired: boolean;
+  /** Explicit progressive loading stage: first-view models load immediately; deferred models wait until first frame. */
+  loadStage: WorldAssetLoadStage;
+  /** Lower rank loads earlier within the same stage (before dynamic camera/quick-nav boosts). */
+  priorityRank: number;
   /** Strictly honors GLB `extras.enterable` / `world/id_registry.json`; exterior-only buildings never force interior entry. */
   enterable: boolean;
   position: Vec3Tuple;
@@ -31,6 +39,78 @@ export interface WorldModelAsset {
   interiorTargetLocal?: Vec3Tuple;
   exteriorCameraLocal?: Vec3Tuple;
   exteriorTargetLocal?: Vec3Tuple;
+}
+
+type RawWorldModelAsset = Omit<WorldModelAsset, "loadStage" | "priorityRank">;
+
+/**
+ * First-view Stage 0 assets (~5.85 MB raw, ~5.0-5.6 MB wire):
+ * - Terrain + movement bounds (`world_terrain`)
+ * - Front hero bookstore (`place_bookstore`) & required landmark (`place_danseongsa`)
+ * - Horizon & far GGC silhouette (`world_horizon`, `zone_horizon_ggc_lod`)
+ * - Visible SE/NE background quadrants (`world_bg_se`, `world_bg_ne`)
+ * - Visible & immediate roadside exteriors framing the street around the bookstore
+ *   so there is no empty street or pop-in on entry.
+ */
+export const FIRST_VIEW_ASSET_ORDER: readonly string[] = [
+  "world_terrain",
+  "place_bookstore",
+  "place_danseongsa",
+  "world_horizon",
+  "zone_horizon_ggc_lod",
+  "world_bg_se",
+  "world_bg_ne",
+  "place_dongyang_dyeing",
+  "place_geumseongjong_shop",
+  "place_unnamed_shop_03",
+  "place_heungmundang_print",
+  "place_jungang_print",
+] as const;
+
+export const FIRST_VIEW_ASSET_IDS: ReadonlySet<string> = new Set(
+  FIRST_VIEW_ASSET_ORDER,
+);
+
+/**
+ * Multi-MB off-camera exteriors (each ~3.1-4.2 MB; myeongwolgwan + gugilgwan + yeolbinru = ~10.4 MB)
+ * are strictly deferred behind lightweight nearby street buildings unless the camera turns toward
+ * them or the visitor clicks their quick-nav destination button.
+ */
+export const HEAVY_DEFERRED_ASSET_IDS: ReadonlySet<string> = new Set([
+  "place_myeongwolgwan",
+  "place_gugilgwan",
+  "place_yeolbinru",
+  "place_boksu_dye",
+  "place_hanseong_tailor",
+  "place_jeongok_goods",
+  "place_jisin_shoes",
+  "place_samsan_shoes",
+  "place_yusin_goods",
+]);
+
+function decorateWorldAsset(raw: RawWorldModelAsset, idx: number): WorldModelAsset {
+  const firstViewIdx = FIRST_VIEW_ASSET_ORDER.indexOf(raw.id);
+  const isFirstView = firstViewIdx !== -1;
+  let priorityRank: number;
+  if (isFirstView) {
+    priorityRank = firstViewIdx + 1;
+  } else if (raw.tier === "background") {
+    priorityRank = 20 + idx;
+  } else if (HEAVY_DEFERRED_ASSET_IDS.has(raw.id)) {
+    priorityRank = 80 + idx;
+  } else if (raw.tier === "tier_2") {
+    priorityRank = 30 + idx;
+  } else {
+    priorityRank = 50 + idx;
+  }
+
+  return {
+    ...raw,
+    url: withAssetVersion(raw.url),
+    coreRequired: isFirstView,
+    loadStage: isFirstView ? "first_view" : "deferred",
+    priorityRank,
+  };
 }
 
 export interface EmbeddedItemCatalogEntry {
@@ -77,7 +157,7 @@ export interface CameraPreset {
  * Base terrain & Tier 3 backgrounds (loaded at world origin [0, 0, 0],
  * plus far-horizon GGC silhouette at Blender [-1320, 420, 0] -> Three.js [-1320, 0, -420]).
  */
-export const WORLD_BASE_ASSETS: readonly WorldModelAsset[] = [
+const RAW_WORLD_BASE_ASSETS: readonly RawWorldModelAsset[] = [
   {
     id: "world_terrain",
     entity_id: "world_terrain",
@@ -163,7 +243,7 @@ export const WORLD_BASE_ASSETS: readonly WorldModelAsset[] = [
  * Tier 1 enterable hero places (8 buildings, `enterable: true`) +
  * Tier 2 exterior-only places (29 buildings, `enterable: false`; includes PR #45–46 Tier-2 additions).
  */
-export const WORLD_BUILDING_ASSETS: readonly WorldModelAsset[] = [
+const RAW_WORLD_BUILDING_ASSETS: readonly RawWorldModelAsset[] = [
   // --- Tier 1 Enterable Hero Places ---
   {
     id: "place_bookstore",
@@ -662,10 +742,55 @@ export const WORLD_BUILDING_ASSETS: readonly WorldModelAsset[] = [
   },
 ];
 
+export const WORLD_BASE_ASSETS: readonly WorldModelAsset[] =
+  RAW_WORLD_BASE_ASSETS.map((raw, idx) => decorateWorldAsset(raw, idx));
+
+export const WORLD_BUILDING_ASSETS: readonly WorldModelAsset[] =
+  RAW_WORLD_BUILDING_ASSETS.map((raw, idx) => decorateWorldAsset(raw, idx));
+
 export const ALL_WORLD_ASSETS: readonly WorldModelAsset[] = [
   ...WORLD_BASE_ASSETS,
   ...WORLD_BUILDING_ASSETS,
 ];
+
+export const FIRST_VIEW_ASSETS: readonly WorldModelAsset[] = ALL_WORLD_ASSETS
+  .filter((a) => a.loadStage === "first_view")
+  .sort((a, b) => a.priorityRank - b.priorityRank);
+
+export const DEFERRED_WORLD_ASSETS: readonly WorldModelAsset[] = ALL_WORLD_ASSETS
+  .filter((a) => a.loadStage === "deferred")
+  .sort((a, b) => a.priorityRank - b.priorityRank);
+
+/**
+ * Returns asset IDs near a target world point (including its quadrant background)
+ * so quick-nav destination clicks hoist the target and immediate surroundings first.
+ */
+export function findNearbyAssetIds(
+  worldPos: Vec3Tuple,
+  radiusMeters = 55,
+): string[] {
+  const [tx, , tz] = worldPos;
+  const quadrantBgId =
+    tx >= 0
+      ? tz >= 0
+        ? "world_bg_se"
+        : "world_bg_ne"
+      : tz >= 0
+        ? "world_bg_sw"
+        : "world_bg_nw";
+
+  const nearby: Array<{ id: string; dist: number }> = [
+    { id: quadrantBgId, dist: 0 },
+  ];
+  for (const asset of WORLD_BUILDING_ASSETS) {
+    const dist = Math.hypot(asset.position[0] - tx, asset.position[2] - tz);
+    if (dist <= radiusMeters) {
+      nearby.push({ id: asset.id, dist });
+    }
+  }
+  nearby.sort((a, b) => a.dist - b.dist);
+  return Array.from(new Set(nearby.map((n) => n.id)));
+}
 
 /**
  * 13 verified interactive item nodes embedded inside `place_bookstore.v1.glb`.

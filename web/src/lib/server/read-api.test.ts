@@ -1136,4 +1136,51 @@ describe("PR 4/8 read-only APIs (health, manifest, entities)", () => {
       false,
     );
   });
+
+  it("sets inspectable=true only when placement has a live public card and flips to false when unmapped or revoked", async () => {
+    const db = createBaseMockDb();
+    const res = await handleGetWorldManifest(makeDeps(db), {
+      scene_id: "seoul_danseongsa_1926_10_01",
+      scene_date: "1926-10-01",
+    });
+    assert.equal(res.status, 200);
+    const body = res.body as WorldManifestResponse;
+    const nim01 = body.placements.find(
+      (p) => p.placement_id === "item_book_nim__i_01",
+    );
+    const nim02 = body.placements.find(
+      (p) => p.placement_id === "item_book_nim__i_02",
+    );
+    const streetPole = body.placements.find(
+      (p) => p.placement_id === "item_street_pole__i_01",
+    );
+
+    assert.ok(nim01 && nim02);
+    assert.equal(nim01.has_public_card, true);
+    assert.equal(nim01.inspectable, true);
+    assert.equal(nim02.has_public_card, true);
+    assert.equal(nim02.inspectable, true);
+    // Street pole has no approved card/claims/display media -> not inspectable
+    if (streetPole) {
+      assert.equal(streetPole.has_public_card, false);
+      assert.equal(streetPole.inspectable, false);
+    }
+
+    // Revoking all backing sources for item_book_nim must immediately disable inspectable in manifest
+    for (const src of db.rag_sources) {
+      src.revoked_at = "2026-12-29T04:00:00.000Z";
+    }
+    const revokedRes = await handleGetWorldManifest(makeDeps(db), {
+      scene_id: "seoul_danseongsa_1926_10_01",
+      scene_date: "1926-10-01",
+    });
+    assert.equal(revokedRes.status, 200);
+    const revokedBody = revokedRes.body as WorldManifestResponse;
+    const revokedNim = revokedBody.placements.find(
+      (p) => p.placement_id === "item_book_nim__i_01",
+    );
+    assert.ok(revokedNim);
+    assert.equal(revokedNim.has_public_card, false);
+    assert.equal(revokedNim.inspectable, false);
+  });
 });

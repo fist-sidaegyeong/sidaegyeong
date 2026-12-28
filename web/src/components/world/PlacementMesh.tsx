@@ -1,16 +1,19 @@
 "use client";
 
-import React, { Component, Suspense, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import type { Material, Mesh, Object3D } from "three";
+import type { GLTF } from "three-stdlib";
 import {
   resolveGlbNodeSelection,
   type NodeLike,
   type ResolvedGlbSelection,
 } from "../../lib/id-validation.ts";
 import {
-  DRACO_DECODER_PATH,
+  frameMountScheduler,
+  getWorldGlbLoadManager,
+} from "../../lib/world-glb-loader.ts";
+import {
   findWorldAssetByEntityId,
   localToWorldPoint,
 } from "../../lib/world-scene-catalog.ts";
@@ -24,6 +27,7 @@ export type PlacementModelStatus =
 
 interface PlacementMeshProps {
   placement: WorldPlacementItem;
+  retryNonce: number;
   isSelected: boolean;
   onSelect: (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => void;
   onModelStatusChange?: (
@@ -31,82 +35,6 @@ interface PlacementMeshProps {
     status: PlacementModelStatus,
   ) => void;
   onGlbError?: (placementId: string) => void;
-}
-
-class GlbErrorBoundary extends Component<
-  {
-    children: React.ReactNode;
-    onError: () => void;
-  },
-  { hasError: boolean }
-> {
-  constructor(props: { children: React.ReactNode; onError: () => void }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true };
-  }
-
-  componentDidCatch() {
-    this.props.onError();
-  }
-
-  render() {
-    // Fail truthfully: never render a fake procedural cube as a silent fallback.
-    if (this.state.hasError) {
-      return null;
-    }
-    return this.props.children;
-  }
-}
-
-function LoadedGlbModel({
-  url,
-  placement,
-  onLoaded,
-}: {
-  url: string;
-  placement: WorldPlacementItem;
-  onLoaded: () => void;
-}) {
-  const gltf = useGLTF(url, DRACO_DECODER_PATH);
-  const cloned = useMemo(() => {
-    const sceneCopy = gltf.scene.clone(true);
-    sceneCopy.traverse((node) => {
-      const mesh = node as Mesh;
-      if (mesh.isMesh && mesh.material) {
-        if (Array.isArray(mesh.material)) {
-          mesh.material = mesh.material.map((m: Material) => m.clone());
-        } else {
-          mesh.material = mesh.material.clone();
-        }
-      }
-    });
-
-    const embeddedEntityId =
-      typeof sceneCopy.userData?.entity_id === "string" &&
-      sceneCopy.userData.entity_id.trim()
-        ? sceneCopy.userData.entity_id.trim()
-        : placement.entity_id;
-
-    sceneCopy.userData = {
-      ...sceneCopy.userData,
-      entity_id: embeddedEntityId,
-      placement_id: placement.placement_id,
-      place_id: placement.place_id,
-      era_variant: placement.era_variant,
-      interactive: placement.interactive,
-    };
-    return sceneCopy;
-  }, [gltf.scene, placement]);
-
-  useEffect(() => {
-    onLoaded();
-  }, [onLoaded, cloned]);
-
-  return <primitive object={cloned} />;
 }
 
 /**
@@ -148,31 +76,136 @@ function resolvePlacementWorldTransform(placement: WorldPlacementItem): {
 
 export function PlacementMesh({
   placement,
+  retryNonce,
   isSelected,
   onSelect,
   onModelStatusChange,
   onGlbError,
 }: PlacementMeshProps) {
   const [hovered, setHovered] = useState(false);
+  const [loadedGltf, setLoadedGltf] = useState<GLTF | null>(() =>
+    placement.glb_url
+      ? (getWorldGlbLoadManager().getCached(placement.glb_url) ?? null)
+      : null,
+  );
 
+  // Server-approved inspectable gate: model still renders visually even if inspectable is false.
+  const isInspectable =
+    placement.interactive && placement.inspectable !== false;
+
+  const transform = useMemo(
+    () => resolvePlacementWorldTransform(placement),
+    [placement],
+  );
+
+  // Load standalone placement GLB (e.g. R2 `item_book_nim.v1.glb`) through the shared priority/Draco manager
   useEffect(() => {
-    if (!placement.glb_url) {
+    const url = placement.glb_url;
+    if (!url) {
+      setLoadedGltf(null);
       onModelStatusChange?.(placement.placement_id, "glb_failed");
-    } else {
-      onModelStatusChange?.(placement.placement_id, "loading");
+      return;
     }
-  }, [placement.placement_id, placement.glb_url, onModelStatusChange]);
+
+    const manager = getWorldGlbLoadManager();
+    const cached = manager.getCached(url);
+    if (cached) {
+      setLoadedGltf(cached);
+      onModelStatusChange?.(placement.placement_id, "glb_loaded");
+      return;
+    }
+
+    let cancelled = false;
+    let cancelMount: (() => void) | null = null;
+    onModelStatusChange?.(placement.placement_id, "loading");
+
+    // Bookstore items are part of the first-view interactive bookstore experience; others defer until after first frame.
+    const stage =
+      placement.place_id === "place_bookstore" ? "first_view" : "deferred";
+
+    const handle = manager.load({
+      assetId: placement.placement_id,
+      url,
+      stage,
+      priorityRank: stage === "first_view" ? 13 : 45,
+      position: transform.position,
+    });
+
+    handle.promise
+      .then((gltf) => {
+        if (cancelled) return;
+        cancelMount = frameMountScheduler.schedule(stage, () => {
+          if (cancelled) return;
+          setLoadedGltf(gltf);
+          onModelStatusChange?.(placement.placement_id, "glb_loaded");
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof Error && err.message === "GLB_LOAD_CANCELLED") return;
+        onModelStatusChange?.(placement.placement_id, "glb_failed");
+        onGlbError?.(placement.placement_id);
+      });
+
+    return () => {
+      cancelled = true;
+      handle.cancel();
+      cancelMount?.();
+    };
+  }, [
+    placement.placement_id,
+    placement.glb_url,
+    placement.place_id,
+    retryNonce,
+    transform.position,
+    onModelStatusChange,
+    onGlbError,
+  ]);
+
+  const clonedScene = useMemo(() => {
+    if (!loadedGltf) return null;
+    const sceneCopy = loadedGltf.scene.clone(true);
+    sceneCopy.traverse((node) => {
+      const mesh = node as Mesh;
+      if (mesh.isMesh && mesh.material) {
+        if (Array.isArray(mesh.material)) {
+          mesh.material = mesh.material.map((m: Material) => m.clone());
+        } else {
+          mesh.material = mesh.material.clone();
+        }
+      }
+    });
+
+    const embeddedEntityId =
+      typeof sceneCopy.userData?.entity_id === "string" &&
+      sceneCopy.userData.entity_id.trim()
+        ? sceneCopy.userData.entity_id.trim()
+        : placement.entity_id;
+
+    sceneCopy.userData = {
+      ...sceneCopy.userData,
+      entity_id: embeddedEntityId,
+      placement_id: placement.placement_id,
+      place_id: placement.place_id,
+      era_variant: placement.era_variant,
+      interactive: isInspectable,
+    };
+    return sceneCopy;
+  }, [loadedGltf, placement, isInspectable]);
 
   useEffect(() => {
-    if (!placement.interactive) return;
+    if (!isInspectable) {
+      setHovered(false);
+      return;
+    }
     document.body.style.cursor = hovered ? "pointer" : "auto";
     return () => {
       document.body.style.cursor = "auto";
     };
-  }, [hovered, placement.interactive]);
+  }, [hovered, isInspectable]);
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (!placement.interactive || event.delta > 6) return;
+    if (!isInspectable || event.delta > 6) return;
     event.stopPropagation();
 
     const clickedObj = event.object as Object3D;
@@ -188,7 +221,7 @@ export function PlacementMesh({
           placement_id: placement.placement_id,
           place_id: placement.place_id,
           era_variant: placement.era_variant,
-          interactive: placement.interactive,
+          interactive: isInspectable,
         },
         placement,
       );
@@ -201,7 +234,7 @@ export function PlacementMesh({
         placement_id: placement.placement_id,
         place_id: placement.place_id,
         era_variant: placement.era_variant,
-        interactive: placement.interactive,
+        interactive: isInspectable,
         clicked_node_name: clickedObj.name || placement.placement_id,
         resolved_via: "name_fallback",
       },
@@ -209,50 +242,34 @@ export function PlacementMesh({
     );
   };
 
-  if (!placement.glb_url) {
+  if (!placement.glb_url || !clonedScene) {
     return null;
   }
 
-  const transform = resolvePlacementWorldTransform(placement);
-
   return (
     <group
+      name={`standalone_placement__${placement.placement_id}`}
       position={transform.position}
       rotation={transform.rotation}
       scale={[placement.scale.x, placement.scale.y, placement.scale.z]}
-      onClick={placement.interactive ? handleClick : undefined}
+      onClick={isInspectable ? handleClick : undefined}
       onPointerOver={
-        placement.interactive
+        isInspectable
           ? (e) => {
               e.stopPropagation();
               setHovered(true);
             }
           : undefined
       }
-      onPointerOut={placement.interactive ? () => setHovered(false) : undefined}
+      onPointerOut={isInspectable ? () => setHovered(false) : undefined}
     >
-      <GlbErrorBoundary
-        key={placement.glb_url}
-        onError={() => {
-          onModelStatusChange?.(placement.placement_id, "glb_failed");
-          onGlbError?.(placement.placement_id);
-        }}
-      >
-        <Suspense fallback={null}>
-          <LoadedGlbModel
-            url={placement.glb_url}
-            placement={placement}
-            onLoaded={() =>
-              onModelStatusChange?.(placement.placement_id, "glb_loaded")
-            }
-          />
-        </Suspense>
-      </GlbErrorBoundary>
+      <primitive object={clonedScene} />
 
-      {isSelected && (
-        <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.14, 0.165, 32]} />
-          <meshBasicMaterial color="#e4b86b" transparent opacity={0.85} />
+      {/* Subtle gold selection ring only when a server-inspectable placement is selected or hovered */}
+      {isInspectable && (isSelected || hovered) && (
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.14, 0.19, 28]} />
+          <meshBasicMaterial color={isSelected ? "#d4a853" : "#e9d29c"} />
         </mesh>
       )}
     </group>

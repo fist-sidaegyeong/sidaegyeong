@@ -184,6 +184,10 @@ export interface WorldPlacementItem {
   /** Scale multiplier (default `{x:1, y:1, z:1}`). */
   scale: Vec3;
   interactive: boolean;
+  /** True iff server verified at least one live, non-revoked public card fact, curated note, or display media. */
+  has_public_card?: boolean;
+  /** True iff BOTH `interactive === true` AND `has_public_card === true`; client uses this single flag to allow hover/click/modal/chat. */
+  inspectable?: boolean;
   display_role: "exhibit_prop" | "confirmed_site";
   selectable_node_names: string[];
   interaction_functions?: string[];

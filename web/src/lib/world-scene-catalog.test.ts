@@ -3,8 +3,12 @@ import { describe, it } from "node:test";
 import {
   ALL_WORLD_ASSETS,
   BOOKSTORE_EMBEDDED_ITEMS,
+  DEFERRED_WORLD_ASSETS,
+  FIRST_VIEW_ASSETS,
+  HEAVY_DEFERRED_ASSET_IDS,
   WORLD_BUILDING_ASSETS,
   blenderCenterToThree,
+  findNearbyAssetIds,
 } from "./world-scene-catalog.ts";
 
 describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
@@ -69,5 +73,45 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
     assert.ok(nim);
     assert.equal(nim.placement_id, "item_book_nim__i_01");
     assert.equal(nim.place_id, "place_bookstore");
+  });
+
+  it("partitions assets into first_view (12) vs deferred (32) with content-hash URL versions", () => {
+    assert.equal(FIRST_VIEW_ASSETS.length, 12);
+    assert.equal(DEFERRED_WORLD_ASSETS.length, 32);
+    assert.equal(FIRST_VIEW_ASSETS.length + DEFERRED_WORLD_ASSETS.length, 44);
+
+    // Every static GLB URL carries a content-hash version query parameter (?v=8hex)
+    for (const asset of ALL_WORLD_ASSETS) {
+      assert.match(asset.url, /^\/models\/.+\.v1\.glb\?v=[0-9a-f]{8}$/);
+    }
+
+    // Required Stage 0 core models are in first_view
+    const firstViewIds = new Set(FIRST_VIEW_ASSETS.map((a) => a.id));
+    for (const reqId of [
+      "world_terrain",
+      "place_bookstore",
+      "place_danseongsa",
+      "world_horizon",
+      "zone_horizon_ggc_lod",
+      "world_bg_se",
+      "world_bg_ne",
+    ]) {
+      assert.equal(firstViewIds.has(reqId), true, `Expected ${reqId} in first_view`);
+    }
+
+    // Heavy off-camera landmarks are strictly deferred
+    for (const heavyId of [
+      "place_myeongwolgwan",
+      "place_gugilgwan",
+      "place_yeolbinru",
+    ]) {
+      assert.equal(firstViewIds.has(heavyId), false, `Expected ${heavyId} deferred`);
+      assert.equal(HEAVY_DEFERRED_ASSET_IDS.has(heavyId), true);
+    }
+
+    // Nearby lookup returns quadrant background + local buildings
+    const nearMyeongwol = findNearbyAssetIds([-54.5, 0, -41.5], 60);
+    assert.equal(nearMyeongwol.includes("world_bg_nw"), true);
+    assert.equal(nearMyeongwol.includes("place_myeongwolgwan"), true);
   });
 });

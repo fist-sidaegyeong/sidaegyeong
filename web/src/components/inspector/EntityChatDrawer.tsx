@@ -130,6 +130,14 @@ export function EntityChatDrawer({
   const inFlightRef = useRef(false);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const activeSelectionRef = useRef({
+    entity_id: selected.entity_id,
+    placement_id: selected.placement_id,
+  });
+  activeSelectionRef.current = {
+    entity_id: selected.entity_id,
+    placement_id: selected.placement_id,
+  };
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -210,9 +218,17 @@ export function EntityChatDrawer({
 
       inFlightRef.current = true;
       const reqId = ++requestIdRef.current;
+      const reqEntityId = selected.entity_id;
+      const reqPlacementId = selected.placement_id;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+
+      const isStaleTarget = () =>
+        controller.signal.aborted ||
+        reqId !== requestIdRef.current ||
+        activeSelectionRef.current.entity_id !== reqEntityId ||
+        activeSelectionRef.current.placement_id !== reqPlacementId;
 
       // Send only user turns in history (aligned with server-side anti-injection guard)
       const history = turns
@@ -254,12 +270,12 @@ export function EntityChatDrawer({
           }),
         });
 
-        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        if (isStaleTarget()) return;
 
         if (res.ok) {
           const data = (await res.json()) as ChatResponse;
-          if (controller.signal.aborted || reqId !== requestIdRef.current)
-            return;
+          if (isStaleTarget()) return;
+          if (data.entity_id && data.entity_id !== reqEntityId) return;
           setTurns((prev) => [
             ...prev,
             {
@@ -276,7 +292,7 @@ export function EntityChatDrawer({
           detail?: string;
           error?: string;
         } | null;
-        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        if (isStaleTarget()) return;
 
         const errorText =
           res.status === 403
@@ -298,7 +314,7 @@ export function EntityChatDrawer({
           },
         ]);
       } catch {
-        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        if (isStaleTarget()) return;
         onDraftChange(question);
         setTurns((prev) => [
           ...prev,

@@ -7,6 +7,7 @@ import { ACESFilmicToneMapping, Vector3 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
+import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
   PLACE_BOOKSTORE_ASSET,
   WORLD_BASE_ASSETS,
@@ -36,6 +37,7 @@ export interface VerifiedFirstFrameInfo {
 interface WorldCanvasProps {
   placements: WorldPlacementItem[];
   embeddedPlacementIds: ReadonlySet<string>;
+  inspectablePlacementIds: ReadonlySet<string>;
   selectedPlacementId: string | null;
   activePlaceId: string | null;
   cameraPreset: CameraPreset;
@@ -179,20 +181,21 @@ function CameraController({
   const desiredTargetRef = useRef(new Vector3(...preset.target));
 
   const reportCamera = () => {
-    if (!onCameraSettled) return;
     const t = controlsRef.current?.target ?? desiredTargetRef.current;
-    onCameraSettled(
-      [
-        Number(camera.position.x.toFixed(3)),
-        Number(camera.position.y.toFixed(3)),
-        Number(camera.position.z.toFixed(3)),
-      ],
-      [
-        Number(t.x.toFixed(3)),
-        Number(t.y.toFixed(3)),
-        Number(t.z.toFixed(3)),
-      ],
-    );
+    const posTuple: [number, number, number] = [
+      Number(camera.position.x.toFixed(3)),
+      Number(camera.position.y.toFixed(3)),
+      Number(camera.position.z.toFixed(3)),
+    ];
+    const targetTuple: [number, number, number] = [
+      Number(t.x.toFixed(3)),
+      Number(t.y.toFixed(3)),
+      Number(t.z.toFixed(3)),
+    ];
+    // Dynamically reprioritize unstarted deferred GLB fetches toward the active camera view
+    getWorldGlbLoadManager().updateCameraFocus(posTuple, targetTuple);
+    if (!onCameraSettled) return;
+    onCameraSettled(posTuple, targetTuple);
   };
 
   useEffect(() => {
@@ -277,6 +280,7 @@ function CameraController({
 export function WorldCanvas({
   placements,
   embeddedPlacementIds,
+  inspectablePlacementIds,
   selectedPlacementId,
   activePlaceId,
   cameraPreset,
@@ -320,9 +324,10 @@ export function WorldCanvas({
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       gl={{
         antialias: true,
+        powerPreference: "high-performance",
         toneMapping: ACESFilmicToneMapping,
         toneMappingExposure: isDay ? 1.04 : 0.92,
       }}
@@ -351,8 +356,8 @@ export function WorldCanvas({
         intensity={isDay ? 1.85 : 0.45}
         color={isDay ? "#fff0d6" : "#9ab2dc"}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-near={10}
         shadow-camera-far={340}
         shadow-camera-left={-130}
@@ -373,11 +378,13 @@ export function WorldCanvas({
       {/* Real 300x300m Jongno terrain, Tier-3 quadrant backgrounds & mountain horizon */}
       {WORLD_BASE_ASSETS.map((asset) => (
         <WorldModelNode
-          key={`${asset.id}__r${assetRetryNonces[asset.id] ?? 0}`}
+          key={asset.id}
           asset={asset}
+          retryNonce={assetRetryNonces[asset.id] ?? 0}
           diurnalPhase={diurnalPhase}
           selectedPlacementId={selectedPlacementId}
           activePlaceId={activePlaceId}
+          inspectablePlacementIds={inspectablePlacementIds}
           onStatusChange={onAssetStatusChange}
           onSelectItem={onSelectEmbeddedItem}
           onEnterPlace={onEnterPlace}
@@ -388,11 +395,13 @@ export function WorldCanvas({
       {/* Real Tier 1 enterable buildings (bookstore, danseongsa, seolleongtang, ...) & Tier 2 exterior buildings */}
       {WORLD_BUILDING_ASSETS.map((asset) => (
         <WorldModelNode
-          key={`${asset.id}__r${assetRetryNonces[asset.id] ?? 0}`}
+          key={asset.id}
           asset={asset}
+          retryNonce={assetRetryNonces[asset.id] ?? 0}
           diurnalPhase={diurnalPhase}
           selectedPlacementId={selectedPlacementId}
           activePlaceId={activePlaceId}
+          inspectablePlacementIds={inspectablePlacementIds}
           onStatusChange={onAssetStatusChange}
           onEmbeddedPlacements={onEmbeddedPlacements}
           onSelectItem={onSelectEmbeddedItem}
@@ -404,8 +413,9 @@ export function WorldCanvas({
       {/* Standalone manifest placements NOT already embedded inside a loaded building GLB */}
       {standalonePlacements.map((placement) => (
         <PlacementMesh
-          key={`${placement.placement_id}__r${placementRetryNonce}`}
+          key={placement.placement_id}
           placement={placement}
+          retryNonce={placementRetryNonce}
           isSelected={placement.placement_id === selectedPlacementId}
           onSelect={onSelectManifestPlacement}
           onModelStatusChange={onModelStatusChange}

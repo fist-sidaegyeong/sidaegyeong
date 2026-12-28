@@ -22,6 +22,7 @@ const BOOK_TABS: readonly { id: BookTabId; label: string }[] = [
 interface EntityInspectorPanelProps {
   selected: SelectedWorldObject | null;
   onClose: () => void;
+  onRevoked?: (placementId: string) => void;
 }
 
 function formatRelationPredicate(predicate: string): string {
@@ -149,6 +150,7 @@ function CloseHairlineIcon() {
 export function EntityInspectorPanel({
   selected,
   onClose,
+  onRevoked,
 }: EntityInspectorPanelProps) {
   const [activeTab, setActiveTab] = useState<BookTabId>("overview");
   const [turnDirection, setTurnDirection] = useState<
@@ -285,6 +287,7 @@ export function EntityInspectorPanel({
         if (res.status === 403) {
           setCard(null);
           setStatus("forbidden");
+          onRevoked?.(target.placement_id);
           return;
         }
 
@@ -318,7 +321,7 @@ export function EntityInspectorPanel({
     return () => {
       controller.abort();
     };
-  }, [selected, retryNonce]);
+  }, [selected, retryNonce, onRevoked]);
 
   const allCitations = useMemo<CitationRecord[]>(() => {
     if (!card) return [];

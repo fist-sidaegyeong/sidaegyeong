@@ -1,21 +1,22 @@
 "use client";
 
-import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import type { Color, Material, Mesh, MeshStandardMaterial, Object3D } from "three";
+import type { GLTF } from "three-stdlib";
 import {
   resolveGlbNodeSelection,
   type NodeLike,
   type ResolvedGlbSelection,
 } from "../../lib/id-validation.ts";
 import {
-  DRACO_DECODER_PATH,
-  type WorldModelAsset,
-} from "../../lib/world-scene-catalog.ts";
+  frameMountScheduler,
+  getWorldGlbLoadManager,
+} from "../../lib/world-glb-loader.ts";
+import type { WorldModelAsset } from "../../lib/world-scene-catalog.ts";
 import type { DiurnalPhase } from "../../types/sidaegyeong.ts";
 
-export type WorldAssetLoadStatus = "loading" | "loaded" | "failed";
+export type WorldAssetLoadStatus = "queued" | "loading" | "loaded" | "failed";
 
 export interface EmbeddedPlacementInfo {
   entity_id: string;
@@ -26,48 +27,21 @@ export interface EmbeddedPlacementInfo {
 
 interface WorldModelNodeProps {
   asset: WorldModelAsset;
+  retryNonce: number;
   diurnalPhase: DiurnalPhase;
   selectedPlacementId: string | null;
   activePlaceId: string | null;
-  onStatusChange: (assetId: string, status: WorldAssetLoadStatus, error?: string) => void;
+  /** Server-verified inspectable placement IDs from `/api/world/manifest` (both active placement AND public reviewed card). */
+  inspectablePlacementIds: ReadonlySet<string>;
+  onStatusChange: (
+    assetId: string,
+    status: WorldAssetLoadStatus,
+    error?: string,
+  ) => void;
   onEmbeddedPlacements?: (assetId: string, items: EmbeddedPlacementInfo[]) => void;
   onSelectItem: (selection: ResolvedGlbSelection) => void;
   onEnterPlace: (asset: WorldModelAsset) => void;
   onFocusExterior: (asset: WorldModelAsset) => void;
-}
-
-class AssetErrorBoundary extends Component<
-  {
-    assetId: string;
-    onError: (message: string) => void;
-    children: React.ReactNode;
-  },
-  { hasError: boolean }
-> {
-  constructor(props: {
-    assetId: string;
-    onError: (message: string) => void;
-    children: React.ReactNode;
-  }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error) {
-    this.props.onError(error?.message || "GLB load/decode failed");
-  }
-
-  render() {
-    // Never substitute fake placeholder cubes when a real GLB fails to load.
-    if (this.state.hasError) {
-      return null;
-    }
-    return this.props.children;
-  }
 }
 
 const NOOP_RAYCAST = () => {};
@@ -142,7 +116,6 @@ function collectEmbeddedItems(
     const ud = obj.userData as Record<string, unknown> | undefined;
     if (!ud || typeof ud.entity_id !== "string") return;
     if (!ud.entity_id.startsWith("item_")) return;
-    if (ud.interactive === false) return;
     const placementId =
       typeof ud.placement_id === "string" && ud.placement_id.trim()
         ? ud.placement_id.trim()
@@ -171,8 +144,8 @@ function findItemAncestorPlacementId(obj: Object3D | null): string | null {
       typeof ud.entity_id === "string" &&
       ud.entity_id.startsWith("item_")
     ) {
-      return typeof ud.placement_id === "string"
-        ? ud.placement_id
+      return typeof ud.placement_id === "string" && ud.placement_id.trim()
+        ? ud.placement_id.trim()
         : cursor.name || ud.entity_id;
     }
     cursor = cursor.parent;
@@ -180,62 +153,136 @@ function findItemAncestorPlacementId(obj: Object3D | null): string | null {
   return null;
 }
 
-function LoadedAssetScene({
+export function WorldModelNode({
   asset,
+  retryNonce,
   diurnalPhase,
   selectedPlacementId,
   activePlaceId,
+  inspectablePlacementIds,
   onStatusChange,
   onEmbeddedPlacements,
   onSelectItem,
   onEnterPlace,
   onFocusExterior,
 }: WorldModelNodeProps) {
-  const gltf = useGLTF(asset.url, DRACO_DECODER_PATH);
+  const [loadedGltf, setLoadedGltf] = useState<GLTF | null>(() =>
+    getWorldGlbLoadManager().getCached(asset.url) ?? null,
+  );
   const [hoveredPlacementId, setHoveredPlacementId] = useState<string | null>(
     null,
   );
   const originalEmissivesRef = useRef<
     WeakMap<Material, { color: Color; intensity: number }>
   >(new WeakMap());
+  const clonedMaterialsRef = useRef<WeakSet<Mesh>>(new WeakSet());
+
+  // Enqueue asset through the shared priority queue + frame-spliced mount scheduler
+  useEffect(() => {
+    const manager = getWorldGlbLoadManager();
+    const cached = manager.getCached(asset.url);
+    if (cached) {
+      setLoadedGltf(cached);
+      return;
+    }
+
+    let cancelled = false;
+    let cancelFrameMount: (() => void) | null = null;
+    onStatusChange(asset.id, asset.loadStage === "first_view" ? "loading" : "queued");
+
+    const handle = manager.load({
+      assetId: asset.id,
+      url: asset.url,
+      stage: asset.loadStage,
+      priorityRank: asset.priorityRank,
+      position: asset.position,
+    });
+
+    handle.promise
+      .then((gltf) => {
+        if (cancelled) return;
+        cancelFrameMount = frameMountScheduler.schedule(asset.loadStage, () => {
+          if (cancelled) return;
+          setLoadedGltf(gltf);
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof Error && err.message === "GLB_LOAD_CANCELLED") return;
+        onStatusChange(
+          asset.id,
+          "failed",
+          err instanceof Error ? err.message : "GLB load/decode failed",
+        );
+      });
+
+    return () => {
+      cancelled = true;
+      handle.cancel();
+      cancelFrameMount?.();
+    };
+  }, [
+    asset.id,
+    asset.url,
+    asset.loadStage,
+    asset.priorityRank,
+    asset.position,
+    retryNonce,
+    onStatusChange,
+  ]);
 
   const clonedScene = useMemo(() => {
-    const copy = gltf.scene.clone(true);
+    if (!loadedGltf) return null;
+    const copy = loadedGltf.scene.clone(true);
+    clonedMaterialsRef.current = new WeakSet();
     copy.traverse((node) => {
       const mesh = node as Mesh;
       if (mesh.isMesh) {
         mesh.castShadow = asset.tier === "tier_1";
         mesh.receiveShadow = true;
-        if (mesh.material) {
-          if (Array.isArray(mesh.material)) {
-            mesh.material = mesh.material.map((m) => m.clone());
-          } else {
-            mesh.material = mesh.material.clone();
-          }
-        }
       }
     });
     return copy;
-  }, [gltf.scene, asset.tier]);
+  }, [loadedGltf, asset.tier]);
 
   // Apply day/evening visibility & collider hiding whenever phase or scene changes
   useEffect(() => {
+    if (!clonedScene) return;
     applyHandoffVisibilityRules(clonedScene, diurnalPhase);
   }, [clonedScene, diurnalPhase]);
 
-  // Report loaded status and discover embedded interactive items once scene mounts
+  // Report loaded status and discover embedded items once scene mounts
   useEffect(() => {
+    if (!clonedScene) return;
     onStatusChange(asset.id, "loaded");
-    if (onEmbeddedPlacements && (asset.tier === "tier_1" || asset.tier === "tier_2")) {
+    if (
+      onEmbeddedPlacements &&
+      (asset.tier === "tier_1" || asset.tier === "tier_2")
+    ) {
       const items = collectEmbeddedItems(clonedScene, asset.entity_id);
       if (items.length > 0) {
         onEmbeddedPlacements(asset.id, items);
       }
     }
-  }, [asset.id, asset.entity_id, asset.tier, clonedScene, onStatusChange, onEmbeddedPlacements]);
+  }, [
+    asset.id,
+    asset.entity_id,
+    asset.tier,
+    clonedScene,
+    onStatusChange,
+    onEmbeddedPlacements,
+  ]);
 
-  // Highlight hovered or selected embedded item meshes without mutating shared GLTF assets
+  // Clear hover immediately if the hovered placement is no longer server-inspectable (e.g. revoked)
   useEffect(() => {
+    if (hoveredPlacementId && !inspectablePlacementIds.has(hoveredPlacementId)) {
+      setHoveredPlacementId(null);
+    }
+  }, [hoveredPlacementId, inspectablePlacementIds]);
+
+  // Highlight ONLY server-approved inspectable items (cloning materials lazily only for those meshes)
+  useEffect(() => {
+    if (!clonedScene) return;
     if (asset.tier !== "tier_1" && asset.tier !== "tier_2") return;
     const saved = originalEmissivesRef.current;
 
@@ -245,8 +292,22 @@ function LoadedAssetScene({
       const itemPid = findItemAncestorPlacementId(mesh);
       if (!itemPid) return;
 
-      const isSelected = selectedPlacementId !== null && itemPid === selectedPlacementId;
-      const isHovered = hoveredPlacementId !== null && itemPid === hoveredPlacementId;
+      const isInspectable = inspectablePlacementIds.has(itemPid);
+      const isSelected =
+        isInspectable && selectedPlacementId !== null && itemPid === selectedPlacementId;
+      const isHovered =
+        isInspectable && hoveredPlacementId !== null && itemPid === hoveredPlacementId;
+
+      // Only clone materials on meshes that are actually highlighted or previously modified
+      if ((isSelected || isHovered) && !clonedMaterialsRef.current.has(mesh)) {
+        if (Array.isArray(mesh.material)) {
+          mesh.material = mesh.material.map((m) => m.clone());
+        } else {
+          mesh.material = mesh.material.clone();
+        }
+        clonedMaterialsRef.current.add(mesh);
+      }
+      if (!clonedMaterialsRef.current.has(mesh)) return;
 
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const mat of mats) {
@@ -271,7 +332,13 @@ function LoadedAssetScene({
         }
       }
     });
-  }, [asset.tier, clonedScene, selectedPlacementId, hoveredPlacementId]);
+  }, [
+    asset.tier,
+    clonedScene,
+    selectedPlacementId,
+    hoveredPlacementId,
+    inspectablePlacementIds,
+  ]);
 
   useEffect(() => {
     if (!hoveredPlacementId) return;
@@ -281,28 +348,38 @@ function LoadedAssetScene({
     };
   }, [hoveredPlacementId]);
 
+  if (!clonedScene) {
+    return null;
+  }
+
   const isInteractiveBuilding = asset.tier === "tier_1" || asset.tier === "tier_2";
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     if (!isInteractiveBuilding) return;
-    // Ignore drag-releases from OrbitControls
     if (event.delta > 6) return;
 
     const clickedObj = event.object as Object3D;
-    const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
+    const itemPid = findItemAncestorPlacementId(clickedObj);
 
-    if (resolved && resolved.entity_id.startsWith("item_") && resolved.interactive) {
-      event.stopPropagation();
-      onSelectItem({
-        ...resolved,
-        place_id: resolved.place_id ?? asset.entity_id,
-      });
+    if (itemPid) {
+      // Strictly gate item selection by server-approved inspectable set (never GLB extras.interactive alone!).
+      // Unmapped props (such as item_book_jindallae__i_01) remain visible in 3D with zero click/modal/404.
+      if (!inspectablePlacementIds.has(itemPid)) {
+        return;
+      }
+      const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
+      if (resolved && resolved.entity_id.startsWith("item_")) {
+        event.stopPropagation();
+        onSelectItem({
+          ...resolved,
+          placement_id: itemPid,
+          place_id: resolved.place_id ?? asset.entity_id,
+        });
+      }
       return;
     }
 
-    // Clicked the building shell itself (not an embedded item):
-    // - Enterable Tier 1 buildings enter interior when clicked from outside.
-    // - Exterior-only Tier 2 buildings focus exterior without forcing interior entry.
+    const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
     if (resolved && resolved.entity_id === asset.entity_id) {
       event.stopPropagation();
       if (asset.enterable) {
@@ -319,9 +396,13 @@ function LoadedAssetScene({
     if (!isInteractiveBuilding) return;
     const itemPid = findItemAncestorPlacementId(event.object as Object3D);
     if (itemPid) {
-      event.stopPropagation();
-      setHoveredPlacementId(itemPid);
-    } else if (asset.enterable && activePlaceId !== asset.entity_id) {
+      if (inspectablePlacementIds.has(itemPid)) {
+        event.stopPropagation();
+        setHoveredPlacementId(itemPid);
+      }
+      return;
+    }
+    if (asset.enterable && activePlaceId !== asset.entity_id) {
       document.body.style.cursor = "pointer";
     }
   };
@@ -345,25 +426,5 @@ function LoadedAssetScene({
     >
       <primitive object={clonedScene} />
     </group>
-  );
-}
-
-export function WorldModelNode(props: WorldModelNodeProps) {
-  const { asset, onStatusChange } = props;
-
-  useEffect(() => {
-    onStatusChange(asset.id, "loading");
-  }, [asset.id, onStatusChange]);
-
-  return (
-    <AssetErrorBoundary
-      key={asset.url}
-      assetId={asset.id}
-      onError={(msg) => onStatusChange(asset.id, "failed", msg)}
-    >
-      <Suspense fallback={null}>
-        <LoadedAssetScene {...props} />
-      </Suspense>
-    </AssetErrorBoundary>
   );
 }
