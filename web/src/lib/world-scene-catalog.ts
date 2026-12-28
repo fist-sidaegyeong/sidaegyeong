@@ -44,10 +44,10 @@ export interface WorldModelAsset {
 type RawWorldModelAsset = Omit<WorldModelAsset, "loadStage" | "priorityRank">;
 
 /**
- * First-view Stage 0 assets (~5.85 MB raw, ~5.0-5.6 MB wire):
+ * First-view Stage 0 assets (~5.78 MB raw):
  * - Terrain + movement bounds (`world_terrain`)
  * - Front hero bookstore (`place_bookstore`) & required landmark (`place_danseongsa`)
- * - Horizon & far GGC silhouette (`world_horizon`, `zone_horizon_ggc_lod`)
+ * - Mountain & Donhwamun horizon (`world_horizon`; GGC silhouette omitted from Jongno intersection sightline)
  * - Visible SE/NE background quadrants (`world_bg_se`, `world_bg_ne`)
  * - Visible & immediate roadside exteriors framing the street around the bookstore
  *   so there is no empty street or pop-in on entry.
@@ -57,7 +57,6 @@ export const FIRST_VIEW_ASSET_ORDER: readonly string[] = [
   "place_bookstore",
   "place_danseongsa",
   "world_horizon",
-  "zone_horizon_ggc_lod",
   "world_bg_se",
   "world_bg_ne",
   "place_dongyang_dyeing",
@@ -154,8 +153,8 @@ export interface CameraPreset {
 }
 
 /**
- * Base terrain & Tier 3 backgrounds (loaded at world origin [0, 0, 0],
- * plus far-horizon GGC silhouette at Blender [-1320, 420, 0] -> Three.js [-1320, 0, -420]).
+ * Base terrain & Tier 3 backgrounds (loaded at world origin [0, 0, 0];
+ * GGC silhouette is omitted from the Jongno intersection world).
  */
 const RAW_WORLD_BASE_ASSETS: readonly RawWorldModelAsset[] = [
   {
@@ -224,17 +223,6 @@ const RAW_WORLD_BASE_ASSETS: readonly RawWorldModelAsset[] = [
     coreRequired: true,
     enterable: false,
     position: [0, 0, 0],
-    rotationYDeg: 0,
-  },
-  {
-    id: "zone_horizon_ggc_lod",
-    entity_id: "zone_horizon_ggc",
-    label_ko: "조선총독부 원경 실루엣",
-    url: "/models/zone_horizon_ggc_lod.v1.glb",
-    tier: "background",
-    coreRequired: false,
-    enterable: false,
-    position: [-1320, 0, -420],
     rotationYDeg: 0,
   },
 ];

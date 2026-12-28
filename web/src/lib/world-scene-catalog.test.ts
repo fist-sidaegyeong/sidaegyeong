@@ -12,8 +12,8 @@ import {
 } from "./world-scene-catalog.ts";
 
 describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
-  it("lists all 44 scene GLBs (1 terrain + 6 backgrounds + 8 enterable Tier 1 + 29 exterior Tier 2)", () => {
-    assert.equal(ALL_WORLD_ASSETS.length, 44);
+  it("lists all 43 Jongno scene GLBs (1 terrain + 5 backgrounds + 8 enterable Tier 1 + 29 exterior Tier 2, omitting GGC)", () => {
+    assert.equal(ALL_WORLD_ASSETS.length, 43);
 
     const terrain = ALL_WORLD_ASSETS.filter((a) => a.tier === "terrain");
     const backgrounds = ALL_WORLD_ASSETS.filter((a) => a.tier === "background");
@@ -21,9 +21,13 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
     const tier2 = WORLD_BUILDING_ASSETS.filter((b) => b.tier === "tier_2");
 
     assert.equal(terrain.length, 1);
-    assert.equal(backgrounds.length, 6);
+    assert.equal(backgrounds.length, 5);
     assert.equal(tier1.length, 8);
     assert.equal(tier2.length, 29);
+    assert.equal(
+      ALL_WORLD_ASSETS.some((a) => a.entity_id === "zone_horizon_ggc"),
+      false,
+    );
 
     // Every Tier 1 building is enterable; every Tier 2 building is strictly exterior-only.
     assert.equal(tier1.every((b) => b.enterable === true), true);
@@ -75,10 +79,10 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
     assert.equal(nim.place_id, "place_bookstore");
   });
 
-  it("partitions assets into first_view (12) vs deferred (32) with content-hash URL versions", () => {
-    assert.equal(FIRST_VIEW_ASSETS.length, 12);
+  it("partitions assets into first_view (11) vs deferred (32) with content-hash URL versions", () => {
+    assert.equal(FIRST_VIEW_ASSETS.length, 11);
     assert.equal(DEFERRED_WORLD_ASSETS.length, 32);
-    assert.equal(FIRST_VIEW_ASSETS.length + DEFERRED_WORLD_ASSETS.length, 44);
+    assert.equal(FIRST_VIEW_ASSETS.length + DEFERRED_WORLD_ASSETS.length, 43);
 
     // Every static GLB URL carries a content-hash version query parameter (?v=8hex)
     for (const asset of ALL_WORLD_ASSETS) {
@@ -92,7 +96,6 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
       "place_bookstore",
       "place_danseongsa",
       "world_horizon",
-      "zone_horizon_ggc_lod",
       "world_bg_se",
       "world_bg_ne",
     ]) {
