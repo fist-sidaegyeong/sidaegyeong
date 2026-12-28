@@ -1,0 +1,793 @@
+import {
+  DEFAULT_SCENE_DATE,
+  DEFAULT_SCENE_ID,
+  HSO_BLUEPRINT_VERSION,
+  ID_REGISTRY_SCHEMA_VERSION,
+  type ApiErrorResponse,
+  type CitationLocator,
+  type CitationRecord,
+  type CuratedNoteRecord,
+  type EntityCardResponse,
+  type EntityFactRecord,
+  type HealthResponse,
+  type PublicMediaRecord,
+  type WorldManifestResponse,
+  type WorldPlacementItem,
+} from "../../types/sidaegyeong.ts";
+import {
+  isValidCanonicalId,
+  isValidPlacementId,
+  isValidSceneDate,
+  toUiBadge,
+} from "../id-validation.ts";
+import {
+  isR2SigningConfigured,
+  isSafePublicHttpsUrl,
+  resolveMediaUrl,
+} from "./r2-signer.ts";
+import type { ReadRepository } from "./read-store.ts";
+import type {
+  DbClaimEvidenceRow,
+  DbClaimRow,
+  DbEntityCardRow,
+  DbEntityRow,
+  DbRagChunkRow,
+  DbRagSourceRow,
+  R2SignerConfig,
+} from "./read-types.ts";
+
+export const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store",
+} as const;
+
+export interface ApiResult<T> {
+  status: number;
+  body: T;
+  headers: Record<string, string>;
+}
+
+export interface ReadApiDeps {
+  repository: ReadRepository | null;
+  r2Config: R2SignerConfig | null;
+  geminiConfigured: boolean;
+  defaultSceneId?: string;
+  defaultSceneDate?: string;
+  now?: () => Date;
+}
+
+function isEntityIdNotSource(id: string): boolean {
+  return isValidCanonicalId(id) && !id.startsWith("src_");
+}
+
+function isNotRevoked(revokedAt: string | null | undefined): boolean {
+  return revokedAt === null || revokedAt === undefined || revokedAt === "";
+}
+
+/**
+ * Checks public display eligibility for a source (`model_ok` is intentionally NOT required here;
+ * display-only `publish_ok=true, model_ok=false` sources ARE valid on cards with zero LLM calls).
+ */
+export function isSourceActiveForPublicRead(
+  source: DbRagSourceRow | undefined,
+): source is DbRagSourceRow {
+  if (!source) return false;
+  return (
+    source.review_status === "approved" &&
+    source.publish_ok === true &&
+    isNotRevoked(source.revoked_at)
+  );
+}
+
+function isEvidenceActiveForPublicRead(
+  ev: DbClaimEvidenceRow,
+  sourceMap: Map<string, DbRagSourceRow>,
+  chunkMap: Map<string, DbRagChunkRow>,
+): boolean {
+  if (
+    ev.review_status !== "approved" ||
+    ev.publish_ok !== true ||
+    !isNotRevoked(ev.revoked_at)
+  ) {
+    return false;
+  }
+  if (ev.support_role === "contradicts") {
+    return false;
+  }
+  if (!isSourceActiveForPublicRead(sourceMap.get(ev.source_id))) {
+    return false;
+  }
+  if (ev.chunk_id) {
+    const chunk = chunkMap.get(ev.chunk_id);
+    if (!chunk || !chunk.is_active || chunk.source_id !== ev.source_id) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isClaimActiveForPublicRead(claim: DbClaimRow): boolean {
+  return (
+    claim.review_status === "approved" &&
+    claim.publish_ok === true &&
+    isNotRevoked(claim.revoked_at)
+  );
+}
+
+function sanitizeLocator(
+  rawLocator: CitationLocator | null | undefined,
+  fallbackUrl: string | null | undefined,
+): CitationLocator {
+  const out: CitationLocator = {};
+  if (rawLocator && typeof rawLocator === "object") {
+    if (
+      typeof rawLocator.page === "number" ||
+      typeof rawLocator.page === "string"
+    ) {
+      out.page = rawLocator.page;
+    }
+    if (typeof rawLocator.paragraph === "number") {
+      out.paragraph = rawLocator.paragraph;
+    }
+    if (typeof rawLocator.region === "string") {
+      out.region = rawLocator.region;
+    }
+    if (typeof rawLocator.field === "string") {
+      out.field = rawLocator.field;
+    }
+    if (typeof rawLocator.char_start === "number") {
+      out.char_start = rawLocator.char_start;
+    }
+    if (typeof rawLocator.char_end === "number") {
+      out.char_end = rawLocator.char_end;
+    }
+    if (isSafePublicHttpsUrl(rawLocator.url)) {
+      out.url = rawLocator.url;
+    }
+  }
+  if (!out.url && isSafePublicHttpsUrl(fallbackUrl)) {
+    out.url = fallbackUrl;
+  }
+  return out;
+}
+
+/**
+ * Extracts all `source_id` references from BOTH:
+ * - PR #24 seed shape (`source_ids[]`, `verified_facts_json[].source_id`)
+ * - PR #25 generated shape (`verified_facts_json[].source_ids[]`, `citations[].source_id`, `curated_notes_json[].source_ids[]`)
+ */
+export function extractReferencedCardSourceIds(
+  card: DbEntityCardRow | null,
+): string[] {
+  if (!card) return [];
+  const ids = new Set<string>();
+  for (const sid of card.source_ids ?? []) {
+    if (typeof sid === "string" && sid.trim()) ids.add(sid.trim());
+  }
+  for (const fact of card.verified_facts_json ?? []) {
+    if (typeof fact.source_id === "string" && fact.source_id.trim()) {
+      ids.add(fact.source_id.trim());
+    }
+    for (const sid of fact.source_ids ?? []) {
+      if (typeof sid === "string" && sid.trim()) ids.add(sid.trim());
+    }
+    for (const cit of fact.citations ?? []) {
+      if (typeof cit.source_id === "string" && cit.source_id.trim()) {
+        ids.add(cit.source_id.trim());
+      }
+    }
+  }
+  for (const note of card.curated_notes_json ?? []) {
+    if (typeof note.source_id === "string" && note.source_id.trim()) {
+      ids.add(note.source_id.trim());
+    }
+    for (const sid of note.source_ids ?? []) {
+      if (typeof sid === "string" && sid.trim()) ids.add(sid.trim());
+    }
+  }
+  return Array.from(ids).sort();
+}
+
+function isEntityDateValid(entity: DbEntityRow, sceneDate: string): boolean {
+  if (entity.era_valid_from && sceneDate < entity.era_valid_from) return false;
+  if (entity.era_valid_to && sceneDate > entity.era_valid_to) return false;
+  return true;
+}
+
+function isClaimDateAndPlaceValid(
+  claim: DbClaimRow,
+  sceneDate: string,
+  effectivePlaceId: string | null,
+): boolean {
+  if (claim.scene_date_scope && claim.scene_date_scope !== sceneDate) {
+    return false;
+  }
+  if (
+    claim.place_scope_id &&
+    effectivePlaceId &&
+    claim.place_scope_id !== effectivePlaceId
+  ) {
+    return false;
+  }
+  if (claim.place_scope_id && !effectivePlaceId) {
+    return false;
+  }
+  return true;
+}
+
+function errorResponse(
+  status: number,
+  error: ApiErrorResponse["error"],
+  detail: string,
+  fallbackAvailable?: boolean,
+): ApiResult<ApiErrorResponse> {
+  return {
+    status,
+    body: {
+      error,
+      detail,
+      ...(fallbackAvailable !== undefined
+        ? { fallback_available: fallbackAvailable }
+        : {}),
+    },
+    headers: { ...NO_STORE_HEADERS },
+  };
+}
+
+/**
+ * GET /api/health
+ * Never fakes `ok: true` or chunk counts when Supabase is unconfigured or unreachable.
+ * Never calls Gemini or reads ingest keys.
+ */
+export async function handleGetHealth(
+  deps: ReadApiDeps,
+): Promise<ApiResult<HealthResponse>> {
+  const sceneDate = deps.defaultSceneDate ?? DEFAULT_SCENE_DATE;
+  const supabaseConfigured = deps.repository !== null;
+  const r2Configured = isR2SigningConfigured(deps.r2Config);
+
+  if (!deps.repository) {
+    return {
+      status: 200,
+      body: {
+        ok: false,
+        schema_version: ID_REGISTRY_SCHEMA_VERSION,
+        scene_date: sceneDate,
+        supabase_configured: false,
+        r2_configured: r2Configured,
+        gemini_configured: deps.geminiConfigured,
+        approved_chunks_count: null,
+      },
+      headers: { ...NO_STORE_HEADERS },
+    };
+  }
+
+  try {
+    const count = await deps.repository.getApprovedChunksCount();
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        schema_version: ID_REGISTRY_SCHEMA_VERSION,
+        scene_date: sceneDate,
+        supabase_configured: true,
+        r2_configured: r2Configured,
+        gemini_configured: deps.geminiConfigured,
+        approved_chunks_count: count,
+      },
+      headers: { ...NO_STORE_HEADERS },
+    };
+  } catch {
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        schema_version: ID_REGISTRY_SCHEMA_VERSION,
+        scene_date: sceneDate,
+        supabase_configured: true,
+        r2_configured: r2Configured,
+        gemini_configured: deps.geminiConfigured,
+        approved_chunks_count: null,
+      },
+      headers: { ...NO_STORE_HEADERS },
+    };
+  }
+}
+
+export interface ManifestQuery {
+  scene_id?: string | null;
+  scene_date?: string | null;
+  place_id?: string | null;
+}
+
+/**
+ * GET /api/world/manifest
+ * Returns ONLY published, non-rejected entities/placements (preserving multi-placement copies).
+ * Never substitutes fixture data when DB is unconfigured or empty.
+ */
+export async function handleGetWorldManifest(
+  deps: ReadApiDeps,
+  query: ManifestQuery,
+): Promise<ApiResult<WorldManifestResponse | ApiErrorResponse>> {
+  const sceneId = query.scene_id?.trim() || deps.defaultSceneId || DEFAULT_SCENE_ID;
+  const sceneDate = query.scene_date?.trim() || deps.defaultSceneDate || DEFAULT_SCENE_DATE;
+  const placeFilter = query.place_id?.trim() || undefined;
+
+  if (!isValidSceneDate(sceneDate)) {
+    return errorResponse(
+      400,
+      "INVALID_ENTITY_OR_PLACEMENT",
+      `Invalid scene_date '${sceneDate}'. Expected YYYY-MM-DD.`,
+    );
+  }
+  if (placeFilter && !isEntityIdNotSource(placeFilter)) {
+    return errorResponse(
+      400,
+      "INVALID_ENTITY_OR_PLACEMENT",
+      `Invalid place_id '${placeFilter}'.`,
+    );
+  }
+
+  if (!deps.repository) {
+    return errorResponse(
+      503,
+      "INTERNAL_ERROR",
+      "Read-only database is not configured.",
+    );
+  }
+
+  const now = deps.now ? deps.now() : new Date();
+
+  try {
+    const rawPlacements = await deps.repository.listPublishedPlacements(
+      sceneId,
+      sceneDate,
+      placeFilter,
+    );
+
+    const entityIds = new Set<string>();
+    const mediaIds = new Set<string>();
+    for (const p of rawPlacements) {
+      entityIds.add(p.entity_id);
+      if (p.place_id) entityIds.add(p.place_id);
+      if (p.glb_media_id) mediaIds.add(p.glb_media_id);
+    }
+
+    const [entities, mediaRows] = await Promise.all([
+      deps.repository.getEntitiesByIds(Array.from(entityIds)),
+      deps.repository.getMediaByIds(Array.from(mediaIds)),
+    ]);
+
+    const entityMap = new Map(entities.map((e) => [e.entity_id, e]));
+    const mediaSourceIds = mediaRows
+      .map((m) => m.source_id)
+      .filter((s): s is string => typeof s === "string" && s.length > 0);
+    const mediaSources = await deps.repository.getSourcesByIds(mediaSourceIds);
+    const sourceMap = new Map(mediaSources.map((s) => [s.source_id, s]));
+    const mediaMap = new Map(mediaRows.map((m) => [m.media_id, m]));
+
+    const placements: WorldPlacementItem[] = [];
+    for (const row of rawPlacements) {
+      if (row.publish_ok !== true) continue;
+      if (!isEntityIdNotSource(row.entity_id) || !isValidPlacementId(row.placement_id)) {
+        continue;
+      }
+      if (row.placement_id.split("__i_")[0] !== row.entity_id) continue;
+      if (row.scene_date !== sceneDate) continue;
+
+      const entity = entityMap.get(row.entity_id);
+      if (!entity || entity.publish_ok !== true || entity.mapping_status === "rejected") {
+        continue;
+      }
+      if (!isEntityDateValid(entity, sceneDate)) continue;
+
+      // Require referenced place entity to exist and be published when place_id is non-null.
+      if (row.place_id !== null) {
+        const place = entityMap.get(row.place_id);
+        if (!place || place.publish_ok !== true || place.mapping_status === "rejected") {
+          continue;
+        }
+      }
+
+      let glbUrl: string | null = null;
+      if (row.glb_media_id) {
+        const media = mediaMap.get(row.glb_media_id);
+        if (
+          media &&
+          media.media_type === "glb" &&
+          media.publish_ok === true &&
+          isNotRevoked(media.revoked_at) &&
+          (media.source_id === null ||
+            isSourceActiveForPublicRead(sourceMap.get(media.source_id)))
+        ) {
+          glbUrl = await resolveMediaUrl(media, deps.r2Config, now);
+        }
+      }
+
+      placements.push({
+        entity_id: row.entity_id,
+        placement_id: row.placement_id,
+        place_id: row.place_id,
+        kind: entity.kind,
+        ...(entity.category ? { category: entity.category } : {}),
+        ...(row.spatial_tier ? { spatial_tier: row.spatial_tier } : {}),
+        ...(row.placement_scope ? { placement_scope: row.placement_scope } : {}),
+        label_ko: entity.label_ko,
+        scene_date: row.scene_date,
+        era_variant: row.era_variant,
+        position: row.position_json,
+        rotation: row.rotation_json,
+        scale: row.scale_json,
+        interactive: row.interactive,
+        display_role: row.display_role,
+        selectable_node_names: [...(row.selectable_node_names ?? [])],
+        glb_url: glbUrl,
+        has_glb: glbUrl !== null,
+      });
+    }
+
+    return {
+      status: 200,
+      body: {
+        schema_version: ID_REGISTRY_SCHEMA_VERSION,
+        blueprint_version: HSO_BLUEPRINT_VERSION,
+        scene_id: sceneId,
+        scene_date: sceneDate,
+        coordinate_system: "+X=East, +Y=Up, +Z=South (1 unit = 1m)",
+        placements,
+        cutscenes: [],
+      },
+      headers: { ...NO_STORE_HEADERS },
+    };
+  } catch {
+    return errorResponse(500, "INTERNAL_ERROR", "Failed to load world manifest.");
+  }
+}
+
+export interface EntityCardQuery {
+  placement_id?: string | null;
+  place_id?: string | null;
+  scene_date?: string | null;
+}
+
+/**
+ * GET /api/entities/[id]
+ * Re-verifies every fact, citation, note, summary, and media item against live `claims`,
+ * `claim_evidence`, `rag_sources`, and `rag_chunks` rows so revoked/pending/private data
+ * never leaks from pre-computed `entity_cards` (PR #24 seed OR PR #25 generated shape).
+ * Zero LLM / Gemini calls.
+ */
+export async function handleGetEntityCard(
+  deps: ReadApiDeps,
+  rawEntityId: string,
+  query: EntityCardQuery,
+): Promise<ApiResult<EntityCardResponse | ApiErrorResponse>> {
+  const entityId = rawEntityId.trim();
+  const sceneDate = query.scene_date?.trim() || deps.defaultSceneDate || DEFAULT_SCENE_DATE;
+  const placementId = query.placement_id?.trim() || null;
+  const requestedPlaceId = query.place_id?.trim() || null;
+
+  if (!isEntityIdNotSource(entityId)) {
+    return errorResponse(
+      400,
+      "INVALID_ENTITY_OR_PLACEMENT",
+      `Invalid entity_id '${entityId}'.`,
+    );
+  }
+  if (!isValidSceneDate(sceneDate)) {
+    return errorResponse(
+      400,
+      "INVALID_ENTITY_OR_PLACEMENT",
+      `Invalid scene_date '${sceneDate}'. Expected YYYY-MM-DD.`,
+    );
+  }
+  if (placementId !== null) {
+    if (!isValidPlacementId(placementId)) {
+      return errorResponse(
+        400,
+        "INVALID_ENTITY_OR_PLACEMENT",
+        `Invalid placement_id '${placementId}'.`,
+      );
+    }
+    if (placementId.split("__i_")[0] !== entityId) {
+      return errorResponse(
+        400,
+        "INVALID_ENTITY_OR_PLACEMENT",
+        "placement_id does not belong to entity_id.",
+      );
+    }
+  }
+  if (requestedPlaceId !== null && !isEntityIdNotSource(requestedPlaceId)) {
+    return errorResponse(
+      400,
+      "INVALID_ENTITY_OR_PLACEMENT",
+      `Invalid place_id '${requestedPlaceId}'.`,
+    );
+  }
+
+  if (!deps.repository) {
+    return errorResponse(
+      503,
+      "INTERNAL_ERROR",
+      "Read-only database is not configured.",
+    );
+  }
+
+  const now = deps.now ? deps.now() : new Date();
+
+  try {
+    const entity = await deps.repository.getEntityById(entityId);
+    if (!entity) {
+      return errorResponse(404, "ENTITY_NOT_FOUND", `Entity '${entityId}' not found.`);
+    }
+    if (entity.publish_ok !== true || entity.mapping_status === "rejected") {
+      return errorResponse(
+        403,
+        "SOURCE_NOT_PUBLIC_OR_REVOKED",
+        "Entity is not approved for public display.",
+        false,
+      );
+    }
+    if (!isEntityDateValid(entity, sceneDate)) {
+      return errorResponse(
+        403,
+        "SOURCE_NOT_PUBLIC_OR_REVOKED",
+        `Entity is not valid for scene_date '${sceneDate}'.`,
+        false,
+      );
+    }
+
+    let effectivePlaceId: string | null = requestedPlaceId;
+    if (placementId !== null) {
+      const placement = await deps.repository.getPlacementById(placementId);
+      if (!placement) {
+        return errorResponse(
+          404,
+          "ENTITY_NOT_FOUND",
+          `Placement '${placementId}' not found.`,
+        );
+      }
+      if (placement.entity_id !== entityId) {
+        return errorResponse(
+          400,
+          "INVALID_ENTITY_OR_PLACEMENT",
+          "placement_id does not belong to entity_id.",
+        );
+      }
+      if (placement.publish_ok !== true) {
+        return errorResponse(
+          403,
+          "SOURCE_NOT_PUBLIC_OR_REVOKED",
+          "Placement is not published.",
+          false,
+        );
+      }
+      if (placement.scene_date !== sceneDate) {
+        return errorResponse(
+          400,
+          "INVALID_ENTITY_OR_PLACEMENT",
+          `Placement scene_date '${placement.scene_date}' does not match requested '${sceneDate}'.`,
+        );
+      }
+      if (
+        requestedPlaceId !== null &&
+        placement.place_id !== null &&
+        placement.place_id !== requestedPlaceId
+      ) {
+        return errorResponse(
+          400,
+          "INVALID_ENTITY_OR_PLACEMENT",
+          "Requested place_id does not match placement place_id.",
+        );
+      }
+      effectivePlaceId = placement.place_id;
+    }
+
+    // Load live records for strict revocation re-check
+    const [card, claims, mediaRows] = await Promise.all([
+      deps.repository.getEntityCard(entityId),
+      deps.repository.getClaimsByEntityId(entityId),
+      deps.repository.getMediaByEntityId(entityId),
+    ]);
+
+    const evidenceRows = await deps.repository.getEvidenceByClaimIds(
+      claims.map((c) => c.claim_id),
+    );
+
+    const allSourceIds = new Set<string>(extractReferencedCardSourceIds(card));
+    for (const ev of evidenceRows) allSourceIds.add(ev.source_id);
+    for (const m of mediaRows) {
+      if (m.source_id) allSourceIds.add(m.source_id);
+    }
+
+    const chunkIds = evidenceRows
+      .map((ev) => ev.chunk_id)
+      .filter((cid): cid is string => typeof cid === "string" && cid.length > 0);
+
+    const [sources, chunks] = await Promise.all([
+      deps.repository.getSourcesByIds(Array.from(allSourceIds)),
+      deps.repository.getChunksByIds(chunkIds),
+    ]);
+
+    const sourceMap = new Map(sources.map((s) => [s.source_id, s]));
+    const chunkMap = new Map(chunks.map((c) => [c.chunk_id, c]));
+
+    // Track whether the pre-computed card references any currently invalid/revoked source.
+    const cardSourceIds = extractReferencedCardSourceIds(card);
+    const cardHasTaintedSource = cardSourceIds.some(
+      (sid) => !isSourceActiveForPublicRead(sourceMap.get(sid)),
+    );
+
+    const evidenceByClaim = new Map<string, DbClaimEvidenceRow[]>();
+    for (const ev of evidenceRows) {
+      if (!isEvidenceActiveForPublicRead(ev, sourceMap, chunkMap)) continue;
+      const list = evidenceByClaim.get(ev.claim_id) ?? [];
+      list.push(ev);
+      evidenceByClaim.set(ev.claim_id, list);
+    }
+
+    const facts: EntityFactRecord[] = [];
+    const curatedNotes: CuratedNoteRecord[] = [];
+    const activeClaimIds = new Set<string>();
+
+    for (const claim of claims) {
+      if (!isClaimActiveForPublicRead(claim)) continue;
+      if (!isClaimDateAndPlaceValid(claim, sceneDate, effectivePlaceId)) continue;
+
+      const validEvidence = evidenceByClaim.get(claim.claim_id) ?? [];
+      if (validEvidence.length === 0) continue;
+
+      // Strict verified_primary check:
+      // - Must be raw_fact (never inferred_owl or curated)
+      // - Must have direct_primary or biblio_field evidence (never contextual/contradicts alone)
+      const hasPrimarySupport = validEvidence.some(
+        (ev) =>
+          ev.support_role === "direct_primary" ||
+          ev.support_role === "biblio_field",
+      );
+
+      if (
+        claim.evidence_level === "verified_primary" &&
+        claim.origin_type === "raw_fact" &&
+        hasPrimarySupport
+      ) {
+        const primaryEvidence = validEvidence.filter(
+          (ev) =>
+            ev.support_role === "direct_primary" ||
+            ev.support_role === "biblio_field",
+        );
+        const citations: CitationRecord[] = primaryEvidence.map((ev) => {
+          const src = sourceMap.get(ev.source_id)!;
+          return {
+            source_id: src.source_id,
+            archive_name: src.archive_name,
+            title: src.title,
+            ...(src.year_label ? { year_label: src.year_label } : {}),
+            locator: sanitizeLocator(ev.locator_json, src.public_url),
+            credit_line: src.credit_line,
+          };
+        });
+
+        facts.push({
+          claim_id: claim.claim_id,
+          claim_type: claim.claim_type,
+          statement_ko: claim.statement_ko,
+          origin_type: claim.origin_type,
+          evidence_level: "verified_primary",
+          ui_badge: toUiBadge("verified_primary"),
+          citations,
+        });
+        activeClaimIds.add(claim.claim_id);
+      } else if (
+        claim.evidence_level === "curated_or_estimated" ||
+        (claim.evidence_level === "verified_primary" &&
+          (claim.origin_type !== "raw_fact" || !hasPrimarySupport))
+      ) {
+        // Never allow inferred/curated/contextual statements to masquerade as verified_primary.
+        curatedNotes.push({
+          statement_ko: claim.statement_ko,
+          evidence_level: "curated_or_estimated",
+          ui_badge: "sidaegyeong_insight",
+        });
+        activeClaimIds.add(claim.claim_id);
+      }
+    }
+
+    // PR #24 seed shape stores untied exhibition notes in entity_cards.curated_notes_json.
+    // - Notes with explicit source_id(s) are kept only if ALL referenced sources remain active.
+    // - Untied notes (no source_id) are dropped fail-closed whenever any card source is revoked/invalid.
+    if (card) {
+      for (const note of card.curated_notes_json ?? []) {
+        if (typeof note.statement_ko !== "string" || !note.statement_ko.trim()) {
+          continue;
+        }
+        if (note.claim_id && activeClaimIds.has(note.claim_id)) {
+          // Already emitted from live claims table above (avoid duplicates).
+          continue;
+        }
+        const noteSources = [
+          ...(typeof note.source_id === "string" && note.source_id.trim()
+            ? [note.source_id.trim()]
+            : []),
+          ...(Array.isArray(note.source_ids)
+            ? note.source_ids.filter(
+                (sid): sid is string =>
+                  typeof sid === "string" && sid.trim().length > 0,
+              )
+            : []),
+        ];
+        if (noteSources.length === 0) {
+          if (cardHasTaintedSource) continue;
+        } else if (
+          !noteSources.every((sid) =>
+            isSourceActiveForPublicRead(sourceMap.get(sid)),
+          )
+        ) {
+          continue;
+        }
+
+        curatedNotes.push({
+          statement_ko: note.statement_ko.trim(),
+          evidence_level: "curated_or_estimated",
+          ui_badge: "sidaegyeong_insight",
+        });
+      }
+    }
+
+    // Media filtering: exclude unpublished, revoked, or source-revoked items.
+    const media: PublicMediaRecord[] = [];
+    for (const m of mediaRows) {
+      if (m.publish_ok !== true || !isNotRevoked(m.revoked_at)) continue;
+      if (m.source_id !== null && !isSourceActiveForPublicRead(sourceMap.get(m.source_id))) {
+        continue;
+      }
+      const url = await resolveMediaUrl(m, deps.r2Config, now);
+      if (!url) continue;
+      media.push({
+        media_id: m.media_id,
+        media_type: m.media_type,
+        url,
+        asset_version: m.asset_version,
+        access_mode: m.access_mode,
+        ...(m.caption ? { caption: m.caption } : {}),
+        credit_line: m.credit_line,
+      });
+    }
+
+    // If the entity previously referenced sources/claims and NOTHING valid remains, return 403.
+    const hadAnySourcesOrClaims =
+      cardSourceIds.length > 0 || claims.length > 0;
+    const hasAnyRemainingContent =
+      facts.length > 0 || curatedNotes.length > 0 || media.length > 0;
+
+    if (hadAnySourcesOrClaims && !hasAnyRemainingContent) {
+      return errorResponse(
+        403,
+        "SOURCE_NOT_PUBLIC_OR_REVOKED",
+        "All backing sources or claims for this entity are pending, unpublished, or revoked.",
+        false,
+      );
+    }
+
+    // Always use neutral `entity.label_ko` instead of pre-computed `card.summary_ko`
+    // so revoked source wording cannot linger in the card heading.
+    return {
+      status: 200,
+      body: {
+        entity_id: entity.entity_id,
+        placement_id: placementId,
+        place_id: effectivePlaceId,
+        scene_date: sceneDate,
+        mapping_status: entity.mapping_status,
+        label_ko: entity.label_ko,
+        card_mode: "saved_card_no_llm",
+        ontology_uri: entity.ontology_uri,
+        facts,
+        curated_notes: curatedNotes,
+        media,
+      },
+      headers: { ...NO_STORE_HEADERS },
+    };
+  } catch {
+    return errorResponse(500, "INTERNAL_ERROR", "Failed to load entity card.");
+  }
+}
