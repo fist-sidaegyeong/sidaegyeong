@@ -41,6 +41,9 @@ interface WorldCanvasProps {
   cameraPreset: CameraPreset;
   cameraPresetNonce: number;
   diurnalPhase: DiurnalPhase;
+  isModalOpen: boolean;
+  assetRetryNonces: Readonly<Record<string, number>>;
+  placementRetryNonce: number;
   onSelectManifestPlacement: (
     selection: ResolvedGlbSelection,
     placement: WorldPlacementItem,
@@ -153,9 +156,11 @@ function FirstFrameReporter({
 function CameraController({
   preset,
   nonce,
+  isModalOpen,
 }: {
   preset: CameraPreset;
   nonce: number;
+  isModalOpen: boolean;
 }) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -194,7 +199,7 @@ function CameraController({
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls || !animatingRef.current) return;
+    if (!controls || !animatingRef.current || isModalOpen) return;
 
     const alpha = 1 - Math.exp(-Math.min(delta, 0.1) * 5.2);
     camera.position.lerp(desiredPosRef.current, alpha);
@@ -216,6 +221,10 @@ function CameraController({
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enabled={!isModalOpen}
+      enableRotate={!isModalOpen}
+      enableZoom={!isModalOpen}
+      enablePan={!isModalOpen}
       enableDamping
       dampingFactor={0.08}
       minDistance={preset.minDistance}
@@ -236,6 +245,9 @@ export function WorldCanvas({
   cameraPreset,
   cameraPresetNonce,
   diurnalPhase,
+  isModalOpen,
+  assetRetryNonces,
+  placementRetryNonce,
   onSelectManifestPlacement,
   onSelectEmbeddedItem,
   onEnterPlace,
@@ -323,7 +335,7 @@ export function WorldCanvas({
       {/* Real 300x300m Jongno terrain, Tier-3 quadrant backgrounds & mountain horizon */}
       {WORLD_BASE_ASSETS.map((asset) => (
         <WorldModelNode
-          key={asset.id}
+          key={`${asset.id}__r${assetRetryNonces[asset.id] ?? 0}`}
           asset={asset}
           diurnalPhase={diurnalPhase}
           selectedPlacementId={selectedPlacementId}
@@ -338,7 +350,7 @@ export function WorldCanvas({
       {/* Real Tier 1 enterable buildings (bookstore, danseongsa, seolleongtang, ...) & Tier 2 exterior buildings */}
       {WORLD_BUILDING_ASSETS.map((asset) => (
         <WorldModelNode
-          key={asset.id}
+          key={`${asset.id}__r${assetRetryNonces[asset.id] ?? 0}`}
           asset={asset}
           diurnalPhase={diurnalPhase}
           selectedPlacementId={selectedPlacementId}
@@ -354,7 +366,7 @@ export function WorldCanvas({
       {/* Standalone manifest placements NOT already embedded inside a loaded building GLB */}
       {standalonePlacements.map((placement) => (
         <PlacementMesh
-          key={placement.placement_id}
+          key={`${placement.placement_id}__r${placementRetryNonce}`}
           placement={placement}
           isSelected={placement.placement_id === selectedPlacementId}
           onSelect={onSelectManifestPlacement}
@@ -363,7 +375,11 @@ export function WorldCanvas({
         />
       ))}
 
-      <CameraController preset={cameraPreset} nonce={cameraPresetNonce} />
+      <CameraController
+        preset={cameraPreset}
+        nonce={cameraPresetNonce}
+        isModalOpen={isModalOpen}
+      />
 
       <FirstFrameReporter
         sceneReady={sceneReady}

@@ -565,21 +565,55 @@ export function LandingMirrorExperience() {
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [clientOrigin, setClientOrigin] = useState("");
   const [freshFinishArmed, setFreshFinishArmed] = useState(false);
+  const [isRepeatVisitor, setIsRepeatVisitor] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const worldLayerRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  // Detect client origin & prefers-reduced-motion
+  // Detect client origin, prefers-reduced-motion, and repeat-visitor status
   useEffect(() => {
     setClientOrigin(window.location.origin);
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", onChange);
+
+    try {
+      if (window.sessionStorage.getItem("sidaegyeong_intro_seen_v1") === "1") {
+        setIsRepeatVisitor(true);
+      }
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  // Remember completed intro for repeat visitors within the browser session
+  useEffect(() => {
+    if (session.phase === "resident" || session.phase === "world") {
+      try {
+        window.sessionStorage.setItem("sidaegyeong_intro_seen_v1", "1");
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [session.phase]);
+
+  const handleSkipIntro = useCallback(() => {
+    setElapsedSec(STORY_END_SEC);
+    dispatch({ type: "STORY_REACHED_RESIDENT", now: Date.now() });
+  }, []);
+
+  // Optional `?skipIntro=1` lands directly on the exact same resident + 3D preload state
+  const skipIntroParam = searchParams.get("skipIntro") === "1";
+  useEffect(() => {
+    if (skipIntroParam && !isStaticPreview && session.phase === "story") {
+      handleSkipIntro();
+    }
+  }, [skipIntroParam, isStaticPreview, session.phase, handleSkipIntro]);
 
   // Preload all 6 verified images immediately so transitions start once 2026 is visible
   useEffect(() => {
@@ -929,14 +963,20 @@ export function LandingMirrorExperience() {
       ? clamp01Local((frame.circleDrawProgress - 0.45) / 0.55)
       : 1;
 
-  // Smooth exponential zoom for slow 2.4s 1926 entry starting seamlessly from rewind's 1.08 scale
+  // Smooth exponential aperture expansion past all four viewport corners
   const isExpandingOut = frame.ringScaleState === "expanding_out";
   const expandZoomScale = isExpandingOut
-    ? 1.08 * Math.pow(4.5, frame.ringTransitionProgress)
+    ? 1.08 * Math.pow(5.0, frame.ringTransitionProgress)
     : 1;
-  // Continuous gentle zoom-in breath during rewind (02..08) so rewind feels dynamically pulling in
+  // Continuous gentle aperture breath during rewind (02..08)
   const rewindZoomBreath =
     frame.ringScaleState === "mirror" ? 1 + 0.08 * frame.eraProgress : 1;
+  // Active CSS scale applied to .mirror-ring-frame (counter-scaled on photo stage so photo scale is decoupled from circle size)
+  const frameApertureScale = isExpandingOut
+    ? expandZoomScale
+    : frame.ringScaleState === "mirror"
+      ? rewindZoomBreath
+      : 1;
   const brushStrokeOpacity = isExpandingOut
     ? 1 - clamp01Local((frame.ringTransitionProgress - 0.42) / 0.44)
     : 1;
@@ -952,28 +992,49 @@ export function LandingMirrorExperience() {
         ? clamp01Local((frame.ringTransitionProgress - 0.52) / 0.48)
         : 0;
 
-  // Dynamic Ken Burns & optical dolly-pull motion inside the lens
-  const outerCameraScale = 1 + 0.1 * frame.outerProgress;
-  const outerCameraPanY = -1.8 * frame.outerProgress;
-  const currLensScale =
-    frame.cut === "01"
-      ? 1 + 0.1 * lensAwakenProgress
+  // Outer 2026 camera motion (shared seamlessly with inside-lens 2026 during 01/01b/02)
+  const outerCameraScale = 1 + 0.08 * frame.outerProgress;
+  const outerCameraPanY = -1.4 * frame.outerProgress;
+
+  // Monotonic 1926 road vanishing-point push (never shrinks or pulls back after covering screen)
+  const pastRoadScale =
+    frame.cut === "09"
+      ? 1.15
+      : isExpandingOut
+        ? 1.07 + 0.08 * frame.ringTransitionProgress
+        : frame.cut === "08"
+          ? 1.04 + 0.03 * frame.eraLocalProgress
+          : 1.04;
+
+  // Vertical anchor offset matching .mirror-portal-anchor top (44% in cut 01 -> 50% in 01b..08_expand)
+  const anchorOffsetVh = frame.cut === "01" ? 6 : 0;
+
+  // Decoupled photo scale inside the viewport-matched lens stage
+  const isModernInner =
+    frame.innerPhoto === "2026" &&
+    (frame.cut === "01" || frame.cut === "01b" || frame.cut === "02");
+  const currLensScale = isModernInner
+    ? outerCameraScale + 0.02 * lensAwakenProgress
+    : frame.innerPhoto === "1926"
+      ? pastRoadScale
       : frame.prevInnerPhoto
-        ? 1.24 - 0.14 * frame.crossfadeProgress
-        : isExpandingOut
-          ? 1.06 + 0.04 * frame.ringTransitionProgress
-          : 1.11 - 0.045 * frame.eraLocalProgress;
-  const currLensPanY =
-    frame.cut === "01"
+        ? 1.14 - 0.06 * frame.crossfadeProgress
+        : 1.08 - 0.03 * frame.eraLocalProgress;
+  const currLensPanY = isModernInner
+    ? outerCameraPanY
+    : frame.innerPhoto === "1926"
       ? 0
       : frame.prevInnerPhoto
-        ? (1 - frame.crossfadeProgress) * 2.2
-        : (0.5 - frame.eraLocalProgress) * 1.4;
+        ? (1 - frame.crossfadeProgress) * 1.4
+        : (0.5 - frame.eraLocalProgress) * 0.9;
   const currLensBlurPx = frame.prevInnerPhoto
-    ? (1 - frame.crossfadeProgress) * 3.8
+    ? (1 - frame.crossfadeProgress) * 3.4
     : 0;
-  const prevLensScale = 1.06 + 0.14 * frame.crossfadeProgress;
-  const prevLensBlurPx = frame.crossfadeProgress * 3.2;
+  const prevLensScale =
+    frame.prevInnerPhoto === "2026"
+      ? outerCameraScale + 0.02 + 0.06 * frame.crossfadeProgress
+      : 1.05 + 0.09 * frame.crossfadeProgress;
+  const prevLensBlurPx = frame.crossfadeProgress * 3.0;
 
   const ringProgressStyle = {
     "--ring-progress": String(frame.ringTransitionProgress),
@@ -1081,7 +1142,7 @@ export function LandingMirrorExperience() {
               className="outer-photo outer-photo--mono"
               style={{
                 opacity: outer1926Opacity,
-                transform: `scale(${(1 + 0.05 * frame.outerProgress).toFixed(4)})`,
+                transform: `scale(${pastRoadScale.toFixed(4)})`,
               }}
             />
             <div className="outer-dim" />
@@ -1100,6 +1161,17 @@ export function LandingMirrorExperience() {
           <RakkojaeBrandHeader
             subCaption={frame.cut === "01" ? "백 년 전 서울로" : undefined}
           />
+
+          {/* Quiet skip-intro control shown only for repeat visitors during story */}
+          {isRepeatVisitor && effectivePhase === "story" && !isStaticPreview && (
+            <button
+              type="button"
+              className="landing-skip-btn"
+              onClick={handleSkipIntro}
+            >
+              인트로 건너뛰기
+            </button>
+          )}
 
           {/* Centered Pure Rakkojae Organic White Borderless Lens (no outer dial ring) */}
           {frame.ringScaleState !== "hidden" && (
@@ -1137,42 +1209,50 @@ export function LandingMirrorExperience() {
                   style={{ opacity: lensAwakenProgress }}
                   aria-hidden="true"
                 >
-                  {frame.prevInnerPhoto && (
+                  {/* Full-viewport photo stage counter-scaled against aperture expansion so photo scale stays monotonic */}
+                  <div
+                    className="mirror-photo-viewport"
+                    style={{
+                      transform: `translate(-50%, calc(-50% + ${anchorOffsetVh}vh)) scale(${(1 / frameApertureScale).toFixed(5)})`,
+                    }}
+                  >
+                    {frame.prevInnerPhoto && (
+                      <img
+                        src={PHOTO_SRC[frame.prevInnerPhoto]}
+                        alt=""
+                        className="mirror-photo mirror-photo--prev"
+                        style={{
+                          opacity: 1 - frame.crossfadeProgress,
+                          transform: `scale(${prevLensScale.toFixed(4)})`,
+                          filter:
+                            prevLensBlurPx > 0.1
+                              ? `blur(${prevLensBlurPx.toFixed(2)}px)`
+                              : "none",
+                        }}
+                      />
+                    )}
                     <img
-                      src={PHOTO_SRC[frame.prevInnerPhoto]}
+                      src={PHOTO_SRC[frame.innerPhoto]}
                       alt=""
-                      className="mirror-photo mirror-photo--prev"
+                      className={`mirror-photo mirror-photo--curr ${
+                        frame.innerPhoto === "1926" ? "is-mono" : ""
+                      }`}
                       style={{
-                        opacity: 1 - frame.crossfadeProgress,
-                        transform: `scale(${prevLensScale.toFixed(4)})`,
+                        opacity: frame.prevInnerPhoto
+                          ? frame.crossfadeProgress
+                          : 1,
+                        transform: `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`,
                         filter:
-                          prevLensBlurPx > 0.1
-                            ? `blur(${prevLensBlurPx.toFixed(2)}px)`
-                            : "none",
+                          frame.innerPhoto === "1926"
+                            ? currLensBlurPx > 0.1
+                              ? `grayscale(100%) contrast(1.06) brightness(0.92) blur(${currLensBlurPx.toFixed(2)}px)`
+                              : "grayscale(100%) contrast(1.06) brightness(0.92)"
+                            : currLensBlurPx > 0.1
+                              ? `blur(${currLensBlurPx.toFixed(2)}px)`
+                              : "none",
                       }}
                     />
-                  )}
-                  <img
-                    src={PHOTO_SRC[frame.innerPhoto]}
-                    alt=""
-                    className={`mirror-photo mirror-photo--curr ${
-                      frame.innerPhoto === "1926" ? "is-mono" : ""
-                    }`}
-                    style={{
-                      opacity: frame.prevInnerPhoto
-                        ? frame.crossfadeProgress
-                        : 1,
-                      transform: `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`,
-                      filter:
-                        frame.innerPhoto === "1926"
-                          ? currLensBlurPx > 0.1
-                            ? `grayscale(100%) contrast(1.06) blur(${currLensBlurPx.toFixed(2)}px)`
-                            : "grayscale(100%) contrast(1.06)"
-                          : currLensBlurPx > 0.1
-                            ? `blur(${currLensBlurPx.toFixed(2)}px)`
-                            : "none",
-                    }}
-                  />
+                  </div>
                   <GlassLensOverlaySvg
                     transitionPulse={frame.transitionPulse}
                     opacity={glassSheenOpacity}

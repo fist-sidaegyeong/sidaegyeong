@@ -457,7 +457,7 @@ export async function handlePostChat(
           archive_answer: [],
           general_context: [
             {
-              text: "1926년 이 책방에서 실제로 판매했다는 직접 기록은 확인하지 못했습니다. 현재 공간 배치는 당시 시대적 문맥을 바탕으로 한 전시 연출이며, 확인된 서지 사실(저자·발행 정보 등)은 사료 카드에서 확인하실 수 있습니다.",
+              text: "현재 연결된 자료로는 이 책방에서 판매했는지 확인할 수 없습니다. 1926년 이 책방에서 실제로 판매했다는 직접 기록은 확인하지 못했습니다. 현재 공간 배치는 당시 시대적 문맥을 바탕으로 한 전시 연출이며, 확인된 서지 사실(저자·발행 정보 등)은 사료 카드에서 확인하실 수 있습니다.",
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",

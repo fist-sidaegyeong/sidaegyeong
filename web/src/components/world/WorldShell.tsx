@@ -109,6 +109,10 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     Record<string, WorldAssetLoadStatus>
   >({});
   const [assetErrors, setAssetErrors] = useState<Record<string, string>>({});
+  const [assetRetryNonces, setAssetRetryNonces] = useState<
+    Record<string, number>
+  >({});
+  const [placementRetryNonce, setPlacementRetryNonce] = useState(0);
   const [embeddedByAsset, setEmbeddedByAsset] = useState<
     Record<string, EmbeddedPlacementInfo[]>
   >({});
@@ -148,6 +152,12 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     setActivePlaceId(preset.enterable ? preset.place_id : null);
     setExteriorNotice(null);
   }, []);
+
+  const handleReturnToStart = useCallback(() => {
+    setSelected(null);
+    setActiveCutscene(null);
+    moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET);
+  }, [moveCameraTo]);
 
   const postToParent = useCallback(
     (message: IncomingWorldMessage) => {
@@ -489,6 +499,64 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     [isEmbedded, attemptId, spawnId, postToParent],
   );
 
+  const handleRetryFailedLoads = useCallback(async () => {
+    const failedAssetIds = Object.entries(assetStatuses)
+      .filter(([, s]) => s === "failed")
+      .map(([id]) => id);
+    const failedPlacementIds = Object.entries(manifestModelStatuses)
+      .filter(([, s]) => s === "glb_failed")
+      .map(([id]) => id);
+
+    try {
+      const drei = await import("@react-three/drei");
+      for (const id of failedAssetIds) {
+        const asset = ALL_WORLD_ASSETS.find((a) => a.id === id);
+        if (asset) {
+          drei.useGLTF.clear(asset.url);
+        }
+      }
+      for (const pid of failedPlacementIds) {
+        const match = manifest?.placements.find((p) => p.placement_id === pid);
+        if (match?.glb_url) {
+          drei.useGLTF.clear(match.glb_url);
+        }
+      }
+    } catch {
+      // ignore cache clear issues and proceed with remount + manifest reload
+    }
+
+    if (failedAssetIds.length > 0) {
+      setAssetRetryNonces((prev) => {
+        const next = { ...prev };
+        for (const id of failedAssetIds) {
+          next[id] = (next[id] ?? 0) + 1;
+        }
+        return next;
+      });
+      setAssetStatuses((prev) => {
+        const next = { ...prev };
+        for (const id of failedAssetIds) {
+          next[id] = "loading";
+        }
+        return next;
+      });
+      setAssetErrors((prev) => {
+        const next = { ...prev };
+        for (const id of failedAssetIds) {
+          delete next[id];
+        }
+        return next;
+      });
+    }
+
+    if (failedPlacementIds.length > 0) {
+      refreshedGlbIdsRef.current.clear();
+      setPlacementRetryNonce((n) => n + 1);
+    }
+
+    void loadManifest();
+  }, [assetStatuses, manifestModelStatuses, manifest, loadManifest]);
+
   const isInBookstore = activePlaceId === "place_bookstore";
   const bookstoreEmbeddedItems = embeddedByAsset["place_bookstore"] ?? [];
   const totalEmbeddedSelectableCount = Object.values(embeddedByAsset).reduce(
@@ -531,6 +599,22 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
         </div>
 
         <div className="world-topbar-right">
+          <button
+            type="button"
+            className="world-credits-btn"
+            onClick={handleReturnToStart}
+          >
+            시작점 복귀
+          </button>
+          {(hasAnyGlbFailure || manifestStatus === "error") && (
+            <button
+              type="button"
+              className="world-cutscene-btn"
+              onClick={() => void handleRetryFailedLoads()}
+            >
+              로드 재시도
+            </button>
+          )}
           <button
             type="button"
             className="world-credits-btn"
@@ -590,6 +674,9 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             cameraPreset={cameraPreset}
             cameraPresetNonce={cameraPresetNonce}
             diurnalPhase={diurnalPhase}
+            isModalOpen={Boolean(selected || activeCutscene)}
+            assetRetryNonces={assetRetryNonces}
+            placementRetryNonce={placementRetryNonce}
             onSelectManifestPlacement={handleSelectManifestPlacement}
             onSelectEmbeddedItem={handleSelectEmbeddedItem}
             onEnterPlace={handleEnterPlace}
@@ -760,6 +847,13 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
                     .slice(0, 2)
                     .join(", ")}
                 </span>
+                <button
+                  type="button"
+                  className="world-quick-chip"
+                  onClick={() => void handleRetryFailedLoads()}
+                >
+                  실패 GLB 로드 재시도
+                </button>
               </div>
             )}
           </div>
@@ -771,6 +865,8 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             role="dialog"
             aria-modal="true"
             aria-label="선택된 사물 정보 모달"
+            onWheel={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 closeModal();
