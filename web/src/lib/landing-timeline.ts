@@ -7,8 +7,9 @@ import type { WorldRenderMode } from "./world-bridge.ts";
 
 export const CROSSFADE_SEC = 0.32;
 export const RESIDENT_MIN_VISIBLE_MS = 2_000;
-export const STORY_END_SEC = 9.4;
-export const REDUCED_MOTION_STORY_END_SEC = 2.8;
+export const OPENING_HOLD_SEC = 3.5;
+export const STORY_END_SEC = 11.55;
+export const REDUCED_MOTION_STORY_END_SEC = 5.2;
 
 export type StoryCutId =
   | "01"
@@ -47,7 +48,9 @@ export interface StoryFrameView {
   ringTransitionProgress: number;
   /** Counter-clockwise rotation angle in degrees for the 60-tick ring (-6 deg per notch). */
   tickRotationDeg: number;
-  /** Whether the 60-tick ring is visible. */
+  /** Counter-clockwise orbital angle in degrees for the 6-era radial dial (0 -> -300 deg). */
+  dialAngleDeg: number;
+  /** Whether the radial time dial & 60-tick ring are visible. */
   showTicks: boolean;
   /** Whether central 01 Hanja title & subtitle are visible. */
   showOpeningTitle: boolean;
@@ -85,7 +88,7 @@ export function computeStoryFrame(
   const t = Math.max(0, elapsedSec);
 
   if (reducedMotion) {
-    if (t < 1.4) {
+    if (t < OPENING_HOLD_SEC) {
       return {
         cut: "01",
         outerPhoto: "2026",
@@ -95,6 +98,7 @@ export function computeStoryFrame(
         ringScaleState: "small",
         ringTransitionProgress: 0,
         tickRotationDeg: 0,
+        dialAngleDeg: 0,
         showTicks: false,
         showOpeningTitle: true,
         showTopRightLabel: false,
@@ -114,6 +118,7 @@ export function computeStoryFrame(
         ringScaleState: "mirror",
         ringTransitionProgress: 1,
         tickRotationDeg: 0,
+        dialAngleDeg: -300,
         showTicks: true,
         showOpeningTitle: false,
         showTopRightLabel: true,
@@ -132,6 +137,7 @@ export function computeStoryFrame(
       ringScaleState: "hidden",
       ringTransitionProgress: 1,
       tickRotationDeg: 0,
+      dialAngleDeg: -300,
       showTicks: false,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -142,8 +148,8 @@ export function computeStoryFrame(
     };
   }
 
-  // 01: 0.00 - 1.60s (opening central mirror + Hanja title)
-  if (t < 1.6) {
+  // 01: 0.00 - 3.50s (3.5s serene opening pause: centered Rakkojae white lens + 時代鏡)
+  if (t < OPENING_HOLD_SEC) {
     return {
       cut: "01",
       outerPhoto: "2026",
@@ -153,8 +159,9 @@ export function computeStoryFrame(
       ringScaleState: "small",
       ringTransitionProgress: 0,
       tickRotationDeg: 0,
+      dialAngleDeg: 0,
       showTicks: false,
-      showOpeningTitle: t < 1.48,
+      showOpeningTitle: t < 3.32,
       showTopRightLabel: false,
       yearLabel: null,
       yearSuffix: null,
@@ -163,9 +170,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 01b: 1.60 - 1.96s (clear central text first, expand empty circle cleanly with 0 text overlap)
-  if (t < 1.96) {
-    const p = easeInOutCubic((t - 1.6) / 0.36);
+  // 01b: 3.50 - 3.90s (clear opening Hanja first, expand centered circle cleanly)
+  if (t < 3.9) {
+    const p = easeInOutCubic((t - OPENING_HOLD_SEC) / 0.4);
     return {
       cut: "01b",
       outerPhoto: "2026",
@@ -175,6 +182,7 @@ export function computeStoryFrame(
       ringScaleState: "expanding_to_mirror",
       ringTransitionProgress: p,
       tickRotationDeg: 0,
+      dialAngleDeg: 0,
       showTicks: false,
       showOpeningTitle: false,
       showTopRightLabel: p > 0.55,
@@ -185,9 +193,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 02: 1.96 - 2.60s (2026 / 서울)
-  if (t < 2.6) {
-    const hideBeforeNext = t >= 2.52;
+  // 02: 3.90 - 4.70s (2026 / 서울 at 12 o'clock)
+  if (t < 4.7) {
+    const hideBeforeNext = t >= 4.62;
     return {
       cut: "02",
       outerPhoto: "2026",
@@ -197,6 +205,7 @@ export function computeStoryFrame(
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
       tickRotationDeg: 0,
+      dialAngleDeg: 0,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -207,11 +216,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 03: 2.60 - 4.00s (2008 / 서울, 0.32s image-only crossfade)
-  if (t < 4.0) {
-    const fade = clamp01((t - 2.6) / CROSSFADE_SEC);
+  // 03: 4.70 - 6.00s (2008 / 서울 at 10 o'clock, 0.32s image crossfade)
+  if (t < 6.0) {
+    const fade = clamp01((t - 4.7) / CROSSFADE_SEC);
+    const eased = easeInOutCubic(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 3.92;
+    const hideBeforeNext = t >= 5.92;
     return {
       cut: "03",
       outerPhoto: "2026",
@@ -220,7 +230,8 @@ export function computeStoryFrame(
       crossfadeProgress: fade,
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
-      tickRotationDeg: -6 * easeInOutCubic(fade),
+      tickRotationDeg: -6 * eased,
+      dialAngleDeg: -60 * eased,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -231,11 +242,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 04: 4.00 - 5.20s (1998 / 서울)
-  if (t < 5.2) {
-    const fade = clamp01((t - 4.0) / CROSSFADE_SEC);
+  // 04: 6.00 - 7.20s (1998 / 서울 at 8 o'clock)
+  if (t < 7.2) {
+    const fade = clamp01((t - 6.0) / CROSSFADE_SEC);
+    const eased = easeInOutCubic(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 5.12;
+    const hideBeforeNext = t >= 7.12;
     return {
       cut: "04",
       outerPhoto: "2026",
@@ -244,7 +256,8 @@ export function computeStoryFrame(
       crossfadeProgress: fade,
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
-      tickRotationDeg: -6 - 6 * easeInOutCubic(fade),
+      tickRotationDeg: -6 - 6 * eased,
+      dialAngleDeg: -60 - 60 * eased,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -255,11 +268,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 05: 5.20 - 6.40s (1984 / 서울)
-  if (t < 6.4) {
-    const fade = clamp01((t - 5.2) / CROSSFADE_SEC);
+  // 05: 7.20 - 8.40s (1984 / 서울 at 6 o'clock)
+  if (t < 8.4) {
+    const fade = clamp01((t - 7.2) / CROSSFADE_SEC);
+    const eased = easeInOutCubic(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 6.32;
+    const hideBeforeNext = t >= 8.32;
     return {
       cut: "05",
       outerPhoto: "2026",
@@ -268,7 +282,8 @@ export function computeStoryFrame(
       crossfadeProgress: fade,
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
-      tickRotationDeg: -12 - 6 * easeInOutCubic(fade),
+      tickRotationDeg: -12 - 6 * eased,
+      dialAngleDeg: -120 - 60 * eased,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -279,11 +294,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 06: 6.40 - 7.60s (1952 / 서울)
-  if (t < 7.6) {
-    const fade = clamp01((t - 6.4) / CROSSFADE_SEC);
+  // 06: 8.40 - 9.60s (1952 / 서울 at 4 o'clock)
+  if (t < 9.6) {
+    const fade = clamp01((t - 8.4) / CROSSFADE_SEC);
+    const eased = easeInOutCubic(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 7.52;
+    const hideBeforeNext = t >= 9.52;
     return {
       cut: "06",
       outerPhoto: "2026",
@@ -292,7 +308,8 @@ export function computeStoryFrame(
       crossfadeProgress: fade,
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
-      tickRotationDeg: -18 - 6 * easeInOutCubic(fade),
+      tickRotationDeg: -18 - 6 * eased,
+      dialAngleDeg: -180 - 60 * eased,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -303,9 +320,10 @@ export function computeStoryFrame(
     };
   }
 
-  // 07: 7.60 - 8.00s (1952 -> monochrome 1926 blend; year & city blank)
-  if (t < 8.0) {
-    const fade = clamp01((t - 7.6) / 0.4);
+  // 07: 9.60 - 10.05s (1952 -> monochrome 1926 blend; year & city blank)
+  if (t < 10.05) {
+    const fade = clamp01((t - 9.6) / 0.45);
+    const eased = easeInOutCubic(fade);
     return {
       cut: "07",
       outerPhoto: "2026",
@@ -314,7 +332,8 @@ export function computeStoryFrame(
       crossfadeProgress: fade,
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
-      tickRotationDeg: -24 - 6 * easeInOutCubic(fade),
+      tickRotationDeg: -24 - 6 * eased,
+      dialAngleDeg: -240 - 60 * eased,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -325,8 +344,8 @@ export function computeStoryFrame(
     };
   }
 
-  // 08: 8.00 - 9.10s (1926년경 / 경성)
-  if (t < 9.1) {
+  // 08: 10.05 - 11.20s (1926년경 / 경성 at 2 o'clock)
+  if (t < 11.2) {
     return {
       cut: "08",
       outerPhoto: "2026",
@@ -336,6 +355,7 @@ export function computeStoryFrame(
       ringScaleState: "mirror",
       ringTransitionProgress: 1,
       tickRotationDeg: -30,
+      dialAngleDeg: -300,
       showTicks: true,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -346,9 +366,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 08_expand: 9.10 - 9.40s (clear text & ticks first, expand empty circle past viewport)
+  // 08_expand: 11.20 - 11.55s (clear dial & text first, expand empty circle past viewport)
   if (t < STORY_END_SEC) {
-    const p = easeInOutCubic((t - 9.1) / (STORY_END_SEC - 9.1));
+    const p = easeInOutCubic((t - 11.2) / (STORY_END_SEC - 11.2));
     return {
       cut: "08_expand",
       outerPhoto: "2026",
@@ -358,6 +378,7 @@ export function computeStoryFrame(
       ringScaleState: "expanding_out",
       ringTransitionProgress: p,
       tickRotationDeg: -30,
+      dialAngleDeg: -300,
       showTicks: false,
       showOpeningTitle: false,
       showTopRightLabel: true,
@@ -368,7 +389,7 @@ export function computeStoryFrame(
     };
   }
 
-  // 09: 9.40s+ (monochrome full panorama + resident message)
+  // 09: 11.55s+ (monochrome full panorama + resident message)
   return {
     cut: "09",
     outerPhoto: "1926",
@@ -378,6 +399,7 @@ export function computeStoryFrame(
     ringScaleState: "hidden",
     ringTransitionProgress: 1,
     tickRotationDeg: -30,
+    dialAngleDeg: -300,
     showTicks: false,
     showOpeningTitle: false,
     showTopRightLabel: true,
