@@ -1,0 +1,892 @@
+{
+  "meta": {
+    "schema_version": "sidaegyeong-id-registry-1.0",
+    "description": "시대경 전 팀(Blender/Three.js, world/ 배치, schema561/DB, RAG, ontology-ax) 공통 ID 단일 대응표",
+    "id_regex": "^[a-z][a-z0-9_]*$",
+    "subpart_delimiter": "__",
+    "prefixes": {
+      "place_": "클릭·입장 가능한 주요 건물·가게·야외 장소 (DB place_id / entity_id)",
+      "item_": "클릭·관찰 가능한 실내외 물건·소품·게시물 (DB item_id / entity_id)",
+      "bg_": "클릭 불필요한 배경 채움 건물 (PR #3 U_S*, U_H* 대응)",
+      "infra_": "도로·골목·물길·다리·전차선로",
+      "zone_": "빈터·공지·원경(지평선) 랜드마크",
+      "actor_": "인물·군중 NPC",
+      "src_": "사료 원천 (DB source_id)"
+    },
+    "blender_rules": {
+      "unit": "1 unit = 1 meter",
+      "blender_axes": "+X=East, +Y=North, +Z=Up (glTF Export +Y Up -> Three.js +X=East, +Z=South, +Y=Up)",
+      "forbidden_patterns": [
+        ".001",
+        "uppercase",
+        "spaces",
+        "hyphens",
+        "korean_chars"
+      ],
+      "reserved_subpart_suffixes": [
+        "__body",
+        "__roof",
+        "__signboard",
+        "__collider",
+        "__focus",
+        "__spawn"
+      ],
+      "max_file_size_mib": 25,
+      "target_building_size_mb": "0.8-2.0",
+      "compression": "Draco",
+      "max_texture_px": 1024
+    }
+  },
+  "places": [
+    {
+      "canonical_id": "place_danseongsa",
+      "label_ko": "단성사 (團成社)",
+      "category": "theater",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_danseongsa.glb",
+      "pr3_id": "1",
+      "pr4_id": "danseongsa",
+      "pr5_id": "danseongsa_1918",
+      "status_note": "1927 지도 풋프린트 확인(confirmed); 1926-10-01 기준 1918년 신축 건물"
+    },
+    {
+      "canonical_id": "place_myeongwolgwan",
+      "label_ko": "어요리 명월관 본점 (明月館)",
+      "category": "restaurant",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_myeongwolgwan.glb",
+      "pr3_id": "11",
+      "pr4_id": "myeongwolgwan",
+      "pr5_id": "myeongwolgwan_1928_new",
+      "status_note": "1926-10-01 기준 1928년 2층 양옥 신축 이전 상태 주의"
+    },
+    {
+      "canonical_id": "place_bookstore",
+      "label_ko": "종로 책방 (영창서관 유형)",
+      "category": "bookstore",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_bookstore.glb",
+      "pr3_id": "23",
+      "pr4_id": "bookstore",
+      "pr5_id": "bookstore_jongno",
+      "status_note": "PR #3 #23 대(태)□서림과 PR #4/#5 종로 책방 최종 위치 일치 확인 필요"
+    },
+    {
+      "canonical_id": "place_seolleongtang",
+      "label_ko": "설렁탕집",
+      "category": "eatery",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_seolleongtang.glb",
+      "pr3_id": "S1",
+      "pr4_id": "seolleongtang",
+      "pr5_id": "seolleongtang_house",
+      "status_note": "이야기 장소(inferred 추정)"
+    },
+    {
+      "canonical_id": "place_seonsuljip",
+      "label_ko": "선술집",
+      "category": "tavern",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_seonsuljip.glb",
+      "pr3_id": "S2",
+      "pr4_id": "seonsuljip",
+      "pr5_id": "tavern_seonsuljip",
+      "status_note": "이야기 장소(inferred 추정)"
+    },
+    {
+      "canonical_id": "place_pawnshop",
+      "label_ko": "전당포 (典當舖)",
+      "category": "pawnshop",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_pawnshop.glb",
+      "pr3_id": "S3",
+      "pr4_id": "jeondangpo",
+      "pr5_id": "pawnshop_sueundong",
+      "status_note": "이야기 장소(inferred 추정)"
+    },
+    {
+      "canonical_id": "place_hanok_modest",
+      "label_ko": "형편이 빠듯한 민가",
+      "category": "hanok_residential",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_hanok_modest.glb",
+      "pr3_id": "S4",
+      "pr4_id": "minga",
+      "pr5_id": "hanok_modest",
+      "status_note": "이야기 장소(inferred 추정)"
+    },
+    {
+      "canonical_id": "place_hanok_intellectual",
+      "label_ko": "지식인 집",
+      "category": "hanok_residential",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_hanok_intellectual.glb",
+      "pr3_id": "S5",
+      "pr4_id": "jishikin_house",
+      "pr5_id": "hanok_intellectual",
+      "status_note": "이야기 장소(inferred 추정)"
+    },
+    {
+      "canonical_id": "place_police_box_nw",
+      "label_ko": "경관파출소 (단성사 앞·북서)",
+      "category": "police_box",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_police_box_nw.glb",
+      "pr3_id": "18",
+      "pr4_id": "pachulso",
+      "pr5_id": "police_box_danseongsa",
+      "status_note": "PR #3 북서(#18)와 남동(#19) 파출소 2곳 구분"
+    },
+    {
+      "canonical_id": "place_police_box_se",
+      "label_ko": "경관파출소 (남동)",
+      "category": "police_box",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_police_box_se.glb",
+      "pr3_id": "19",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "PR #3 1924 지도 남동측 파출소"
+    },
+    {
+      "canonical_id": "place_night_market",
+      "label_ko": "종로 야시장",
+      "category": "open_market",
+      "interactive": true,
+      "enterable": true,
+      "glb_file": "place_night_market.glb",
+      "pr3_id": null,
+      "pr4_id": "night_market",
+      "pr5_id": "jongno_night_market",
+      "status_note": "저녁 7시 이후 야외 상권"
+    },
+    {
+      "canonical_id": "place_unnamed_shop_02",
+      "label_ko": "일반 상점 (단성사 앞 무표기 서측)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_unnamed_shop_02.glb",
+      "pr3_id": "2",
+      "pr4_id": null,
+      "pr5_id": "unknown_lot_jongno_east",
+      "status_note": "1924 지도 무표기 점포(NE)"
+    },
+    {
+      "canonical_id": "place_unnamed_shop_03",
+      "label_ko": "일반 상점 (단성사 앞 무표기 동측)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_unnamed_shop_03.glb",
+      "pr3_id": "3",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 지도 무표기 점포(NE)"
+    },
+    {
+      "canonical_id": "place_gyeongseong_soap",
+      "label_ko": "경성석감제조소 (京城石鹼製造所)",
+      "category": "factory",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_gyeongseong_soap.glb",
+      "pr3_id": "4",
+      "pr4_id": "gyeongseong_soap",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NE)"
+    },
+    {
+      "canonical_id": "place_heungmundang_print",
+      "label_ko": "흥문당인쇄소 (興文堂印刷所)",
+      "category": "print_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_heungmundang_print.glb",
+      "pr3_id": "5",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NE)"
+    },
+    {
+      "canonical_id": "place_samsan_shoes",
+      "label_ko": "삼산화점 (三山靴店)",
+      "category": "shoe_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_samsan_shoes.glb",
+      "pr3_id": "6",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NE)"
+    },
+    {
+      "canonical_id": "place_seongdang_clinic",
+      "label_ko": "□성당의원 (□誠堂醫院)",
+      "category": "clinic",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_seongdang_clinic.glb",
+      "pr3_id": "7",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NE)"
+    },
+    {
+      "canonical_id": "place_gwangmunsa_print",
+      "label_ko": "광문사인쇄소 (廣文社印刷所)",
+      "category": "print_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_gwangmunsa_print.glb",
+      "pr3_id": "8",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NE)"
+    },
+    {
+      "canonical_id": "place_jeongok_goods",
+      "label_ko": "정옥양품점 (正屋洋品店)",
+      "category": "dry_goods",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_jeongok_goods.glb",
+      "pr3_id": "9",
+      "pr4_id": "jeongok_goods",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_boksu_dye",
+      "label_ko": "복수염료점 (福壽染料店)",
+      "category": "dye_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_boksu_dye.glb",
+      "pr3_id": "10",
+      "pr4_id": "boksu_dye",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_oseong_auto",
+      "label_ko": "오성자동차부 (五星自動車部)",
+      "category": "auto_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_oseong_auto.glb",
+      "pr3_id": "12",
+      "pr4_id": "oseong_auto",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_gyeonggang_auto",
+      "label_ko": "경강자동차부 (京江自動車部)",
+      "category": "auto_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_gyeonggang_auto.glb",
+      "pr3_id": "13",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_jongno_credit_union",
+      "label_ko": "종로금융조합 (鍾路金融組合)",
+      "category": "finance",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_jongno_credit_union.glb",
+      "pr3_id": "14",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_gyeong_auto_15",
+      "label_ko": "경□자동차부 (京□自動車部)",
+      "category": "auto_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_gyeong_auto_15.glb",
+      "pr3_id": "15",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_yeolbinru",
+      "label_ko": "지나요리 열빈루 (悅賓樓)",
+      "category": "restaurant",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_yeolbinru.glb",
+      "pr3_id": "16",
+      "pr4_id": "yeolbinru",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_unnamed_shop_17",
+      "label_ko": "일반 상점 (북서 글자 흐림)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_unnamed_shop_17.glb",
+      "pr3_id": "17",
+      "pr4_id": null,
+      "pr5_id": "unknown_lot_donhwamun_west",
+      "status_note": "1924 실존 가게(NW)"
+    },
+    {
+      "canonical_id": "place_geumseongjong_shop",
+      "label_ko": "금성종상점 (金□□商店)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_geumseongjong_shop.glb",
+      "pr3_id": "20",
+      "pr4_id": "geumseongjong_shop",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SE)"
+    },
+    {
+      "canonical_id": "place_unnamed_shop_21",
+      "label_ko": "일반 상점 (□□□三□洋行)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_unnamed_shop_21.glb",
+      "pr3_id": "21",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SE)"
+    },
+    {
+      "canonical_id": "place_lumber_shop",
+      "label_ko": "목재상 (□□材木店)",
+      "category": "lumber_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_lumber_shop.glb",
+      "pr3_id": "22",
+      "pr4_id": "lumber_shop",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SE)"
+    },
+    {
+      "canonical_id": "place_dongyang_dyeing",
+      "label_ko": "동양염직 주식회사 (東洋染織)",
+      "category": "textile_company",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_dongyang_dyeing.glb",
+      "pr3_id": "24",
+      "pr4_id": "dongyang_dyeing",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SE)"
+    },
+    {
+      "canonical_id": "place_jungang_print",
+      "label_ko": "중앙인쇄소 (中央印刷所)",
+      "category": "print_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_jungang_print.glb",
+      "pr3_id": "25",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SE)"
+    },
+    {
+      "canonical_id": "place_hanseong_tailor",
+      "label_ko": "한성양복점 (漢城洋服店)",
+      "category": "tailor",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_hanseong_tailor.glb",
+      "pr3_id": "26",
+      "pr4_id": "hanseong_tailor",
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SW)"
+    },
+    {
+      "canonical_id": "place_jisin_shoes",
+      "label_ko": "지신양화점 / 화신양화점",
+      "category": "shoe_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_jisin_shoes.glb",
+      "pr3_id": "27",
+      "pr4_id": "hwasin_shoes",
+      "pr5_id": null,
+      "status_note": "PR #3(지신양화점)과 PR #4(화신양화점) 표기 판독 확인 필요"
+    },
+    {
+      "canonical_id": "place_unnamed_shop_28",
+      "label_ko": "일반 상점 (남서 이면)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_unnamed_shop_28.glb",
+      "pr3_id": "28",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SW)"
+    },
+    {
+      "canonical_id": "place_jinheung_shop",
+      "label_ko": "진흥상점 (鎭興商店)",
+      "category": "general_shop",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_jinheung_shop.glb",
+      "pr3_id": "29",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SW)"
+    },
+    {
+      "canonical_id": "place_yusin_goods",
+      "label_ko": "양품유신상회 (洋品維新商會)",
+      "category": "dry_goods",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_yusin_goods.glb",
+      "pr3_id": "30",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SW)"
+    },
+    {
+      "canonical_id": "place_gugilgwan",
+      "label_ko": "요리 국일관 (國一館)",
+      "category": "restaurant",
+      "interactive": true,
+      "enterable": false,
+      "glb_file": "place_gugilgwan.glb",
+      "pr3_id": "31",
+      "pr4_id": null,
+      "pr5_id": null,
+      "status_note": "1924 실존 가게(SW)"
+    }
+  ],
+  "items": [
+    {
+      "canonical_id": "item_book_nim",
+      "place_id": "place_bookstore",
+      "label_ko": "한용운 시집 『님의 침묵』 (1926년 5월)",
+      "category": "Publication",
+      "pr5_id": "obj_nimui_chimmuk",
+      "team_md_id": "item_book_nim",
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_gaebyeok_empty_slot",
+      "place_id": "place_bookstore",
+      "label_ko": "『개벽』 진열대의 빈자리 (1926년 8월 발행금지)",
+      "category": "AbsentObjectSlot",
+      "pr5_id": "obj_gaebyeok_empty_slot",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 빈칸(폐간 반영)"
+    },
+    {
+      "canonical_id": "item_dongailbo_issue",
+      "place_id": "place_bookstore",
+      "label_ko": "『동아일보』·『조선일보』 가판 묶음",
+      "category": "Publication",
+      "pr5_id": "obj_dongailbo_issue",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_okrumong",
+      "place_id": "place_bookstore",
+      "label_ko": "딱지본 얘기책 『옥루몽』·『옥중화』",
+      "category": "Publication",
+      "pr5_id": "obj_okrumong",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_sinyeoseong_mag",
+      "place_id": "place_bookstore",
+      "label_ko": "월간지 『신여성』·『어린이』",
+      "category": "Publication",
+      "pr5_id": "obj_sinyeoseong_mag",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_yorijebeop",
+      "place_id": "place_bookstore",
+      "label_ko": "이용기 『조선무쌍신식요리제법』",
+      "category": "Publication",
+      "pr5_id": "obj_yorijebeop",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_byeolgeon_gon",
+      "place_id": "place_bookstore",
+      "label_ko": "『별건곤』 창간호 (1926년 11월 1일)",
+      "category": "Publication",
+      "pr5_id": "obj_byeolgeon_gon",
+      "team_md_id": null,
+      "era_note": "1926-10-01 장면 자동 배제 대상 (1926-11-01 이후 장면용)"
+    },
+    {
+      "canonical_id": "item_baekpal_beonnoe",
+      "place_id": "place_bookstore",
+      "label_ko": "최남선 시조집 『백팔번뇌』 (1926년 12월)",
+      "category": "Publication",
+      "pr5_id": "obj_baekpal_beonnoe",
+      "team_md_id": null,
+      "era_note": "1926-10-01 장면 자동 배제 대상 (1926-12 이후 장면용)"
+    },
+    {
+      "canonical_id": "item_danseong_jubo",
+      "place_id": "place_danseongsa",
+      "label_ko": "단성사 주보 (단색 무료 소책자)",
+      "category": "Publication",
+      "pr5_id": "obj_danseong_jubo",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_censorship_notice",
+      "place_id": "place_danseongsa",
+      "label_ko": "활동사진 필름 검열 규칙 알림",
+      "category": "Publication",
+      "pr5_id": "obj_censorship_notice",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_electric_light",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "실내 백열 전등",
+      "category": "EverydayItem",
+      "pr5_id": "obj_electric_light",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_hidden_shinhanminbo",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "책 뒤에 숨겨 둔 『신한민보』",
+      "category": "Publication",
+      "pr5_id": "obj_hidden_shinhanminbo",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_hornless_gramophone",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "나팔 없는 유성기와 소리판 20장",
+      "category": "EverydayItem",
+      "pr5_id": "obj_hornless_gramophone",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_pocket_watch",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "회중시계와 영한사전·만년필",
+      "category": "EverydayItem",
+      "pr5_id": "obj_pocket_watch",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_study_abroad_docs",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "미국 유학 서류 일체",
+      "category": "Publication",
+      "pr5_id": "obj_study_abroad_docs",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_uraki_vol2",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "미국 유학생회 잡지 『우라키』 제2호 (1926년 9월)",
+      "category": "Publication",
+      "pr5_id": "obj_uraki_vol2",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_regular_radio_1927",
+      "place_id": "place_hanok_intellectual",
+      "label_ko": "경성방송국 정규 라디오 수신기 (1927년 이후)",
+      "category": "EverydayItem",
+      "pr5_id": "obj_regular_radio_1927",
+      "team_md_id": null,
+      "era_note": "1926-10-01 장면 자동 배제 대상 (1927-02-16 개국 이후 장면용)"
+    },
+    {
+      "canonical_id": "item_dadeumi",
+      "place_id": "place_hanok_modest",
+      "label_ko": "다듬잇돌과 방망이",
+      "category": "EverydayItem",
+      "pr5_id": "obj_dadeumi",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_empty_kimjangdok",
+      "place_id": "place_hanok_modest",
+      "label_ko": "빈 김장독 (10월 초 김장 전)",
+      "category": "EverydayItem",
+      "pr5_id": "obj_empty_kimjangdok",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_muljige",
+      "place_id": "place_hanok_modest",
+      "label_ko": "물지게와 물독",
+      "category": "EverydayItem",
+      "pr5_id": "obj_muljige",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_rubber_straw_shoes",
+      "place_id": "place_hanok_modest",
+      "label_ko": "댓돌 위 고무신과 짚신",
+      "category": "EverydayItem",
+      "pr5_id": "obj_rubber_straw_shoes",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_pawn_ledger",
+      "place_id": "place_pawnshop",
+      "label_ko": "전당포 대장·주판·먹벼루",
+      "category": "EverydayItem",
+      "pr5_id": "obj_pawn_ledger",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_pawned_winter_coat",
+      "place_id": "place_pawnshop",
+      "label_ko": "전당포에 맡긴 겨울옷·전당표",
+      "category": "EverydayItem",
+      "pr5_id": "obj_pawned_winter_coat",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_delivery_bike",
+      "place_id": "place_seolleongtang",
+      "label_ko": "설렁탕집 배달 자전거",
+      "category": "Vehicle",
+      "pr5_id": "obj_delivery_bike",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_gamasot",
+      "place_id": "place_seolleongtang",
+      "label_ko": "가마솥과 부뚜막",
+      "category": "Equipment",
+      "pr5_id": "obj_gamasot",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_kkakdugi",
+      "place_id": "place_seolleongtang",
+      "label_ko": "깍두기 접시·파·고춧가루·소금",
+      "category": "FoodAndUtensil",
+      "pr5_id": "obj_kkakdugi",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_suyuk_plate",
+      "place_id": "place_seolleongtang",
+      "label_ko": "수육 접시와 소주 한 잔",
+      "category": "FoodAndUtensil",
+      "pr5_id": "obj_suyuk_plate",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_ttukbaegi",
+      "place_id": "place_seolleongtang",
+      "label_ko": "뚝배기와 설렁탕",
+      "category": "FoodAndUtensil",
+      "pr5_id": "obj_ttukbaegi",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_bindaetteok_plate",
+      "place_id": "place_seonsuljip",
+      "label_ko": "빈대떡·파전과 탁주 주전자",
+      "category": "FoodAndUtensil",
+      "pr5_id": "obj_bindaetteok_plate",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    },
+    {
+      "canonical_id": "item_grilled_neobiani",
+      "place_id": "place_seonsuljip",
+      "label_ko": "석쇠 너비아니와 약주·막걸리 사발",
+      "category": "FoodAndUtensil",
+      "pr5_id": "obj_grilled_neobiani",
+      "team_md_id": null,
+      "era_note": "1926-10-01 기준 유효"
+    }
+  ],
+  "background_ranges": [
+    {
+      "canonical_pattern": "bg_shop_001..bg_shop_028",
+      "count": 28,
+      "interactive": false,
+      "pr3_pattern": "U_S01..U_S28",
+      "description": "큰길가 이름 없는 채움 상점 28채 (inferred)"
+    },
+    {
+      "canonical_pattern": "bg_house_001..bg_house_140",
+      "count": 140,
+      "interactive": false,
+      "pr3_pattern": "U_H001..U_H140",
+      "description": "뒤쪽 안골목 이름 없는 도시형 한옥 살림집 140채 (inferred)"
+    }
+  ],
+  "infra": [
+    {
+      "canonical_id": "infra_road_jongno",
+      "label_ko": "종로 (큰길)",
+      "pr4_id": "jongno",
+      "pr5_id": "road_jongno"
+    },
+    {
+      "canonical_id": "infra_road_donhwamunro",
+      "label_ko": "돈화문로",
+      "pr4_id": "donhwamunro",
+      "pr5_id": "road_donhwamunno"
+    },
+    {
+      "canonical_id": "infra_track_jongno_tram",
+      "label_ko": "종로 전차 복선 궤도",
+      "pr4_id": "jongno.tram_tracks",
+      "pr5_id": "track_jongno_tram"
+    },
+    {
+      "canonical_id": "infra_water_bukyeongcheon",
+      "label_ko": "북영천 (단성사 동측 개천)",
+      "pr4_id": "buyeongcheon",
+      "pr5_id": "waterway_bukyeongcheon"
+    },
+    {
+      "canonical_id": "infra_water_jongno_north_ditch",
+      "label_ko": "종로 북쪽 가게 뒤 동서 물길",
+      "pr4_id": "stream_ew_west / stream_ew_east",
+      "pr5_id": "waterway_jongno_north_ditch"
+    },
+    {
+      "canonical_id": "infra_bridge_pajagyo",
+      "label_ko": "파자교 (돈화문로×물길 교차)",
+      "pr4_id": "pajagyo_site",
+      "pr5_id": "bridge_pajagyo"
+    },
+    {
+      "canonical_id": "infra_alley_north_hanok",
+      "label_ko": "단성사 북쪽 한옥 골목",
+      "pr4_id": "alley_north_ew",
+      "pr5_id": "alley_north_hanok"
+    },
+    {
+      "canonical_id": "infra_alley_south_eatery",
+      "label_ko": "종로 남쪽 뒷골목",
+      "pr4_id": "alley_se_ew / alley_sw_ew",
+      "pr5_id": "alley_south_eatery"
+    }
+  ],
+  "zones": [
+    {
+      "canonical_id": "zone_danseongsa_lot",
+      "label_ko": "단성사 정면 진입 마당 (빈터)",
+      "pr3_id": "E3",
+      "pr4_id": "danseongsa_lot",
+      "pr5_id": null
+    },
+    {
+      "canonical_id": "zone_empty_donuidong",
+      "label_ko": "돈의동 103번지 일대 공지",
+      "pr3_id": "E1",
+      "pr4_id": null,
+      "pr5_id": null
+    },
+    {
+      "canonical_id": "zone_empty_gwansudong_temple",
+      "label_ko": "관수동 사찰 경내 공지",
+      "pr3_id": "E2",
+      "pr4_id": null,
+      "pr5_id": null
+    },
+    {
+      "canonical_id": "zone_horizon_donhwamun",
+      "label_ko": "창덕궁 돈화문 & 북악산 (원경)",
+      "pr3_id": null,
+      "pr4_id": null,
+      "pr5_id": "horizon_donhwamun"
+    },
+    {
+      "canonical_id": "zone_horizon_ggc",
+      "label_ko": "조선총독부 새 청사 (원경)",
+      "pr3_id": null,
+      "pr4_id": null,
+      "pr5_id": "horizon_ggc_building"
+    }
+  ],
+  "actors": [
+    {
+      "canonical_id": "actor_korean_general",
+      "label_ko": "조선인 거리 행인·관객",
+      "pr5_id": "actor_korean_general"
+    },
+    {
+      "canonical_id": "actor_japanese_minority",
+      "label_ko": "일본인 소수 (순사·관리·통행 상인)",
+      "pr5_id": "actor_japanese_minority"
+    },
+    {
+      "canonical_id": "actor_modern_woman",
+      "label_ko": "양장 단발 신여성",
+      "pr5_id": "actor_modern_woman"
+    },
+    {
+      "canonical_id": "actor_byeonsa_band",
+      "label_ko": "단성사 변사 및 악대",
+      "pr5_id": "actor_byeonsa_band"
+    }
+  ],
+  "interaction_functions": [
+    "show_info",
+    "open_source",
+    "inspect_object",
+    "change_state",
+    "show_process",
+    "compare",
+    "trigger_event"
+  ]
+}

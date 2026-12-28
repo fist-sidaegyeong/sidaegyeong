@@ -1,25 +1,56 @@
-"""Pydantic v2 Data Contracts for all 13 AX Nodes and Final Spatial Blueprint IR."""
+"""Pydantic v2 Data Contracts for the 9-Stage HSO-AX Pipeline and Section 1-1 Hierarchical Blueprint IR.
+
+Output Boundary Principle (Spec-Only):
+- Includes spatial hierarchy, exterior/interior specs, objects (attributes + ObjectState + provenance
+  + 7 standard InteractionFunctionType bindings), actors (social attributes + appearance/costume
+  + directly-bound behaviors & movement paths), and per-space environmental conditions.
+- Strictly excludes runtime animation playback or interactive function execution loops.
+"""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
+
+ExecutionBackend = Literal["local_symbolic", "virtual_llm", "live_llm"]
+
+InteractionFunctionType = Literal[
+    "show_info",
+    "open_source",
+    "inspect_object",
+    "change_state",
+    "show_process",
+    "compare",
+    "trigger_event",
+]
+
+STANDARD_INTERACTION_FUNCTIONS: tuple[str, ...] = (
+    "show_info",
+    "open_source",
+    "inspect_object",
+    "change_state",
+    "show_process",
+    "compare",
+    "trigger_event",
+)
 
 
 class ProvenanceGuard(BaseModel):
-    epistemic_status: str = "Estimated"  # Confirmed | Generalized | Estimated | Prohibited
+    epistemic_status: str = "Estimated"  # Confirmed | Generalized | Estimated | Conflicted | Prohibited
     tier: str = "L3"  # L1 | L2 | L3 | L0
     confidence_score: float = 0.55
     requires_disclosure: bool = True
     disclosure_badge: Optional[str] = "추정"
     source_ids: List[str] = Field(default_factory=list)
+    publish_ok: bool = True
     texture_derivative_allowed: bool = True
     commercial_allowed: bool = True
+    pii_flagged: bool = False
     warnings: List[str] = Field(default_factory=list)
 
 
 class BuildingOverride(BaseModel):
-    """User customization for a building/lot (e.g., overriding an unknown map footprint default)."""
-    role: Optional[str] = Field(None, description="Functional role (e.g. bookstore, seolleongtang_house, pawnshop, hanok_intellectual)")
+    """User customization for a building/lot (e.g., overriding an unidentified map parcel)."""
+    role: Optional[str] = Field(None, description="Functional role token defined in the domain KG")
     label: Optional[str] = None
     enterable: Optional[bool] = Field(None, description="Explicitly toggle interior reconstruction on/off")
     stories: Optional[int] = None
@@ -30,27 +61,50 @@ class BuildingOverride(BaseModel):
 
 
 class ObjectOverride(BaseModel):
-    """User customization for objects (dishes, books, artifacts) inside an enterable building."""
+    """User customization for objects inside an enterable building."""
     add_object_ids: List[str] = Field(default_factory=list, description="Object IDs to add from allowed building-role catalog")
     remove_object_ids: List[str] = Field(default_factory=list, description="Default object IDs to remove")
     replace_object_ids: Optional[List[str]] = Field(None, description="If set, replaces the entire object list for this building")
 
 
+class CustomMapLot(BaseModel):
+    """User-placed parcel directly clicked on the georeferenced historical map (WGS84 lat/lon)."""
+    id: str = Field(..., description="Unique lot ID (e.g. custom_lot_1)")
+    label: str = Field("사용자 지정 고지도 필지 (미상)", description="Display label")
+    lat: float = Field(..., description="WGS84 latitude")
+    lon: float = Field(..., description="WGS84 longitude")
+    width_m: float = Field(7.0, gt=1.0, le=50.0)
+    depth_m: float = Field(7.0, gt=1.0, le=50.0)
+    height_m: float = Field(4.5, gt=1.5, le=30.0)
+    orientation_deg: Optional[float] = Field(None, description="Compass bearing; defaults to primary road axis if omitted")
+    role: str = Field("unidentified_map_parcel", description="Role setting (defaults to evidence-gap generalized parcel)")
+    enterable: bool = Field(False, description="Whether interior space is reconstructed")
+    faces_road: Optional[str] = Field(None, description="Optional road ID for historical road-axis bearing verification")
+
+
 class BlueprintRequest(BaseModel):
-    """Unified generalized spatial model request (era-based, no mandatory time-of-day)."""
-    space_id: str = Field("danseongsa_150m_block", description="Target block ID (e.g. danseongsa_150m_block, bonjeong_150m_block, yukuijeon_1790_block)")
-    era: str = Field("1920s_mid", description="Generalized era tag (e.g. 1920s_mid, 1920s_late, late_joseon, or 4-digit year)")
+    """Unified generalized spatial model request (era/date-based, 100% domain-agnostic)."""
+    space_id: str = Field("", description="Target spatial block ID defined in the loaded Fact KG (defaults to first TargetBlock in KG)")
+    era: str = Field("", description="Target ISO date (YYYY-MM-DD), 4-digit year, or decade token; derives modal year from KG if omitted")
     enterable_building_ids: Optional[List[str]] = Field(
         None,
-        description="Explicit list of building IDs to reconstruct interiors for. If omitted, uses the space's default enterable buildings.",
+        description="Explicit list of building IDs to reconstruct interiors for. If omitted, uses the KG's enterable buildings.",
     )
     building_overrides: Dict[str, BuildingOverride] = Field(
         default_factory=dict,
-        description="Per-building user state overrides (keyed by building ID such as 'unknown_lot_jongno_east').",
+        description="Per-building user state overrides (keyed by building ID).",
+    )
+    custom_map_lots: List[CustomMapLot] = Field(
+        default_factory=list,
+        description="Additional parcels placed directly on the georeferenced historical map via WGS84 lat/lon.",
     )
     object_overrides: Dict[str, ObjectOverride] = Field(
         default_factory=dict,
-        description="Per-enterable-building object overrides (dishes/books/artifacts), validated against building setting scope.",
+        description="Per-enterable-building object overrides, validated against building setting scope.",
+    )
+    stage_backends: Dict[str, ExecutionBackend] = Field(
+        default_factory=dict,
+        description="Optional per-stage backend mode override (local_symbolic | virtual_llm | live_llm). Guardrail stages 3/4/5/8/9 stay local_symbolic.",
     )
     injected_test_violations: List[Dict[str, Any]] = Field(
         default_factory=list,
@@ -58,9 +112,46 @@ class BlueprintRequest(BaseModel):
     )
     auto_remediate: bool = Field(
         False,
-        description="If true and verification fails, automatically removes violating items and re-runs verification.",
+        description="If true and Stage 8 verification fails, automatically runs feedback remediation loop and re-verifies.",
     )
 
+
+# ==============================================================================
+# 1st-Class Object State & 7-Type Function Binding Contracts (Section 1-1 & Stage 7d)
+# ==============================================================================
+
+class ObjectStateTransition(BaseModel):
+    from_state: str
+    to_state: str
+    trigger_function: InteractionFunctionType = "change_state"
+    visual_change_spec: str = ""
+
+
+class ObjectStateSpec(BaseModel):
+    initial_state: Optional[str] = None
+    allowed_states: List[str] = Field(default_factory=list)
+    state_descriptions: Dict[str, str] = Field(default_factory=dict)
+    transitions: List[ObjectStateTransition] = Field(default_factory=list)
+
+
+class ObjectFunctionBinding(BaseModel):
+    """Standardized Stage 7d Function binding attached strictly to a confirmed object_id."""
+    object_id: str
+    function_type: InteractionFunctionType
+    title: str
+    payload: str
+    target_state_key: Optional[str] = None
+    source_urls: List[str] = Field(default_factory=list)
+    publish_ok: bool = True
+    blocked_reason: Optional[str] = None
+    epistemic_tier: str = "L2"
+    disclosure_badge: Optional[str] = None
+    source_ids: List[str] = Field(default_factory=list)
+
+
+# ==============================================================================
+# Stage-Level Payloads (Backward-Compatible + Enriched with 1st-Class RDF)
+# ==============================================================================
 
 class InfraElement(BaseModel):
     id: str
@@ -69,11 +160,15 @@ class InfraElement(BaseModel):
     label: str
     x: float
     y: float
+    wgs84_lat: float = 0.0
+    wgs84_lon: float = 0.0
     width_m: float
     depth_m: float
     orientation_deg: float
     surface_material: str
+    map_verification_status: Optional[str] = None
     wkt_footprint: str
+    geojson_ring: List[List[float]] = Field(default_factory=list)
     provenance: ProvenanceGuard
 
 
@@ -82,10 +177,13 @@ class GeographyTerrainOutput(BaseModel):
     block_uri: str
     block_label: str
     block_size_m: float
+    origin_lat: float = 0.0
+    origin_lon: float = 0.0
     cultural_context: str
     traffic_side: str
     signboard_direction: str
     parent_district: Optional[str] = None
+    historical_maps: List[Dict[str, Any]] = Field(default_factory=list)
     infrastructure: List[InfraElement] = Field(default_factory=list)
     topology_links: List[Dict[str, str]] = Field(default_factory=list)
 
@@ -101,14 +199,20 @@ class BuildingPlacementItem(BaseModel):
     user_overridden: bool = False
     x: float
     y: float
+    wgs84_lat: float = 0.0
+    wgs84_lon: float = 0.0
     width_m: float
     depth_m: float
     height_m: float
+    story_count: Optional[int] = None
     orientation_deg: float
     distance_from_center_m: float
     faces_road: Optional[str] = None
     archetype_uri: Optional[str] = None
+    replaces_structure_uri: Optional[str] = None
+    map_verification_status: Optional[str] = None
     wkt_footprint: str
+    geojson_ring: List[List[float]] = Field(default_factory=list)
     valid_from: Optional[str] = None
     valid_to: Optional[str] = None
     raw_facade_spec: Dict[str, Any] = Field(default_factory=dict)
@@ -176,11 +280,20 @@ class AllowedCatalogItem(BaseModel):
     disclosure_badge: Optional[str] = None
 
 
+class InteriorRoomSpec(BaseModel):
+    interior_space_id: str
+    uri: Optional[str] = None
+    label: str
+    room_name: str
+    environment_conditions: List[Dict[str, Any]] = Field(default_factory=list)
+
+
 class InteriorSpaceItem(BaseModel):
     building_id: str
     building_label: str
     building_role: str
     rooms: List[str] = Field(default_factory=list)
+    room_specs: List[InteriorRoomSpec] = Field(default_factory=list)
     circulation: Optional[str] = None
     wall_finish: Optional[str] = None
     epistemic_note: Optional[str] = None
@@ -200,10 +313,13 @@ class PlacedObjectItem(BaseModel):
     label: str
     category: str  # Furniture | Publication | FoodAndUtensil | EverydayItem | Equipment | Vehicle | AbsentObjectSlot
     building_id: str
+    interior_space_id: Optional[str] = None
     building_label: str
     building_role: str
     allowed_roles: List[str] = Field(default_factory=list)
     price_text: Optional[str] = None
+    publication_status: Optional[str] = None
+    state: ObjectStateSpec = Field(default_factory=ObjectStateSpec)
     is_absent_slot: bool = False
     user_customized: bool = False
     valid_from: Optional[str] = None
@@ -219,14 +335,35 @@ class ObjectCompositionOutput(BaseModel):
     temporally_excluded_objects: List[Dict[str, str]] = Field(default_factory=list)
 
 
+class ActorBehaviorSpec(BaseModel):
+    behavior_id: str
+    label: str
+    condition: str = ""
+    target_space_id: Optional[str] = None
+    target_object_id: Optional[str] = None
+    rule_source_ids: List[str] = Field(default_factory=list)
+
+
+class ActorMovementPathSpec(BaseModel):
+    path_id: str
+    label: str
+    corridor_ids: List[str] = Field(default_factory=list)
+    traffic_rule: str = "unregulated"
+    waypoints: List[Dict[str, Any]] = Field(default_factory=list)
+    transit_reference: Optional[Dict[str, Any]] = None
+
+
 class ActorPersonaItem(BaseModel):
     id: str
+    uri: str = ""
     label: str
     kind: str
     location_id: str
     population_ratio: float
     roles: List[str] = Field(default_factory=list)
     costume_norm: str = ""
+    behaviors: List[ActorBehaviorSpec] = Field(default_factory=list)
+    movement_paths: List[ActorMovementPathSpec] = Field(default_factory=list)
     provenance: ProvenanceGuard
 
 
@@ -247,10 +384,14 @@ class InteractionCard(BaseModel):
     target_label: str
     building_id: str
     category: str
-    interaction_type: str
+    interaction_type: InteractionFunctionType
     display_title: str
     historical_info: str
     price_context: Optional[str] = None
+    target_state_key: Optional[str] = None
+    source_urls: List[str] = Field(default_factory=list)
+    publish_ok: bool = True
+    blocked_reason: Optional[str] = None
     epistemic_tier: str
     disclosure_badge: Optional[str] = None
     source_ids: List[str] = Field(default_factory=list)
@@ -258,7 +399,9 @@ class InteractionCard(BaseModel):
 
 class FunctionInteractionOutput(BaseModel):
     total_interactive_items: int
-    cards: List[InteractionCard]
+    function_type_counts: Dict[str, int] = Field(default_factory=dict)
+    bindings: List[ObjectFunctionBinding] = Field(default_factory=list)
+    cards: List[InteractionCard] = Field(default_factory=list)
 
 
 class EnvironmentProfileOutput(BaseModel):
@@ -283,12 +426,97 @@ class VerificationResult(BaseModel):
 class IntegrationVerificationOutput(BaseModel):
     passed: bool
     spatial_consistent: bool
+    map_alignment_consistent: bool = True
+    map_aligned_buildings: int = 0
     object_scope_consistent: bool
     context_consistent: bool
     license_pii_consistent: bool
+    map_alignment_violations: List[str] = Field(default_factory=list)
     errors: List[str] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)
     inferred_spatial_relations: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+# ==============================================================================
+# Section 1-1 Target Blueprint Standard Hierarchy Tree (Spec-Only Boundary)
+# ==============================================================================
+
+class HierarchicalObjectNode(BaseModel):
+    object_id: str
+    uri: str
+    label: str
+    category: str
+    building_id: str
+    interior_space_id: Optional[str] = None
+    attributes: Dict[str, Any] = Field(default_factory=dict)
+    state: ObjectStateSpec = Field(default_factory=ObjectStateSpec)
+    provenance: ProvenanceGuard
+    functions: List[ObjectFunctionBinding] = Field(default_factory=list)
+
+
+class HierarchicalInteriorSpaceNode(BaseModel):
+    interior_space_id: str
+    uri: Optional[str] = None
+    label: str
+    room_name: str
+    circulation: Optional[str] = None
+    wall_finish: Optional[str] = None
+    environment_conditions: List[Dict[str, Any]] = Field(default_factory=list)
+    objects: List[HierarchicalObjectNode] = Field(default_factory=list)
+
+
+class HierarchicalBuildingNode(BaseModel):
+    building_id: str
+    uri: str
+    label: str
+    building_role: str
+    render_zone: str
+    is_enterable: bool
+    is_evidence_gap_default: bool = False
+    footprint: Dict[str, Any] = Field(default_factory=dict)
+    exterior_structure: Dict[str, Any] = Field(default_factory=dict)
+    interior_spaces: List[HierarchicalInteriorSpaceNode] = Field(default_factory=list)
+    provenance: ProvenanceGuard
+
+
+class HierarchicalActorNode(BaseModel):
+    actor_id: str
+    uri: str
+    label: str
+    kind: str
+    social_attributes: Dict[str, Any] = Field(default_factory=dict)
+    appearance_costume: Dict[str, Any] = Field(default_factory=dict)
+    behaviors: List[ActorBehaviorSpec] = Field(default_factory=list)
+    movement_paths: List[ActorMovementPathSpec] = Field(default_factory=list)
+    provenance: ProvenanceGuard
+
+
+class SpaceEnvironmentNode(BaseModel):
+    space_id: str
+    conditions: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class HierarchicalEnvironmentTree(BaseModel):
+    block_weather_baseline: Optional[Dict[str, Any]] = None
+    astronomy: Optional[Dict[str, Any]] = None
+    electricity_indicators_count: int = 0
+    lighting_summary: str = ""
+    surface_summary: str = ""
+    per_space_conditions: List[SpaceEnvironmentNode] = Field(default_factory=list)
+
+
+class SpaceHierarchyTree(BaseModel):
+    """Section 1-1 Target Blueprint Standard Hierarchy (Spec-Only, No Runtime Execution)."""
+    spec_only_boundary: bool = True
+    space_id: str
+    space_label: str
+    era_id: str
+    era_ref_year: int
+    cultural_context: str
+    terrain_infrastructure: List[Dict[str, Any]] = Field(default_factory=list)
+    buildings: List[HierarchicalBuildingNode] = Field(default_factory=list)
+    actors: List[HierarchicalActorNode] = Field(default_factory=list)
+    environment: HierarchicalEnvironmentTree = Field(default_factory=HierarchicalEnvironmentTree)
 
 
 class NodeExecutionTrace(BaseModel):
@@ -300,8 +528,22 @@ class NodeExecutionTrace(BaseModel):
     summary: str
 
 
+class StageExecutionRecord(BaseModel):
+    stage_id: str
+    stage_number: int
+    substage: Optional[str] = None
+    stage_name: str
+    backend_mode: ExecutionBackend
+    duration_ms: float
+    status: str
+    prompt_envelope_id: Optional[str] = None
+    summary: str
+
+
 class SpatialBlueprint(BaseModel):
-    schema_version: str = "HSO-Blueprint-1.0"
+    schema_version: str = "HSO-Blueprint-2.0"
+    pipeline_version: str = "HSO-9Stage-2.0"
+    spec_only_boundary: bool = True
     space_id: str
     space_label: str
     era_id: str
@@ -312,7 +554,19 @@ class SpatialBlueprint(BaseModel):
     verification_certificate: Dict[str, Any]
     remediation_applied: bool = False
     remediation_log: List[str] = Field(default_factory=list)
+    backend_config: Dict[str, str] = Field(default_factory=dict)
+    stage_traces: List[StageExecutionRecord] = Field(default_factory=list)
+    virtual_llm_envelopes: List[Dict[str, Any]] = Field(default_factory=list)
     execution_trace: List[NodeExecutionTrace] = Field(default_factory=list)
+    # Section 1-1 Official Standard Hierarchy Tree
+    space_tree: SpaceHierarchyTree
+    # Stage 9 PR #8 World Adapter Handoff (Three.js +Z=South, Blender GLB subparts, canonical IDs)
+    world_adapter_handoff: Dict[str, Any] = Field(default_factory=dict)
+    geojson: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="RFC 7946 GeoJSON FeatureCollection (EPSG:4326) of the verified block, roads, waterways, and building footprints.",
+    )
+    # Detailed Stage Artifacts (Backward-Compatible Flat Views)
     geography: GeographyTerrainOutput
     buildings: BuildingPlacementOutput
     generalization: StructureGeneralizationOutput

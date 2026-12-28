@@ -1,14 +1,20 @@
-"""Standard W3C SPARQL 1.1 Query Service over the HSO Knowledge Graph."""
+"""Standard W3C SPARQL 1.1 & Indexed RDF Query Service over the HSO v2.1 Knowledge Graph.
+
+100% domain-agnostic and 1st-class RDF native (ZERO deprecated *SpecJson blob queries).
+Uses O(1) triple-index lookups for hot per-entity/type scans on 400k+ triple KGs while
+preserving full W3C SPARQL 1.1 `query_dicts()` for arbitrary queries and `/api/v1/sparql`.
+"""
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Set
 
-from rdflib import Graph, Namespace
+from rdflib import Graph, Namespace, RDF, RDFS, URIRef
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 HSO = Namespace("https://w3id.org/hso/core#")
 INST = Namespace("https://w3id.org/hso/resource/")
+GEO = Namespace("http://www.opengis.net/ont/geosparql#")
 
 PREFIXES = """
 PREFIX hso:  <https://w3id.org/hso/core#>
@@ -20,17 +26,47 @@ PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
 """
+
+SOURCE_CLASSES = (
+    HSO.HistoricalSource, HSO.MapSource, HSO.PhotoSource,
+    HSO.StatisticalSource, HSO.NewspaperSource, HSO.MagazineSource,
+    HSO.LiterarySource, HSO.ArtifactSource, HSO.BookSource,
+)
+# Order subclasses before superclasses so OWL 2 RL inferred graphs resolve the most specific type
+INFRA_CLASSES = (HSO.Alley, HSO.Road, HSO.Waterway, HSO.Bridge, HSO.TransitTrack, HSO.UtilityPole)
+BUILDING_CLASSES = (HSO.EnterableBuilding, HSO.ExteriorOnlyBuilding, HSO.OpenAirZone, HSO.HorizonLandmark)
+OBJECT_CLASSES = (
+    HSO.Furniture, HSO.Publication, HSO.FoodAndUtensil,
+    HSO.EverydayItem, HSO.Vehicle, HSO.Equipment, HSO.AbsentObjectSlot,
+)
+ACTOR_CLASSES = (HSO.DemographicGroup, HSO.CharacterRole)
+EVENT_CLASSES = (HSO.HistoricalEvent, HSO.RegulatoryRule)
+
+
+def _py(val: Any) -> Any:
+    return val.toPython() if hasattr(val, "toPython") else val
+
+
+def _date_in_range(vf: Any, vt: Any, target_date: Optional[str]) -> bool:
+    if not target_date:
+        return True
+    if vf is not None and str(vf) > target_date:
+        return False
+    if vt is not None and str(vt) < target_date:
+        return False
+    return True
 
 
 class SparqlService:
-    """Reusable era/region-agnostic SPARQL 1.1 query layer for all 13 AX nodes."""
+    """Reusable era/region-agnostic SPARQL 1.1 & indexed RDF query layer for the 9-stage HSO-AX pipeline."""
 
     def __init__(self, graph: Graph):
         self.g = graph
 
-    def query_dicts(self, sparql_body: str) -> List[Dict[str, Any]]:
-        res = self.g.query(PREFIXES + sparql_body)
+    def query_dicts(self, sparql_body: str, init_bindings: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        res = self.g.query(PREFIXES + sparql_body, initBindings=init_bindings or {})
         cols = [str(v) for v in res.vars]
         out: List[Dict[str, Any]] = []
         for row in res:
@@ -40,225 +76,478 @@ class SparqlService:
             out.append(item)
         return out
 
+    def _val(self, subj: URIRef, pred: URIRef) -> Any:
+        v = self.g.value(subj, pred)
+        return _py(v) if v is not None else None
+
+    def _ancestors(self, space_uri: URIRef) -> List[URIRef]:
+        """Walk spatiallyContains / spatiallyWithin upward without full-graph SPARQL+ scans."""
+        found: List[URIRef] = []
+        seen: Set[URIRef] = {space_uri}
+        frontier: List[URIRef] = [space_uri]
+        for _ in range(6):
+            nxt: List[URIRef] = []
+            for cur in frontier:
+                for p in self.g.subjects(HSO.spatiallyContains, cur):
+                    if p not in seen:
+                        seen.add(p)
+                        found.append(p)
+                        nxt.append(p)
+                for p in self.g.objects(cur, HSO.spatiallyWithin):
+                    if p not in seen:
+                        seen.add(p)
+                        found.append(p)
+                        nxt.append(p)
+            if not nxt:
+                break
+            frontier = nxt
+        return found
+
+    def get_available_blocks(self) -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        for blk in sorted(set(self.g.subjects(RDF.type, HSO.TargetBlock)), key=str):
+            lbl = self._val(blk, RDFS.label)
+            if lbl is None:
+                continue
+            rows.append({
+                "uri": str(blk),
+                "label": lbl,
+                "size": self._val(blk, HSO.blockSizeM),
+                "ctx": self._val(blk, HSO.culturalContext),
+                "originLat": self._val(blk, HSO.originLat),
+                "originLon": self._val(blk, HSO.originLon),
+            })
+        return rows
+
+    def get_source_inventory_summary(self) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        for cls in SOURCE_CLASSES:
+            cnt = len(set(self.g.subjects(RDF.type, cls)))
+            if cnt > 0:
+                out.append({"type": str(cls), "cnt": cnt})
+        out.sort(key=lambda x: x["cnt"], reverse=True)
+        return out
+
     def get_block_meta(self, block_uri: str) -> Optional[Dict[str, Any]]:
-        rows = self.query_dicts(f"""
-            SELECT ?label ?size ?ctx ?traffic ?signDir ?parent ?parentLabel WHERE {{
-                <{block_uri}> rdfs:label ?label .
-                OPTIONAL {{ <{block_uri}> hso:blockSizeM ?size . }}
-                OPTIONAL {{ <{block_uri}> hso:culturalContext ?ctx . }}
-                OPTIONAL {{ <{block_uri}> hso:trafficSide ?traffic . }}
-                OPTIONAL {{ <{block_uri}> hso:signboardDirection ?signDir . }}
-                OPTIONAL {{ ?parent hso:spatiallyContains <{block_uri}> ; rdfs:label ?parentLabel . }}
-            }} LIMIT 1
-        """)
-        return rows[0] if rows else None
+        bu = URIRef(block_uri)
+        lbl = self._val(bu, RDFS.label)
+        if lbl is None:
+            return None
+        parent = next(self.g.subjects(HSO.spatiallyContains, bu), None)
+        if parent is None:
+            parent = next(self.g.objects(bu, HSO.spatiallyWithin), None)
+        return {
+            "label": lbl,
+            "size": self._val(bu, HSO.blockSizeM),
+            "ctx": self._val(bu, HSO.culturalContext),
+            "traffic": self._val(bu, HSO.trafficSide),
+            "signDir": self._val(bu, HSO.signboardDirection),
+            "originLat": self._val(bu, HSO.originLat),
+            "originLon": self._val(bu, HSO.originLon),
+            "mapId": self._val(bu, HSO.historicalMapId),
+            "parent": str(parent) if parent else None,
+            "parentLabel": self._val(parent, RDFS.label) if parent else None,
+        }
 
     def get_spatial_infrastructure(self, block_uri: str, target_date: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?type ?label ?x ?y ?w ?d ?h ?orient ?dist ?mat ?ep ?conf ?disc ?vf ?vt WHERE {{
-                <{block_uri}> hso:spatiallyContains ?uri .
-                ?uri a ?type ; rdfs:label ?label .
-                FILTER (?type IN (hso:Road, hso:Alley, hso:Waterway, hso:Bridge, hso:TransitTrack, hso:UtilityPole))
-                OPTIONAL {{ ?uri hso:localX ?x . }}
-                OPTIONAL {{ ?uri hso:localY ?y . }}
-                OPTIONAL {{ ?uri hso:widthM ?w . }}
-                OPTIONAL {{ ?uri hso:depthM ?d . }}
-                OPTIONAL {{ ?uri hso:heightM ?h . }}
-                OPTIONAL {{ ?uri hso:orientationDeg ?orient . }}
-                OPTIONAL {{ ?uri hso:distanceFromCenterM ?dist . }}
-                OPTIONAL {{ ?uri hso:surfaceMaterial ?mat . }}
-                OPTIONAL {{ ?uri hso:hasEpistemicStatus ?ep . }}
-                OPTIONAL {{ ?uri hso:confidenceScore ?conf . }}
-                OPTIONAL {{ ?uri hso:disclosureLabel ?disc . }}
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                FILTER (!BOUND(?vf) || ?vf <= "{target_date}"^^xsd:date)
-                FILTER (!BOUND(?vt) || ?vt >= "{target_date}"^^xsd:date)
-            }}
-        """)
+        bu = URIRef(block_uri)
+        contained = set(self.g.objects(bu, HSO.spatiallyContains)) | set(self.g.subjects(HSO.spatiallyWithin, bu))
+        out: List[Dict[str, Any]] = []
+        for u in contained:
+            utypes = set(self.g.objects(u, RDF.type))
+            matched = [c for c in INFRA_CLASSES if c in utypes]
+            if not matched:
+                continue
+            vf = self._val(u, HSO.validFrom)
+            vt = self._val(u, HSO.validTo)
+            if not _date_in_range(vf, vt, target_date):
+                continue
+            lbl = self._val(u, RDFS.label)
+            if lbl is None:
+                continue
+            out.append({
+                "uri": str(u),
+                "type": str(matched[0]),
+                "label": lbl,
+                "x": self._val(u, HSO.localX),
+                "y": self._val(u, HSO.localY),
+                "w": self._val(u, HSO.widthM),
+                "d": self._val(u, HSO.depthM),
+                "h": self._val(u, HSO.heightM),
+                "orient": self._val(u, HSO.orientationDeg),
+                "dist": self._val(u, HSO.distanceFromCenterM),
+                "mat": self._val(u, HSO.surfaceMaterial),
+                "ep": self._val(u, HSO.hasEpistemicStatus),
+                "conf": self._val(u, HSO.confidenceScore),
+                "disc": self._val(u, HSO.disclosureLabel),
+                "vf": vf,
+                "vt": vt,
+                "lat": self._val(u, HSO.wgs84Lat),
+                "lon": self._val(u, HSO.wgs84Lon),
+                "wkt": self._val(u, GEO.asWKT),
+                "mapStatus": self._val(u, HSO.mapVerificationStatus),
+            })
+        return out
 
     def get_buildings_and_zones(self, block_uri: str, target_date: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?type ?label ?role ?facesRoad ?x ?y ?w ?d ?h ?orient ?dist ?zone ?ep ?conf ?disc ?arch ?facade ?interior ?season ?hStart ?hEnd ?vf ?vt ?rationale WHERE {{
-                {{ <{block_uri}> hso:spatiallyContains ?uri . }}
-                UNION
-                {{ ?uri hso:locatedIn <{block_uri}> ; a hso:HorizonLandmark . }}
-                ?uri a ?type ; rdfs:label ?label .
-                FILTER (?type IN (hso:EnterableBuilding, hso:ExteriorOnlyBuilding, hso:OpenAirZone, hso:HorizonLandmark))
-                OPTIONAL {{ ?uri hso:buildingRole ?role . }}
-                OPTIONAL {{ ?uri hso:facesRoad ?facesRoad . }}
-                OPTIONAL {{ ?uri hso:localX ?x . }}
-                OPTIONAL {{ ?uri hso:localY ?y . }}
-                OPTIONAL {{ ?uri hso:widthM ?w . }}
-                OPTIONAL {{ ?uri hso:depthM ?d . }}
-                OPTIONAL {{ ?uri hso:heightM ?h . }}
-                OPTIONAL {{ ?uri hso:orientationDeg ?orient . }}
-                OPTIONAL {{ ?uri hso:distanceFromCenterM ?dist . }}
-                OPTIONAL {{ ?uri hso:renderZone ?zone . }}
-                OPTIONAL {{ ?uri hso:hasEpistemicStatus ?ep . }}
-                OPTIONAL {{ ?uri hso:confidenceScore ?conf . }}
-                OPTIONAL {{ ?uri hso:disclosureLabel ?disc . }}
-                OPTIONAL {{ ?uri hso:hasArchetype ?arch . }}
-                OPTIONAL {{ ?uri hso:facadeSpecJson ?facade . }}
-                OPTIONAL {{ ?uri hso:interiorSpecJson ?interior . }}
-                OPTIONAL {{ ?uri hso:activeSeasonMonths ?season . }}
-                OPTIONAL {{ ?uri hso:activeHourStart ?hStart . }}
-                OPTIONAL {{ ?uri hso:activeHourEnd ?hEnd . }}
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                OPTIONAL {{ ?uri hso:analogyRationale ?rationale . }}
-                FILTER (!BOUND(?vf) || STR(?vf) <= "{target_date}")
-                FILTER (!BOUND(?vt) || STR(?vt) >= "{target_date}")
-            }}
-        """)
+        bu = URIRef(block_uri)
+        candidates = (
+            set(self.g.objects(bu, HSO.spatiallyContains))
+            | set(self.g.subjects(HSO.spatiallyWithin, bu))
+            | set(self.g.subjects(HSO.locatedIn, bu))
+        )
+        out: List[Dict[str, Any]] = []
+        for u in candidates:
+            utypes = set(self.g.objects(u, RDF.type))
+            matched = [c for c in BUILDING_CLASSES if c in utypes]
+            if not matched:
+                continue
+            vf = self._val(u, HSO.validFrom)
+            vt = self._val(u, HSO.validTo)
+            if not _date_in_range(vf, vt, target_date):
+                continue
+            lbl = self._val(u, RDFS.label)
+            if lbl is None:
+                continue
+            out.append({
+                "uri": str(u),
+                "type": str(matched[0]),
+                "label": lbl,
+                "role": self._val(u, HSO.buildingRole),
+                "facesRoad": self._val(u, HSO.facesRoad),
+                "x": self._val(u, HSO.localX),
+                "y": self._val(u, HSO.localY),
+                "w": self._val(u, HSO.widthM),
+                "d": self._val(u, HSO.depthM),
+                "h": self._val(u, HSO.heightM),
+                "stories": self._val(u, HSO.storyCount),
+                "orient": self._val(u, HSO.orientationDeg),
+                "dist": self._val(u, HSO.distanceFromCenterM),
+                "zone": self._val(u, HSO.renderZone),
+                "ep": self._val(u, HSO.hasEpistemicStatus),
+                "conf": self._val(u, HSO.confidenceScore),
+                "disc": self._val(u, HSO.disclosureLabel),
+                "arch": self._val(u, HSO.hasArchetype),
+                "replaces": self._val(u, HSO.replacesStructure),
+                "season": self._val(u, HSO.activeSeasonMonths),
+                "hStart": self._val(u, HSO.activeHourStart),
+                "hEnd": self._val(u, HSO.activeHourEnd),
+                "vf": vf,
+                "vt": vt,
+                "rationale": self._val(u, HSO.analogyRationale),
+                "lat": self._val(u, HSO.wgs84Lat),
+                "lon": self._val(u, HSO.wgs84Lon),
+                "wkt": self._val(u, GEO.asWKT),
+                "mapStatus": self._val(u, HSO.mapVerificationStatus),
+            })
+        return out
 
-    def get_objects_for_block(self, block_uri: str, target_date: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?type ?label ?loc ?locLabel ?allowedRoles ?ep ?conf ?disc ?price ?itype ?ipayload ?vf ?vt WHERE {{
-                <{block_uri}> hso:spatiallyContains ?loc .
-                ?uri hso:locatedIn ?loc ; a ?type ; rdfs:label ?label .
-                ?loc rdfs:label ?locLabel .
-                FILTER (?type IN (hso:Furniture, hso:Publication, hso:FoodAndUtensil, hso:EverydayItem, hso:Vehicle, hso:Equipment, hso:AbsentObjectSlot))
-                OPTIONAL {{ ?uri hso:allowedInBuildingRole ?allowedRoles . }}
-                OPTIONAL {{ ?uri hso:hasEpistemicStatus ?ep . }}
-                OPTIONAL {{ ?uri hso:confidenceScore ?conf . }}
-                OPTIONAL {{ ?uri hso:disclosureLabel ?disc . }}
-                OPTIONAL {{ ?uri hso:priceText ?price . }}
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                OPTIONAL {{ ?uri hso:hasInteraction ?fn . ?fn hso:interactionType ?itype ; hso:interactionPayload ?ipayload . }}
-                FILTER (!BOUND(?vf) || STR(?vf) <= "{target_date}")
-                FILTER (!BOUND(?vt) || STR(?vt) >= "{target_date}")
-            }}
-        """)
+    def get_building_parts(self, building_uri: str) -> Dict[str, Any]:
+        bu = URIRef(building_uri)
+        spec: Dict[str, Any] = {}
+        signboards: List[str] = []
+        sb_meta: List[Dict[str, str]] = []
+        for part in self.g.objects(bu, HSO.hasPart):
+            ptypes = set(self.g.objects(part, RDF.type))
+            if HSO.Roof in ptypes:
+                rt = self._val(part, HSO.roofType)
+                if rt:
+                    spec["roof"] = str(rt)
+            if HSO.Wall in ptypes:
+                wm = self._val(part, HSO.wallMaterial)
+                if wm:
+                    spec["walls"] = str(wm)
+            if HSO.Window in ptypes:
+                ws = self._val(part, HSO.windowStyle)
+                if ws:
+                    spec["windows"] = str(ws)
+            if HSO.Entrance in ptypes:
+                et = self._val(part, HSO.entranceType)
+                if et:
+                    spec["entrance"] = str(et)
+            if HSO.Signboard in ptypes:
+                txt = str(self._val(part, HSO.signboardText) or self._val(part, RDFS.label) or "")
+                if txt and txt not in signboards:
+                    signboards.append(txt)
+                sb_meta.append({
+                    "text": txt,
+                    "script": str(self._val(part, HSO.signboardScript) or ""),
+                    "direction": str(self._val(part, HSO.signboardDirection) or ""),
+                })
+        if signboards:
+            spec["signboards"] = signboards
+            spec["signboard_details"] = sb_meta
+        return spec
+
+    def get_interior_spaces(self, building_uri: str) -> List[Dict[str, Any]]:
+        bu = URIRef(building_uri)
+        rooms: List[Dict[str, Any]] = []
+        for room in sorted(set(self.g.objects(bu, HSO.hasInteriorSpace)), key=str):
+            conds: List[Dict[str, Any]] = []
+            seen_env: Set[URIRef] = set()
+            for ep in (HSO.hasEnvironmentCondition, HSO.hasLightingProfile, HSO.hasSurfaceProfile):
+                for env in self.g.objects(room, ep):
+                    if env in seen_env:
+                        continue
+                    seen_env.add(env)
+                    c = {
+                        "uri": str(env),
+                        "label": str(self._val(env, RDFS.label) or ""),
+                        "light_source": self._val(env, HSO.lightSourceType),
+                        "lux_baseline": float(v) if (v := self._val(env, HSO.luxBaseline)) is not None else None,
+                        "acoustic_note": self._val(env, HSO.acousticNote),
+                        "surface_condition": self._val(env, HSO.surfaceCondition),
+                        "crowd_density": self._val(env, HSO.crowdDensityLevel),
+                    }
+                    conds.append({k: v for k, v in c.items() if v is not None})
+            rname = str(self._val(room, HSO.interiorRoomName) or self._val(room, RDFS.label) or "주 공간")
+            rooms.append({
+                "uri": str(room),
+                "id": str(room).split("/")[-1].split("#")[-1],
+                "label": str(self._val(room, RDFS.label) or rname),
+                "room_name": rname,
+                "environment_conditions": conds,
+            })
+        return rooms
+
+    def get_object_states(self, object_uri: str) -> Dict[str, Any]:
+        ou = URIRef(object_uri)
+        states = list(self.g.objects(ou, HSO.hasState))
+        if not states:
+            return {"initial_state": None, "allowed_states": [], "state_descriptions": {}, "transitions": []}
+
+        init_ref = self.g.value(ou, HSO.initialState)
+        allowed: List[str] = []
+        descs: Dict[str, str] = {}
+        transitions: List[Dict[str, str]] = []
+        seen_tr: Set[tuple[str, str]] = set()
+        initial_state: Optional[str] = None
+
+        for st in sorted(set(states), key=str):
+            sk = self._val(st, HSO.stateKey)
+            if not sk:
+                continue
+            sk_s = str(sk)
+            if sk_s not in allowed:
+                allowed.append(sk_s)
+            vspec = self._val(st, HSO.visualChangeSpec) or self._val(st, RDFS.label)
+            if vspec:
+                descs[sk_s] = str(vspec)
+            if self._val(st, HSO.isInitialState) is True or (init_ref is not None and st == init_ref):
+                initial_state = sk_s
+            trig = str(self._val(st, HSO.transitionTrigger) or "change_state")
+            for nxt in self.g.objects(st, HSO.transitionsTo):
+                nkey = self._val(nxt, HSO.stateKey)
+                if nkey:
+                    pair = (sk_s, str(nkey))
+                    if pair not in seen_tr:
+                        seen_tr.add(pair)
+                        transitions.append({
+                            "from_state": sk_s,
+                            "to_state": str(nkey),
+                            "trigger_function": trig,
+                            "visual_change_spec": str(self._val(nxt, HSO.visualChangeSpec) or vspec or ""),
+                        })
+
+        if initial_state is None and allowed:
+            initial_state = allowed[0]
+        return {
+            "initial_state": initial_state,
+            "allowed_states": allowed,
+            "state_descriptions": descs,
+            "transitions": transitions,
+        }
 
     def get_allowed_object_catalog(self, target_date: str) -> List[Dict[str, Any]]:
-        """Retrieve all historically valid catalog objects across the KG for era target_date, with their allowed building roles."""
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?type ?label ?loc ?allowedRoles ?ep ?conf ?disc ?price ?itype ?ipayload ?vf ?vt WHERE {{
-                ?uri a ?type ; rdfs:label ?label .
-                FILTER (?type IN (hso:Furniture, hso:Publication, hso:FoodAndUtensil, hso:EverydayItem, hso:Vehicle, hso:Equipment, hso:AbsentObjectSlot))
-                OPTIONAL {{ ?uri hso:locatedIn ?loc . }}
-                OPTIONAL {{ ?uri hso:allowedInBuildingRole ?allowedRoles . }}
-                OPTIONAL {{ ?uri hso:hasEpistemicStatus ?ep . }}
-                OPTIONAL {{ ?uri hso:confidenceScore ?conf . }}
-                OPTIONAL {{ ?uri hso:disclosureLabel ?disc . }}
-                OPTIONAL {{ ?uri hso:priceText ?price . }}
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                OPTIONAL {{ ?uri hso:hasInteraction ?fn . ?fn hso:interactionType ?itype ; hso:interactionPayload ?ipayload . }}
-                FILTER (!BOUND(?vf) || STR(?vf) <= "{target_date}")
-                FILTER (!BOUND(?vt) || STR(?vt) >= "{target_date}")
-            }}
-        """)
+        out: List[Dict[str, Any]] = []
+        seen: Set[URIRef] = set()
+        for cls in OBJECT_CLASSES:
+            for u in self.g.subjects(RDF.type, cls):
+                if u in seen:
+                    continue
+                vf = self._val(u, HSO.validFrom)
+                vt = self._val(u, HSO.validTo)
+                if not _date_in_range(vf, vt, target_date):
+                    continue
+                lbl = self._val(u, RDFS.label)
+                if lbl is None:
+                    continue
+                seen.add(u)
+                out.append({
+                    "uri": str(u),
+                    "type": str(cls),
+                    "label": lbl,
+                    "loc": self._val(u, HSO.locatedIn),
+                    "allowedRoles": self._val(u, HSO.allowedInBuildingRole),
+                    "ep": self._val(u, HSO.hasEpistemicStatus),
+                    "conf": self._val(u, HSO.confidenceScore),
+                    "disc": self._val(u, HSO.disclosureLabel),
+                    "price": self._val(u, HSO.priceText),
+                    "pubStatus": self._val(u, HSO.hasPublicationStatus),
+                    "vf": vf,
+                    "vt": vt,
+                })
+        return out
 
     def get_temporally_excluded_objects(self, block_uri: str, target_date: str) -> List[Dict[str, Any]]:
-        """Return objects in the block that were filtered OUT by date (proving anachronism guard works)."""
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?label ?vf ?vt WHERE {{
-                <{block_uri}> hso:spatiallyContains ?loc .
-                ?uri hso:locatedIn ?loc ; rdfs:label ?label .
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                FILTER ((BOUND(?vf) && ?vf > "{target_date}"^^xsd:date) || (BOUND(?vt) && ?vt < "{target_date}"^^xsd:date))
-            }}
-        """)
+        out: List[Dict[str, Any]] = []
+        seen: Set[URIRef] = set()
+        for cls in OBJECT_CLASSES:
+            for u in self.g.subjects(RDF.type, cls):
+                if u in seen:
+                    continue
+                vf = self._val(u, HSO.validFrom)
+                vt = self._val(u, HSO.validTo)
+                if _date_in_range(vf, vt, target_date):
+                    continue
+                lbl = self._val(u, RDFS.label)
+                if lbl is None:
+                    continue
+                seen.add(u)
+                out.append({"uri": str(u), "label": lbl, "vf": vf, "vt": vt})
+        return out
 
-    def get_actors_for_block(self, block_uri: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?type ?label ?loc ?ratio ?ep ?conf ?disc ?cspec WHERE {{
-                {{ ?uri hso:locatedIn <{block_uri}> . BIND(<{block_uri}> AS ?loc) }}
-                UNION
-                {{ <{block_uri}> hso:spatiallyContains ?loc . ?uri hso:locatedIn ?loc . }}
-                ?uri a ?type ; rdfs:label ?label .
-                FILTER (?type IN (hso:DemographicGroup, hso:CharacterRole))
-                OPTIONAL {{ ?uri hso:populationRatio ?ratio . }}
-                OPTIONAL {{ ?uri hso:hasEpistemicStatus ?ep . }}
-                OPTIONAL {{ ?uri hso:confidenceScore ?conf . }}
-                OPTIONAL {{ ?uri hso:disclosureLabel ?disc . }}
-                OPTIONAL {{ ?uri hso:costumeSpecJson ?cspec . }}
-            }}
-        """)
+    def get_actors_for_block(self, block_uri: str, target_date: Optional[str] = None) -> List[Dict[str, Any]]:
+        bu = URIRef(block_uri)
+        scopes: Set[URIRef] = (
+            {bu}
+            | set(self.g.objects(bu, HSO.spatiallyContains))
+            | set(self._ancestors(bu))
+        )
+        out: List[Dict[str, Any]] = []
+        seen: Set[URIRef] = set()
+        for cls in ACTOR_CLASSES:
+            for u in self.g.subjects(RDF.type, cls):
+                if u in seen:
+                    continue
+                loc = self.g.value(u, HSO.locatedIn)
+                if loc not in scopes:
+                    continue
+                vf = self._val(u, HSO.validFrom)
+                vt = self._val(u, HSO.validTo)
+                if not _date_in_range(vf, vt, target_date):
+                    continue
+                lbl = self._val(u, RDFS.label)
+                if lbl is None:
+                    continue
+                seen.add(u)
+                out.append({
+                    "uri": str(u),
+                    "type": str(cls),
+                    "label": lbl,
+                    "loc": str(loc),
+                    "ratio": self._val(u, HSO.populationRatio),
+                    "ep": self._val(u, HSO.hasEpistemicStatus),
+                    "conf": self._val(u, HSO.confidenceScore),
+                    "disc": self._val(u, HSO.disclosureLabel),
+                    "vf": vf,
+                    "vt": vt,
+                })
+        return out
 
     def get_exclusions_for_space(self, block_uri: str, target_date: str) -> List[Dict[str, Any]]:
-        """Leverages OWL 2 TransitiveProperty hso:spatiallyContains to inherit MacroRegion/District exclusions!"""
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?label ?cat ?reason ?scope WHERE {{
-                {{ ?uri hso:appliesToSpace <{block_uri}> . BIND(<{block_uri}> AS ?scope) }}
-                UNION
-                {{ ?scope hso:spatiallyContains+ <{block_uri}> . ?uri hso:appliesToSpace ?scope . }}
-                ?uri a hso:ExclusionConstraint ; rdfs:label ?label .
-                OPTIONAL {{ ?uri hso:exclusionCategory ?cat . }}
-                OPTIONAL {{ ?uri hso:exclusionReason ?reason . }}
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                FILTER (!BOUND(?vf) || ?vf <= "{target_date}"^^xsd:date)
-                FILTER (!BOUND(?vt) || ?vt >= "{target_date}"^^xsd:date)
-            }}
-        """)
+        bu = URIRef(block_uri)
+        scopes: Set[URIRef] = {bu} | set(self._ancestors(bu))
+        out: List[Dict[str, Any]] = []
+        for u in self.g.subjects(RDF.type, HSO.ExclusionConstraint):
+            matched_scope = next((s for s in self.g.objects(u, HSO.appliesToSpace) if s in scopes), None)
+            if matched_scope is None:
+                continue
+            vf = self._val(u, HSO.validFrom)
+            vt = self._val(u, HSO.validTo)
+            if not _date_in_range(vf, vt, target_date):
+                continue
+            out.append({
+                "uri": str(u),
+                "label": str(self._val(u, RDFS.label) or ""),
+                "cat": self._val(u, HSO.exclusionCategory),
+                "reason": self._val(u, HSO.exclusionReason),
+                "scope": str(matched_scope),
+            })
+        return out
 
-    def get_weather(self, target_date: str) -> Optional[Dict[str, Any]]:
-        rows = self.query_dicts(f"""
-            SELECT ?uri ?avg ?min ?max ?precip ?cloud ?wind ?note WHERE {{
-                ?uri a hso:WeatherObservation ;
-                     hso:validFrom "{target_date}"^^xsd:date .
-                OPTIONAL {{ ?uri hso:tempAvgC ?avg . }}
-                OPTIONAL {{ ?uri hso:tempMinC ?min . }}
-                OPTIONAL {{ ?uri hso:tempMaxC ?max . }}
-                OPTIONAL {{ ?uri hso:precipMm ?precip . }}
-                OPTIONAL {{ ?uri hso:cloudCoverTenths ?cloud . }}
-                OPTIONAL {{ ?uri hso:windSpeedMs ?wind . }}
-                OPTIONAL {{ ?uri rdfs:comment ?note . }}
-            }} LIMIT 1
-        """)
-        return rows[0] if rows else None
+    def get_events(self, block_uri: str, target_date: str, limit: int = 50) -> List[Dict[str, Any]]:
+        bu = URIRef(block_uri)
+        scopes: Set[URIRef] = (
+            {bu}
+            | set(self.g.objects(bu, HSO.spatiallyContains))
+            | set(self._ancestors(bu))
+        )
+        out: List[Dict[str, Any]] = []
+        seen: Set[URIRef] = set()
+        # Prioritize RegulatoryRule first, then HistoricalEvent
+        for cls in (HSO.RegulatoryRule, HSO.HistoricalEvent):
+            for u in self.g.subjects(RDF.type, cls):
+                if u in seen:
+                    continue
+                loc = self.g.value(u, HSO.locatedIn)
+                if loc not in scopes:
+                    continue
+                vf = self._val(u, HSO.validFrom)
+                vt = self._val(u, HSO.validTo)
+                if not _date_in_range(vf, vt, target_date):
+                    continue
+                lbl = self._val(u, RDFS.label)
+                if lbl is None:
+                    continue
+                seen.add(u)
+                out.append({
+                    "uri": str(u),
+                    "type": str(cls),
+                    "label": lbl,
+                    "vf": vf,
+                    "vt": vt,
+                    "note": self._val(u, RDFS.comment),
+                    "isDisc": self._val(u, HSO.isDiscontinuityEvent),
+                    "discDom": self._val(u, HSO.discontinuityDomain),
+                })
+                if len(out) >= limit:
+                    return out
+        return out
 
-    def get_events(self, block_uri: str, target_date: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?uri ?type ?label ?vf ?vt ?note WHERE {{
-                {{ ?uri hso:locatedIn <{block_uri}> . }}
-                UNION
-                {{ <{block_uri}> hso:spatiallyContains ?sub . ?uri hso:locatedIn ?sub . }}
-                UNION
-                {{ ?parent hso:spatiallyContains+ <{block_uri}> . ?uri hso:locatedIn ?parent . }}
-                ?uri a ?type ; rdfs:label ?label .
-                FILTER (?type IN (hso:HistoricalEvent, hso:RegulatoryRule))
-                OPTIONAL {{ ?uri hso:validFrom ?vf . }}
-                OPTIONAL {{ ?uri hso:validTo ?vt . }}
-                OPTIONAL {{ ?uri rdfs:comment ?note . }}
-                FILTER (!BOUND(?vf) || ?vf <= "{target_date}"^^xsd:date)
-                FILTER (!BOUND(?vt) || ?vt >= "{target_date}"^^xsd:date)
-            }}
-        """)
-
-    def get_archetypes(self, cultural_context: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT ?uri ?label ?spec WHERE {{
-                ?uri a hso:ArchitecturalArchetype ;
-                     hso:culturalContext "{cultural_context}" ;
-                     rdfs:label ?label ;
-                     hso:varianceSpecJson ?spec .
-            }}
-        """)
+    def get_archetypes(self, cultural_context: Optional[str] = None) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        for u in self.g.subjects(RDF.type, HSO.ArchitecturalArchetype):
+            ctx = self._val(u, HSO.culturalContext)
+            if cultural_context and ctx is not None and str(ctx) != cultural_context:
+                continue
+            lbl = self._val(u, RDFS.label)
+            if lbl is None:
+                continue
+            out.append({"uri": str(u), "label": lbl, "ctx": ctx})
+        return out
 
     def get_evidence_chain(self, entity_uri: str) -> List[Dict[str, Any]]:
-        return self.query_dicts(f"""
-            SELECT DISTINCT ?src ?label ?aid ?lic ?dsem ?lim ?url WHERE {{
-                {{ <{entity_uri}> hso:supportedBy ?src . }}
-                UNION
-                {{ <{entity_uri}> hso:generalizedFrom ?src . }}
-                ?src rdfs:label ?label .
-                OPTIONAL {{ ?src hso:archiveId ?aid . }}
-                OPTIONAL {{ ?src hso:hasLicensePolicy ?lic . }}
-                OPTIONAL {{ ?src hso:hasDateSemantics ?dsem . }}
-                OPTIONAL {{ ?src hso:limitationNote ?lim . }}
-                OPTIONAL {{ ?src hso:sourceUrl ?url . }}
-            }}
-        """)
+        eu = URIRef(entity_uri)
+        sources = set(self.g.objects(eu, HSO.supportedBy)) | set(self.g.objects(eu, HSO.generalizedFrom))
+        out: List[Dict[str, Any]] = []
+        for src in sorted(sources, key=str):
+            out.append({
+                "src": str(src),
+                "label": str(self._val(src, RDFS.label) or str(src)),
+                "aid": self._val(src, HSO.archiveId),
+                "lic": self._val(src, HSO.hasLicensePolicy),
+                "dsem": self._val(src, HSO.hasDateSemantics),
+                "lim": self._val(src, HSO.limitationNote),
+                "url": self._val(src, HSO.sourceUrl),
+                "publish_ok": self._val(src, HSO.publishOk),
+                "pii": self._val(src, HSO.exposesRealPersonPII),
+            })
+        return out
 
-    def get_tram_surveys(self) -> List[Dict[str, Any]]:
-        return self.query_dicts("""
-            SELECT ?uri ?label ?spec WHERE {
-                ?uri a hso:MovementPattern ; rdfs:label ?label ; hso:behaviorSpecJson ?spec .
-            }
-        """)
+    def get_tram_surveys(self, limit: int = 20) -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        for u in self.g.subjects(RDF.type, HSO.MovementPattern):
+            lbl = self._val(u, RDFS.label)
+            if lbl is None:
+                continue
+            rows.append({
+                "uri": str(u),
+                "label": lbl,
+                "boarded": self._val(u, HSO.transitBoarded),
+                "alighted": self._val(u, HSO.transitAlighted),
+                "through": self._val(u, HSO.transitThrough),
+                "hours": self._val(u, HSO.transitHoursCounted),
+            })
+        rows.sort(key=lambda r: int(r["boarded"] or 0), reverse=True)
+        return rows[:limit]

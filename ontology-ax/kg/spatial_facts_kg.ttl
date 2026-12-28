@@ -1,0 +1,3057 @@
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+@prefix hso: <https://w3id.org/hso/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/hso/resource/archetype/commercial_hanok_row> a hso:ArchitecturalArchetype ;
+    rdfs:label "단층/2층 기와 상가(목조·회벽)"@ko .
+
+<https://w3id.org/hso/resource/archetype/public_police_box> a hso:ArchitecturalArchetype ;
+    rdfs:label "관공서·파출소 단층 적벽돌"@ko .
+
+<https://w3id.org/hso/resource/archetype/urban_hanok_courtyard> a hso:ArchitecturalArchetype ;
+    rdfs:label "도시형 중정 한옥"@ko .
+
+<https://w3id.org/hso/resource/bridge/bridge_pajagyo> a hso:Bridge ;
+    rdfs:label "파자교 (종로×북영천 교량)"@ko ;
+    geo:asWKT "POLYGON((126.9921976 37.5704379, 126.9922882 37.5704414, 126.9922731 37.5706909, 126.9921825 37.5706874, 126.9921976 37.5704379))"^^geo:wktLiteral ;
+    hso:adjacentTo <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:confidenceScore 0.90 ;
+    hso:depthM 27.8 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 34.0 ;
+    hso:localY 1.6 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:spansWaterway <https://w3id.org/hso/resource/waterway/waterway_bukyeongcheon> ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:wgs84Lat 37.5705644 ;
+    hso:wgs84Lon 126.9922353 ;
+    hso:widthM 8.0 .
+
+<https://w3id.org/hso/resource/building/danseongsa_1934> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "단성사 (1934년 신축 3층 철근콘크리트 극장)"@ko ;
+    geo:asWKT "POLYGON((126.9919695 37.5707592, 126.9921189 37.5707851, 126.9920706 37.5709606, 126.9919211 37.5709347, 126.9919695 37.5707592))"^^geo:wktLiteral ;
+    hso:buildingRole "theater" ;
+    hso:confidenceScore 0.95 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 20.0 ;
+    hso:distanceFromCenterM 37.62 ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasPart <https://w3id.org/hso/resource/part/danseongsa_1934_roof>,
+        <https://w3id.org/hso/resource/part/danseongsa_1934_wall> ;
+    hso:heightM 15.5 ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 15.0 ;
+    hso:localY 34.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:replacesStructure <https://w3id.org/hso/resource/building/danseongsa_1918> ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:storyCount 3 ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1936_daegyeongseong> ;
+    hso:validFrom "1934-10-01"^^xsd:date ;
+    hso:validTo "1950-06-25"^^xsd:date ;
+    hso:wgs84Lat 37.5708599 ;
+    hso:wgs84Lon 126.99202 ;
+    hso:widthM 13.5 .
+
+<https://w3id.org/hso/resource/building/myeongwolgwan_1928> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "명월관 본점 (1928년 개축)"@ko ;
+    geo:asWKT "POLYGON((126.9913158 37.5707002, 126.9914516 37.5707054, 126.9914435 37.5708400, 126.9913077 37.5708348, 126.9913158 37.5707002))"^^geo:wktLiteral ;
+    hso:buildingRole "korean_restaurant" ;
+    hso:confidenceScore 0.88 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 15.0 ;
+    hso:distanceFromCenterM 48.19 ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasPart <https://w3id.org/hso/resource/part/myeongwolgwan_1928_roof>,
+        <https://w3id.org/hso/resource/part/myeongwolgwan_1928_wall> ;
+    hso:heightM 8.0 ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -41.5 ;
+    hso:localY 24.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:replacesStructure <https://w3id.org/hso/resource/building/myeongwolgwan_1926> ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:storyCount 2 ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1929_annae_orig>,
+        <https://w3id.org/hso/resource/source/map_1930_gyeongseong> ;
+    hso:validFrom "1928-10-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707701 ;
+    hso:wgs84Lon 126.9913797 ;
+    hso:widthM 12.0 .
+
+<https://w3id.org/hso/resource/horizon/changdeokgung_donhwamun> a hso:HorizonLandmark ;
+    rdfs:label "창덕궁 돈화문 (북측 원경)"@ko ;
+    hso:confidenceScore 0.97 ;
+    hso:distanceFromCenterM 548.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -95.0 ;
+    hso:localY 540.0 ;
+    hso:mapVerificationStatus "horizon_sightline" ;
+    hso:orientationDeg 0.0 ;
+    hso:renderZone "horizon_only" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1917_gyeongseong> ;
+    hso:validFrom "1609-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5754009 ;
+    hso:wgs84Lon 126.9907733 .
+
+<https://w3id.org/hso/resource/horizon/ggc_building_1926> a hso:HorizonLandmark ;
+    rdfs:label "조선총독부 신청사 (서북 원경)"@ko ;
+    hso:confidenceScore 0.97 ;
+    hso:distanceFromCenterM 1517.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -1410.0 ;
+    hso:localY 560.0 ;
+    hso:mapVerificationStatus "horizon_sightline" ;
+    hso:orientationDeg 0.0 ;
+    hso:renderZone "horizon_only" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1930_gyeongseong> ;
+    hso:validFrom "1926-10-01"^^xsd:date ;
+    hso:validTo "1995-08-15"^^xsd:date ;
+    hso:wgs84Lat 37.5755805 ;
+    hso:wgs84Lon 126.9758695 .
+
+<https://w3id.org/hso/resource/horizon/jongmyo_outer_wall> a hso:HorizonLandmark ;
+    rdfs:label "종묘 외대문·궁장 (동측 원경)"@ko ;
+    hso:confidenceScore 0.97 ;
+    hso:distanceFromCenterM 257.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 255.0 ;
+    hso:localY 35.0 ;
+    hso:mapVerificationStatus "horizon_sightline" ;
+    hso:orientationDeg 0.0 ;
+    hso:renderZone "horizon_only" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:validFrom "1395-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5708644 ;
+    hso:wgs84Lon 126.9947401 .
+
+<https://w3id.org/hso/resource/horizon/tapgol_park> a hso:HorizonLandmark ;
+    rdfs:label "탑골공원 (서측 원경)"@ko ;
+    hso:confidenceScore 0.97 ;
+    hso:distanceFromCenterM 323.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -315.0 ;
+    hso:localY 72.0 ;
+    hso:mapVerificationStatus "horizon_sightline" ;
+    hso:orientationDeg 0.0 ;
+    hso:renderZone "horizon_only" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:validFrom "1897-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5711968 ;
+    hso:wgs84Lon 126.9882799 .
+
+<https://w3id.org/hso/resource/road/road_supyoro> a hso:Road ;
+    rdfs:label "수표로·관수동 남측 도로"@ko ;
+    geo:asWKT "POLYGON((126.9919316 37.5698628, 126.9920647 37.5698852, 126.9919044 37.5704826, 126.9917713 37.5704603, 126.9919316 37.5698628))"^^geo:wktLiteral ;
+    hso:confidenceScore 0.90 ;
+    hso:depthM 68.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:intersectsWith <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:localX 6.0 ;
+    hso:localY -42.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 348.0 ;
+    hso:roadBearingDeg 168.0 ;
+    hso:roadWidthM 12.0 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:surfaceCondition "unpaved_earth" ;
+    hso:wgs84Lat 37.5701727 ;
+    hso:wgs84Lon 126.991918 ;
+    hso:widthM 12.0 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_20> a hso:Road ;
+    rdfs:label "鍾路一丁目二六番地先"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 31.8 ;
+    hso:roadwayWidthM 31.82 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 31.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_21> a hso:Road ;
+    rdfs:label "鍾路二丁目靑年會館前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 34.9 ;
+    hso:roadwayWidthM 34.91 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 34.9 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_22> a hso:Road ;
+    rdfs:label "鍾路四丁目五一番地先"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 27.8 ;
+    hso:roadwayWidthM 27.82 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 27.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_23> a hso:Road ;
+    rdfs:label "鍾路五丁目巡査派出所前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 23.3 ;
+    hso:roadwayWidthM 22.18 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 23.3 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_24> a hso:Road ;
+    rdfs:label "東大門外昌信洞三〇二"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 17.6 ;
+    hso:roadwayWidthM 17.63 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 17.6 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_25> a hso:Road ;
+    rdfs:label "黃金町一丁目三井物産會社"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 16.36 ;
+    hso:sidewalkWidthM 5.45 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_26> a hso:Road ;
+    rdfs:label "黃金町二ノ五五番地先"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 16.36 ;
+    hso:sidewalkWidthM 5.45 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_27> a hso:Road ;
+    rdfs:label "黃金町三ノ二五一番地先"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 16.36 ;
+    hso:sidewalkWidthM 5.45 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_28> a hso:Road ;
+    rdfs:label "黃金町六丁目師範學校前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 16.36 ;
+    hso:sidewalkWidthM 5.45 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_29> a hso:Road ;
+    rdfs:label "光熙門外新堂里二四七"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 10.9 ;
+    hso:roadwayWidthM 10.91 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 10.9 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_30> a hso:Road ;
+    rdfs:label "本町一丁目郵便局橫"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_japanese_commercial_namchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 7.3 ;
+    hso:roadwayWidthM 7.27 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 7.3 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_31> a hso:Road ;
+    rdfs:label "本町二丁目古城梅溪前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_japanese_commercial_namchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 5.8 ;
+    hso:roadwayWidthM 5.82 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 5.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_32> a hso:Road ;
+    rdfs:label "本町四丁目巡査派出所前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_japanese_commercial_namchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 4.5 ;
+    hso:roadwayWidthM 4.54 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 4.5 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_33> a hso:Road ;
+    rdfs:label "南大門通一丁目一九番地先"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_japanese_commercial_namchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 27.3 ;
+    hso:roadwayWidthM 18.18 ;
+    hso:sidewalkWidthM 7.27 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 27.3 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_34> a hso:Road ;
+    rdfs:label "南大門通二丁目一三二共益社前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_japanese_commercial_namchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 27.3 ;
+    hso:roadwayWidthM 18.18 ;
+    hso:sidewalkWidthM 7.27 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 27.3 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_35> a hso:Road ;
+    rdfs:label "南大門通三丁目二八藤本前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_japanese_commercial_namchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 27.3 ;
+    hso:roadwayWidthM 18.18 ;
+    hso:sidewalkWidthM 7.27 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 27.3 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_36> a hso:Road ;
+    rdfs:label "堅志洞巡査派出所前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 21.82 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_37> a hso:Road ;
+    rdfs:label "安國洞一六三德濟醫院前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 6.9 ;
+    hso:roadwayWidthM 6.91 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 6.9 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_38> a hso:Road ;
+    rdfs:label "仁寺洞一四榮濟醫院前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 10.9 ;
+    hso:roadwayWidthM 10.91 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 10.9 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_39> a hso:Road ;
+    rdfs:label "慶雲洞校洞普通學校"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 14.0 ;
+    hso:roadwayWidthM 14.0 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 14.0 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_40> a hso:Road ;
+    rdfs:label "授恩洞一四〇大昌號前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 14.54 ;
+    hso:sidewalkWidthM 7.27 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_41> a hso:Road ;
+    rdfs:label "苑南洞巡査派出所前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 18.2 ;
+    hso:roadwayWidthM 18.18 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 18.2 .
+
+<https://w3id.org/hso/resource/road_survey/ndl_42> a hso:Road ;
+    rdfs:label "蓮池洞一儆新學校前"@ko ;
+    hso:confidenceScore 0.96 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:roadWidthM 12.7 ;
+    hso:roadwayWidthM 12.73 ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:widthM 12.7 .
+
+<https://w3id.org/hso/resource/source/map_1920s_dosim> a hso:MapSource ;
+    rdfs:label "1920년대초_경성시가도_도심"@ko ;
+    hso:archiveId "1920년대초_경성시가도_도심" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1920s_dosim" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1920 ;
+    hso:sourceYearStart 1920 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1922_gyeongseong_orig> a hso:MapSource ;
+    rdfs:label "1922_H-TRNS-67479-785"@ko ;
+    hso:archiveId "1922_H-TRNS-67479-785" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1922_gyeongseong_orig" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1925_flood_orig> a hso:MapSource ;
+    rdfs:label "1925_H-TRNS-67544-785"@ko ;
+    hso:archiveId "1925_H-TRNS-67544-785" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1925_flood_orig" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1926_waterpipe_orig> a hso:MapSource ;
+    rdfs:label "1926_H-TRNS-67537-785"@ko ;
+    hso:archiveId "1926_H-TRNS-67537-785" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1926_waterpipe_orig" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1927_gwannae_orig> a hso:MapSource ;
+    rdfs:label "1927_H-TRNS-67478-785"@ko ;
+    hso:archiveId "1927_H-TRNS-67478-785" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1927_gwannae_orig" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1927_sigado_orig> a hso:MapSource ;
+    rdfs:label "1927_H-TRNS-67483-785"@ko ;
+    hso:archiveId "1927_H-TRNS-67483-785" ;
+    hso:hasDateSemantics hso:RevisionPrintDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1927_sigado_orig" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/archetype/korean_banquet_hall> a hso:ArchitecturalArchetype ;
+    rdfs:label "전통·절충 2층 요리점(한옥 기와)"@ko .
+
+<https://w3id.org/hso/resource/archetype/theater_brick_two_story> a hso:ArchitecturalArchetype ;
+    rdfs:label "2층 적벽돌 활동사진관·극장"@ko .
+
+<https://w3id.org/hso/resource/book/KMO000026478_930df7464c> a hso:LiterarySource ;
+    rdfs:label "瑞山郡誌 (이민영 / 中央印刷所)"@ko ;
+    hso:archiveId "KMO000026478" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KMO000026478"^^xsd:anyURI ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000003841_379af24911> a hso:LiterarySource ;
+    rdfs:label "古文韻律 (허목 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000003841" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000003841"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000003842_6fae3f652b> a hso:LiterarySource ;
+    rdfs:label "金石韻府 (허목 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000003842" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000003842"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000004660_190a73685d> a hso:LiterarySource ;
+    rdfs:label "止齋詩集 (김연태 / 興文堂)"@ko ;
+    hso:archiveId "KOL000004660" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "문학" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000004660"^^xsd:anyURI ;
+    hso:sourceYearEnd 1928 ;
+    hso:sourceYearStart 1928 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000004683_33501d7d46> a hso:LiterarySource ;
+    rdfs:label "松菴集 (김재식 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000004683" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000004683"^^xsd:anyURI ;
+    hso:sourceYearEnd 1930 ;
+    hso:sourceYearStart 1930 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000019742_054d16e166> a hso:LiterarySource ;
+    rdfs:label "古文韻律 (허진 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000019742" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000019742"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000026883_d790bfb42f> a hso:LiterarySource ;
+    rdfs:label "睡隱集 (문추 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000026883" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000026883"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000027898_e53dc1d108> a hso:LiterarySource ;
+    rdfs:label "松菴集 (김재식 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000027898" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000027898"^^xsd:anyURI ;
+    hso:sourceYearEnd 1930 ;
+    hso:sourceYearStart 1930 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000030264_8abf4c7617> a hso:LiterarySource ;
+    rdfs:label "睡陰集 (문추 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL000030264" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000030264"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000031216_98552b7db8> a hso:LiterarySource ;
+    rdfs:label "瑞山郡志 (이민녕 / 中央印刷所)"@ko ;
+    hso:archiveId "KOL000031216" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000031216"^^xsd:anyURI ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL000050196_4e29635c96> a hso:LiterarySource ;
+    rdfs:label "全鮮誌 (中央印刷所)"@ko ;
+    hso:archiveId "KOL000050196" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL000050196"^^xsd:anyURI ;
+    hso:sourceYearEnd 1924 ;
+    hso:sourceYearStart 1924 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL200800177_31f7b54f3c> a hso:LiterarySource ;
+    rdfs:label "古文韻部 (허목 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL200800177" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL200800177"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL202003339_bf39976204> a hso:LiterarySource ;
+    rdfs:label "睡隱集 (문추 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL202003339" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL202003339"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL202100172_993dac808a> a hso:LiterarySource ;
+    rdfs:label "八宜亭聯芳集 (이관호 / 中央印刷所)"@ko ;
+    hso:archiveId "KOL202100172" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL202100172"^^xsd:anyURI ;
+    hso:sourceYearEnd 1938 ;
+    hso:sourceYearStart 1938 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL202400469_7c90b02984> a hso:LiterarySource ;
+    rdfs:label "睡隱集 (문추 저 / 興文堂書店)"@ko ;
+    hso:archiveId "KOL202400469" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL202400469"^^xsd:anyURI ;
+    hso:sourceYearEnd 1929 ;
+    hso:sourceYearStart 1929 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/book/KOL202600644_790ee8dc02> a hso:LiterarySource ;
+    rdfs:label "初學時文必讀 (이기형(조선) 저 / 中央印刷所書籍出版販賣部)"@ko ;
+    hso:archiveId "KOL202600644" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_book_catalog" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceTopic "기타" ;
+    hso:sourceUrl "http://lod.nl.go.kr/resource/KOL202600644"^^xsd:anyURI ;
+    hso:sourceYearEnd 1923 ;
+    hso:sourceYearStart 1923 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/building/danseongsa_1918> a hso:EnterableBuilding ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장)"@ko ;
+    geo:asWKT "POLYGON((126.9919731 37.5707668, 126.9921116 37.5707907, 126.9920669 37.5709531, 126.9919284 37.5709292, 126.9919731 37.5707668))"^^geo:wktLiteral ;
+    hso:buildingRole "theater" ;
+    hso:confidenceScore 0.96 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 18.5 ;
+    hso:distanceFromCenterM 37.62 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasArchetype <https://w3id.org/hso/resource/archetype/theater_brick_two_story> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasInteriorSpace <https://w3id.org/hso/resource/interior/danseongsa_1918_auditorium_1f_2f>,
+        <https://w3id.org/hso/resource/interior/danseongsa_1918_stage_projection>,
+        <https://w3id.org/hso/resource/interior/danseongsa_1918_ticket_foyer> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/danseongsa_1918_entrance>,
+        <https://w3id.org/hso/resource/part/danseongsa_1918_roof>,
+        <https://w3id.org/hso/resource/part/danseongsa_1918_signboard>,
+        <https://w3id.org/hso/resource/part/danseongsa_1918_wall>,
+        <https://w3id.org/hso/resource/part/danseongsa_1918_window> ;
+    hso:heightM 11.5 ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 15.0 ;
+    hso:localY 34.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:storyCount 2 ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094271188_8578f895b9>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094271264_7bea95022b>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094271458_fc851054d6>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094271709_5fa6ba9b01>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094271742_ee801030fd>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094281236_65be179d1f>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094289408_35f3bfa355>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094292885_fbe8ab6729>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094296631_7855097eeb>,
+        <https://w3id.org/hso/resource/source/map_1920s_negeori>,
+        <https://w3id.org/hso/resource/source/map_1927_jongno>,
+        <https://w3id.org/hso/resource/verified/verified_primary_25_30_26_id_f2d8cc2ca1> ;
+    hso:validFrom "1918-10-01"^^xsd:date ;
+    hso:validTo "1934-03-31"^^xsd:date ;
+    hso:wgs84Lat 37.5708599 ;
+    hso:wgs84Lon 126.99202 ;
+    hso:widthM 12.5 .
+
+<https://w3id.org/hso/resource/building/myeongwolgwan_1926> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "명월관 본점 (돈의동 145)"@ko ;
+    geo:asWKT "POLYGON((126.9913212 37.5707049, 126.9914457 37.5707096, 126.9914381 37.5708353, 126.9913136 37.5708305, 126.9913212 37.5707049))"^^geo:wktLiteral ;
+    hso:buildingRole "korean_restaurant" ;
+    hso:confidenceScore 0.91 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 14.0 ;
+    hso:distanceFromCenterM 48.19 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasArchetype <https://w3id.org/hso/resource/archetype/korean_banquet_hall> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasPart <https://w3id.org/hso/resource/part/myeongwolgwan_1926_roof>,
+        <https://w3id.org/hso/resource/part/myeongwolgwan_1926_signboard>,
+        <https://w3id.org/hso/resource/part/myeongwolgwan_1926_wall>,
+        <https://w3id.org/hso/resource/part/myeongwolgwan_1926_window> ;
+    hso:heightM 7.5 ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -41.5 ;
+    hso:localY 24.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:relatedEvent <https://w3id.org/hso/resource/event/events_36years_1926_su_008_1926_01_23_1590_46498a3717>,
+        <https://w3id.org/hso/resource/event/events_36years_1926_su_008_1926_06_25_1570_30b3e437e4>,
+        <https://w3id.org/hso/resource/event/timeline_1926_tc_md_1926_02_17_0170_a55ad1ad3e>,
+        <https://w3id.org/hso/resource/event/timeline_1926_tc_md_1926_03_05_0110_37079144da> ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:storyCount 2 ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00093404143_e0a4291cd2>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094286904_af38d1f540>,
+        <https://w3id.org/hso/resource/source/map_1920s_negeori>,
+        <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:validFrom "1918-01-01"^^xsd:date ;
+    hso:validTo "1928-09-30"^^xsd:date ;
+    hso:wgs84Lat 37.5707701 ;
+    hso:wgs84Lon 126.9913797 ;
+    hso:widthM 11.0 .
+
+<https://w3id.org/hso/resource/building/parcel_bongik_alley_east> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "봉익동·묘동 이면 골목 주거 필지 B (고지도 필지 확인·상호 미표기)"@ko ;
+    geo:asWKT "POLYGON((126.9924947 37.5709294, 126.9926109 37.5709496, 126.9925880 37.5710329, 126.9924718 37.5710128, 126.9924947 37.5709294))"^^geo:wktLiteral ;
+    hso:buildingRole "unknown_residential_lot" ;
+    hso:confidenceScore 0.65 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 9.5 ;
+    hso:disclosureLabel "고지도 이면 필지 확인·거주자/용도 사료 공백(Stage 6 일반화 대상)"@ko ;
+    hso:distanceFromCenterM 77.62 ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/alley_myodong_east> ;
+    hso:hasArchetype <https://w3id.org/hso/resource/archetype/unidentified_map_parcel> ;
+    hso:hasEpistemicStatus hso:Estimated ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/parcel_bongik_alley_east_identity_gap> ;
+    hso:heightM 4.5 ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 61.0 ;
+    hso:localY 48.0 ;
+    hso:mapVerificationStatus "map_parcel_evidence_gap" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1920s_negeori>,
+        <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:wgs84Lat 37.5709812 ;
+    hso:wgs84Lon 126.9925414 ;
+    hso:widthM 10.5 .
+
+<https://w3id.org/hso/resource/building/parcel_donui_alley_west> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "돈의동 이면 골목 주거 필지 A (고지도 필지 확인·상호 미표기)"@ko ;
+    geo:asWKT "POLYGON((126.9911551 37.5709268, 126.9912770 37.5709479, 126.9912528 37.5710356, 126.9911310 37.5710145, 126.9911551 37.5709268))"^^geo:wktLiteral ;
+    hso:buildingRole "unknown_residential_lot" ;
+    hso:confidenceScore 0.65 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "고지도 이면 필지 확인·거주자/용도 사료 공백(Stage 6 일반화 대상)"@ko ;
+    hso:distanceFromCenterM 74.52 ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/alley_bongik_west> ;
+    hso:hasArchetype <https://w3id.org/hso/resource/archetype/unidentified_map_parcel> ;
+    hso:hasEpistemicStatus hso:Estimated ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/parcel_donui_alley_west_identity_gap> ;
+    hso:heightM 4.5 ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -57.0 ;
+    hso:localY 48.0 ;
+    hso:mapVerificationStatus "map_parcel_evidence_gap" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1920s_negeori>,
+        <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:wgs84Lat 37.5709812 ;
+    hso:wgs84Lon 126.991204 ;
+    hso:widthM 11.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_boksu_yeommuljeom> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "복수염물점 (福壽染物店)"@ko ;
+    geo:asWKT "POLYGON((126.9914560 37.5706965, 126.9915467 37.5707000, 126.9915413 37.5707898, 126.9914506 37.5707863, 126.9914560 37.5706965))"^^geo:wktLiteral ;
+    skos:altLabel "福壽染物店",
+        "복수염물점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "dye_and_textile_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 37.73 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_boksu_yeommuljeom_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_boksu_yeommuljeom_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -31.0 ;
+    hso:localY 21.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707431 ;
+    hso:wgs84Lon 126.9914987 ;
+    hso:widthM 8.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_bujeondang> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "부전당 (富田堂)"@ko ;
+    geo:asWKT "POLYGON((126.9914486 37.5710030, 126.9915704 37.5710240, 126.9915488 37.5711031, 126.9914269 37.5710821, 126.9914486 37.5710030))"^^geo:wktLiteral ;
+    skos:altLabel "富田堂",
+        "부전당" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "commercial_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 9.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 64.01 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_bujeondang_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_bujeondang_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -31.0 ;
+    hso:localY 56.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5710531 ;
+    hso:wgs84Lon 126.9914987 ;
+    hso:widthM 11.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_daedong_seorim> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "대동서림 (大東書林)"@ko ;
+    geo:asWKT "POLYGON((126.9923282 37.5703386, 126.9924639 37.5703437, 126.9924599 37.5704110, 126.9923241 37.5704059, 126.9923282 37.5703386))"^^geo:wktLiteral ;
+    skos:altLabel "大東書林",
+        "대동서림" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "bookstore" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 7.5 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 51.81 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_daedong_seorim_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_daedong_seorim_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 48.0 ;
+    hso:localY -19.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703748 ;
+    hso:wgs84Lon 126.992394 ;
+    hso:widthM 12.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_dongyang_yeomjik> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "동양염직주식회사 (東洋染織株式會社)"@ko ;
+    geo:asWKT "POLYGON((126.9923657 37.5702282, 126.9925185 37.5702341, 126.9925130 37.5703238, 126.9923602 37.5703180, 126.9923657 37.5702282))"^^geo:wktLiteral ;
+    skos:altLabel "東洋染織",
+        "東洋染織株式會社",
+        "동양염직",
+        "동양염직주식회사" ;
+    hso:buildingRole "textile_dyeing_company" ;
+    hso:confidenceScore 0.75 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 고지도 확인 + 1926년 화재/변동 기사 발견(검증 필요)"@ko ;
+    hso:distanceFromCenterM 60.28 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Conflicted ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_dongyang_yeomjik_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_dongyang_yeomjik_signboard> ;
+    hso:heightM 7.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1차 신문 사료에서 1926년 변동/화재 기록 발견: [경성일보] 二棟燒失, 東洋染織會社の火事"@ko ;
+    hso:localX 52.0 ;
+    hso:localY -30.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:relatedEvent <https://w3id.org/hso/resource/event/disruption_shop_1924_dongyang_yeomjik_1926-01-30>,
+        <https://w3id.org/hso/resource/event/disruption_shop_1924_dongyang_yeomjik_1926-01-31> ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00088375724_2fe8be386b>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094272051_6082a7b4ef>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094272147_28bbacfb50>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00118734852_cf77242a7c>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00094087741_87516a5cfe> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.570276 ;
+    hso:wgs84Lon 126.9924394 ;
+    hso:widthM 13.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_donuidong_police_box> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "돈의동 경찰관파출소 (警察官派出所)"@ko ;
+    geo:asWKT "POLYGON((126.9914282 37.5711336, 126.9915168 37.5711490, 126.9915011 37.5712060, 126.9914125 37.5711907, 126.9914282 37.5711336))"^^geo:wktLiteral ;
+    skos:altLabel "돈의동 경찰관파출소",
+        "돈의동 파출소",
+        "돈의동파출소" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "police_box" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 6.5 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 76.92 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_donuidong_police_box_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_donuidong_police_box_signboard> ;
+    hso:heightM 4.2 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -34.0 ;
+    hso:localY 69.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5711698 ;
+    hso:wgs84Lon 126.9914647 ;
+    hso:widthM 8.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_doseongdang_clinic> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "도성당의원 (道誠堂醫院)"@ko ;
+    geo:asWKT "POLYGON((126.9918724 37.5710568, 126.9919943 37.5710778, 126.9919749 37.5711481, 126.9918531 37.5711271, 126.9918724 37.5710568))"^^geo:wktLiteral ;
+    skos:altLabel "道誠堂醫院",
+        "도성당",
+        "도성당의원" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "medical_clinic" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 8.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 61.84 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_doseongdang_clinic_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_doseongdang_clinic_signboard> ;
+    hso:heightM 5.5 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 6.5 ;
+    hso:localY 61.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5711025 ;
+    hso:wgs84Lon 126.9919237 ;
+    hso:widthM 11.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_food_sundries_co> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "식품잡화상회 (食品雜貨商會)"@ko ;
+    geo:asWKT "POLYGON((126.9911643 37.5702920, 126.9912718 37.5702960, 126.9912663 37.5703858, 126.9911589 37.5703817, 126.9911643 37.5702920))"^^geo:wktLiteral ;
+    skos:altLabel "食品雜貨商會",
+        "식품잡화상회" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "grocery_sundries_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 60.73 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_food_sundries_co_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_food_sundries_co_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -56.0 ;
+    hso:localY -23.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703389 ;
+    hso:wgs84Lon 126.9912153 ;
+    hso:widthM 9.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_gasin_shoe> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "가신양화점 (加信洋靴店)"@ko ;
+    geo:asWKT "POLYGON((126.9915242 37.5703056, 126.9916259 37.5703094, 126.9916205 37.5703992, 126.9915187 37.5703953, 126.9915242 37.5703056))"^^geo:wktLiteral ;
+    skos:altLabel "加信洋靴店",
+        "가신양화",
+        "가신양화점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "shoe_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 32.93 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_gasin_shoe_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_gasin_shoe_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -24.5 ;
+    hso:localY -22.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703524 ;
+    hso:wgs84Lon 126.9915723 ;
+    hso:widthM 9.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_gwangdae_printing> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "광대인쇄소 (廣大印刷所)"@ko ;
+    geo:asWKT "POLYGON((126.9918469 37.5711417, 126.9919743 37.5711637, 126.9919551 37.5712339, 126.9918277 37.5712119, 126.9918469 37.5711417))"^^geo:wktLiteral ;
+    skos:altLabel "廣大印刷所",
+        "광대인쇄",
+        "광대인쇄소" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "printing_house" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 8.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 71.14 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_gwangdae_printing_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_gwangdae_printing_signboard> ;
+    hso:heightM 5.5 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 4.5 ;
+    hso:localY 71.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5711878 ;
+    hso:wgs84Lon 126.991901 ;
+    hso:widthM 11.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_gyeonggang_auto> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "경강자동차부 (京江自動車部)"@ko ;
+    geo:asWKT "POLYGON((126.9910793 37.5706828, 126.9911868 37.5706868, 126.9911813 37.5707766, 126.9910739 37.5707725, 126.9910793 37.5706828))"^^geo:wktLiteral ;
+    skos:altLabel "京江自動車部",
+        "경강자동차",
+        "경강자동차부" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "automobile_garage" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 66.58 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_gyeonggang_auto_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_gyeonggang_auto_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -63.5 ;
+    hso:localY 20.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707297 ;
+    hso:wgs84Lon 126.9911303 ;
+    hso:widthM 9.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_hanseong_shoe> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "한성양화점 (漢城洋靴店)"@ko ;
+    geo:asWKT "POLYGON((126.9916432 37.5703101, 126.9917449 37.5703139, 126.9917395 37.5704037, 126.9916377 37.5703998, 126.9916432 37.5703101))"^^geo:wktLiteral ;
+    skos:altLabel "漢城洋靴",
+        "漢城洋靴店",
+        "한성양화",
+        "한성양화점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "shoe_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 25.66 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_hanseong_shoe_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_hanseong_shoe_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -14.0 ;
+    hso:localY -21.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/museum_artifact/051968_550_f1fe5499c2> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703569 ;
+    hso:wgs84Lon 126.9916913 ;
+    hso:widthM 9.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_heungmundang_printing> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "흥문당인쇄소 (興文堂印刷所)"@ko ;
+    geo:asWKT "POLYGON((126.9923006 37.5706984, 126.9924139 37.5707027, 126.9924081 37.5707969, 126.9922948 37.5707925, 126.9923006 37.5706984))"^^geo:wktLiteral ;
+    skos:altLabel "興文堂",
+        "興文堂印刷所",
+        "흥문당",
+        "흥문당인쇄소" ;
+    hso:buildingRole "printing_house" ;
+    hso:confidenceScore 0.87 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.5 ;
+    hso:distanceFromCenterM 49.64 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_heungmundang_printing_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_heungmundang_printing_signboard> ;
+    hso:heightM 5.5 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:localX 44.5 ;
+    hso:localY 22.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/book/KOL000003841_379af24911>,
+        <https://w3id.org/hso/resource/book/KOL000003842_6fae3f652b>,
+        <https://w3id.org/hso/resource/book/KOL000004660_190a73685d>,
+        <https://w3id.org/hso/resource/book/KOL000004683_33501d7d46>,
+        <https://w3id.org/hso/resource/book/KOL000019742_054d16e166>,
+        <https://w3id.org/hso/resource/book/KOL000026883_d790bfb42f>,
+        <https://w3id.org/hso/resource/book/KOL000027898_e53dc1d108>,
+        <https://w3id.org/hso/resource/book/KOL000030264_8abf4c7617>,
+        <https://w3id.org/hso/resource/book/KOL200800177_31f7b54f3c>,
+        <https://w3id.org/hso/resource/book/KOL202003339_bf39976204>,
+        <https://w3id.org/hso/resource/book/KOL202400469_7c90b02984>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00099078915_14a9b10f9d> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707476 ;
+    hso:wgs84Lon 126.9923543 ;
+    hso:widthM 10.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_jeongok_yangpumjeom> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "정옥양품점 (正屋洋品店)"@ko ;
+    geo:asWKT "POLYGON((126.9915580 37.5707010, 126.9916487 37.5707045, 126.9916433 37.5707943, 126.9915526 37.5707907, 126.9915580 37.5707010))"^^geo:wktLiteral ;
+    skos:altLabel "正屋洋品店",
+        "정옥양품점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "general_dry_goods_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 31.11 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_jeongok_yangpumjeom_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_jeongok_yangpumjeom_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -22.0 ;
+    hso:localY 22.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707476 ;
+    hso:wgs84Lon 126.9916007 ;
+    hso:widthM 8.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_jinheung_shop> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "진흥상점 (鎭興商店)"@ko ;
+    geo:asWKT "POLYGON((126.9912890 37.5702965, 126.9913964 37.5703005, 126.9913910 37.5703903, 126.9912835 37.5703862, 126.9912890 37.5702965))"^^geo:wktLiteral ;
+    skos:altLabel "鎭興商店",
+        "진흥상점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "general_commercial_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 50.54 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_jinheung_shop_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_jinheung_shop_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -45.0 ;
+    hso:localY -23.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703434 ;
+    hso:wgs84Lon 126.99134 ;
+    hso:widthM 9.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_jongno3_post_office> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "종로3가 우편소 (郵便所)"@ko ;
+    geo:asWKT "POLYGON((126.9925582 37.5707099, 126.9926545 37.5707136, 126.9926491 37.5708033, 126.9925529 37.5707996, 126.9925582 37.5707099))"^^geo:wktLiteral ;
+    skos:altLabel "鍾路郵便所",
+        "경성종로우편소",
+        "종로3가 우편소",
+        "종로삼정목우편소",
+        "종로우편소" ;
+    hso:buildingRole "post_office" ;
+    hso:confidenceScore 0.87 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:distanceFromCenterM 70.37 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_jongno3_post_office_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_jongno3_post_office_signboard> ;
+    hso:heightM 5.5 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:localX 66.5 ;
+    hso:localY 23.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00094164045_bf971f913c>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00094214599_ea75426ca5>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00094330731_af011c0700>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00118429338_bb93f215f1>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00119986971_861a6f679e> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707566 ;
+    hso:wgs84Lon 126.9926037 ;
+    hso:widthM 8.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_jongno_credit_union> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "종로금융조합 (鍾路金融組合)"@ko ;
+    geo:asWKT "POLYGON((126.9909576 37.5706759, 126.9910708 37.5706803, 126.9910650 37.5707744, 126.9909518 37.5707701, 126.9909576 37.5706759))"^^geo:wktLiteral ;
+    skos:altLabel "鍾路金融組合",
+        "종로금융조합" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "financial_cooperative" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.5 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 76.53 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_jongno_credit_union_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_jongno_credit_union_signboard> ;
+    hso:heightM 6.5 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -74.0 ;
+    hso:localY 19.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707252 ;
+    hso:wgs84Lon 126.9910113 ;
+    hso:widthM 10.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_jungang_printing> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "중앙인쇄소 (中央印刷所)"@ko ;
+    geo:asWKT "POLYGON((126.9923965 37.5701160, 126.9925437 37.5701217, 126.9925389 37.5702024, 126.9923916 37.5701968, 126.9923965 37.5701160))"^^geo:wktLiteral ;
+    skos:altLabel "中央印刷所",
+        "중앙인쇄",
+        "중앙인쇄소" ;
+    hso:buildingRole "printing_house" ;
+    hso:confidenceScore 0.87 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 9.0 ;
+    hso:distanceFromCenterM 69.73 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_jungang_printing_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_jungang_printing_signboard> ;
+    hso:heightM 5.5 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:localX 54.5 ;
+    hso:localY -43.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/book/KMO000026478_930df7464c>,
+        <https://w3id.org/hso/resource/book/KOL000031216_98552b7db8>,
+        <https://w3id.org/hso/resource/book/KOL000050196_4e29635c96>,
+        <https://w3id.org/hso/resource/book/KOL202100172_993dac808a>,
+        <https://w3id.org/hso/resource/book/KOL202600644_790ee8dc02>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5701592 ;
+    hso:wgs84Lon 126.9924677 ;
+    hso:widthM 13.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_jungang_seorim> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "중앙서림 (中央書林)"@ko ;
+    geo:asWKT "POLYGON((126.9908385 37.5706739, 126.9909402 37.5706777, 126.9909348 37.5707675, 126.9908330 37.5707636, 126.9908385 37.5706739))"^^geo:wktLiteral ;
+    skos:altLabel "中央書林",
+        "중앙서림" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "bookstore" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 87.1 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_jungang_seorim_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_jungang_seorim_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -85.0 ;
+    hso:localY 19.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707207 ;
+    hso:wgs84Lon 126.9908866 ;
+    hso:widthM 9.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_kyungseong_soap_factory> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "경성석검제조소 (京城石鹼製造所)"@ko ;
+    geo:asWKT "POLYGON((126.9921026 37.5706972, 126.9921570 37.5706993, 126.9921527 37.5707711, 126.9920983 37.5707690, 126.9921026 37.5706972))"^^geo:wktLiteral ;
+    skos:altLabel "京城石鹼製造所",
+        "경성석검제조소" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "soap_workshop_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 8.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 31.95 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_kyungseong_soap_factory_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_kyungseong_soap_factory_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 24.5 ;
+    hso:localY 20.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707342 ;
+    hso:wgs84Lon 126.9921277 ;
+    hso:widthM 4.8 .
+
+<https://w3id.org/hso/resource/building/shop_1924_oseong_auto> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "오성자동차부 (五星自動車部)"@ko ;
+    geo:asWKT "POLYGON((126.9911983 37.5706873, 126.9913058 37.5706913, 126.9913003 37.5707810, 126.9911929 37.5707770, 126.9911983 37.5706873))"^^geo:wktLiteral ;
+    skos:altLabel "五星自動車",
+        "五星自動車部",
+        "오성자동차",
+        "오성자동차부" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "automobile_garage" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 56.83 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_oseong_auto_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_oseong_auto_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -53.0 ;
+    hso:localY 20.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00118685078_19165773ab> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707342 ;
+    hso:wgs84Lon 126.9912493 ;
+    hso:widthM 9.5 .
+
+<https://w3id.org/hso/resource/building/shop_1924_paljinok> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "팔진옥 (八珍屋)"@ko ;
+    geo:asWKT "POLYGON((126.9908381 37.5707907, 126.9909400 37.5707945, 126.9909351 37.5708753, 126.9908333 37.5708714, 126.9908381 37.5707907))"^^geo:wktLiteral ;
+    skos:altLabel "八珍屋",
+        "팔진옥" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "korean_restaurant" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 9.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 90.65 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_paljinok_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_paljinok_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -85.0 ;
+    hso:localY 31.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.570833 ;
+    hso:wgs84Lon 126.9908866 ;
+    hso:widthM 9.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_samsan_shoe> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "삼산화점 (三山靴店)"@ko ;
+    geo:asWKT "POLYGON((126.9918951 37.5709715, 126.9920169 37.5709925, 126.9919976 37.5710628, 126.9918757 37.5710417, 126.9918951 37.5709715))"^^geo:wktLiteral ;
+    skos:altLabel "三山靴店",
+        "삼산화점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "shoe_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 8.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 52.69 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_samsan_shoe_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_samsan_shoe_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 8.5 ;
+    hso:localY 52.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5710171 ;
+    hso:wgs84Lon 126.9919463 ;
+    hso:widthM 11.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_se_police_box> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "종로3가 남동측 경찰관파출소 (警察官派出所)"@ko ;
+    geo:asWKT "POLYGON((126.9920223 37.5703285, 126.9921015 37.5703314, 126.9920971 37.5704032, 126.9920179 37.5704003, 126.9920223 37.5703285))"^^geo:wktLiteral ;
+    skos:altLabel "장사동 파출소",
+        "종로3가 파출소",
+        "종로3가파출소" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "police_box" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 8.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 27.61 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_se_police_box_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_se_police_box_signboard> ;
+    hso:heightM 4.2 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 18.5 ;
+    hso:localY -20.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703658 ;
+    hso:wgs84Lon 126.9920597 ;
+    hso:widthM 7.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_seoheung_shop> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "서흥상점 (瑞興商店)"@ko ;
+    geo:asWKT "POLYGON((126.9924422 37.5707053, 126.9925440 37.5707092, 126.9925385 37.5707989, 126.9924367 37.5707951, 126.9924422 37.5707053))"^^geo:wktLiteral ;
+    skos:altLabel "瑞興商店",
+        "서흥상점" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "general_commercial_shop" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 60.82 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_seoheung_shop_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_seoheung_shop_signboard> ;
+    hso:heightM 4.8 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX 56.5 ;
+    hso:localY 22.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5707521 ;
+    hso:wgs84Lon 126.9924904 ;
+    hso:widthM 9.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_yeolbinru> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "열빈루 (悅賓樓)"@ko ;
+    geo:asWKT "POLYGON((126.9914832 37.5708931, 126.9916051 37.5709141, 126.9915821 37.5709974, 126.9914602 37.5709764, 126.9914832 37.5708931))"^^geo:wktLiteral ;
+    skos:altLabel "悅賓樓",
+        "열빈루" ;
+    hso:buildingRole "chinese_or_banquet_restaurant" ;
+    hso:confidenceScore 0.91 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 9.5 ;
+    hso:distanceFromCenterM 52.15 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_donhwamunno> ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_yeolbinru_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_yeolbinru_signboard> ;
+    hso:heightM 6.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:localX -28.0 ;
+    hso:localY 44.0 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 347.7 ;
+    hso:relatedEvent <https://w3id.org/hso/resource/event/events_36years_1926_su_008_1926_04_04_0260_4e87eef82a>,
+        <https://w3id.org/hso/resource/event/timeline_1926_tc_md_1926_12_19_0110_280d545c70> ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00093391372_cb953cb103>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00094297377_5edd237346>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00118756342_b55dc3aa83>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00118756577_65c41d35f6>,
+        <https://w3id.org/hso/resource/nl_index/CNTS_00093435380_352e8a779f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5709453 ;
+    hso:wgs84Lon 126.9915327 ;
+    hso:widthM 11.0 .
+
+<https://w3id.org/hso/resource/building/shop_1924_yongsan_auto> a hso:ExteriorOnlyBuilding ;
+    rdfs:label "용산자동차부 (龍山自動車部)"@ko ;
+    geo:asWKT "POLYGON((126.9909915 37.5702829, 126.9911046 37.5702872, 126.9910991 37.5703769, 126.9909860 37.5703726, 126.9909915 37.5702829))"^^geo:wktLiteral ;
+    skos:altLabel "龍山自動車部",
+        "용산자동차부" ;
+    hso:analogyRationale "1924년 1차 원천 고지도(경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844))에 필지·상호가 명시되어 있으며 1924~1926년 사이 단절·폐업 기록이 미발견되어 시간 연속성 기반으로 추정."@ko ;
+    hso:buildingRole "automobile_garage" ;
+    hso:confidenceScore 0.78 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:depthM 10.0 ;
+    hso:disclosureLabel "1924 경성시가지도(서51844) 확인·1926년 영업 지속 추정"@ko ;
+    hso:distanceFromCenterM 75.11 ;
+    hso:extractionMethod "visual_map_transcription" ;
+    hso:facesRoad <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:hasEpistemicStatus hso:Generalized ;
+    hso:hasEvidenceGap <https://w3id.org/hso/resource/gap/shop_1924_yongsan_auto_interior_facade_gap> ;
+    hso:hasPart <https://w3id.org/hso/resource/part/shop_1924_yongsan_auto_signboard> ;
+    hso:heightM 5.0 ;
+    hso:historicalMapId "map_1924_seo51844" ;
+    hso:limitationNote "1926년 단독 영업 확인 사료 미확보(1924년 지도 기준)."@ko ;
+    hso:localX -71.0 ;
+    hso:localY -24.5 ;
+    hso:mapVerificationStatus "map_footprint_confirmed" ;
+    hso:orientationDeg 357.25 ;
+    hso:renderZone "walkable" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> ;
+    hso:validFrom "1924-01-01"^^xsd:date ;
+    hso:wgs84Lat 37.5703299 ;
+    hso:wgs84Lon 126.9910453 ;
+    hso:widthM 10.0 .
+
+<https://w3id.org/hso/resource/event/disruption_shop_1924_dongyang_yeomjik_1926-01-30> a hso:HistoricalEvent ;
+    rdfs:label "[경성일보] 二棟燒失, 東洋染織會社の火事"@ko,
+        "[매일신보] 東洋染織大火 染織機三十六臺燒失 동양 염직공장에 불이 나셔 염직긔계 삼십륙대를 태워"@ko ;
+    hso:discontinuityDomain "textile_dyeing_company" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:isDiscontinuityEvent true ;
+    hso:supportedBy <https://w3id.org/hso/resource/news1926/CNTS_00094272051_6082a7b4ef>,
+        <https://w3id.org/hso/resource/news1926/CNTS_00118734852_cf77242a7c> ;
+    hso:validFrom "1926-01-30"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/disruption_shop_1924_dongyang_yeomjik_1926-01-31> a hso:HistoricalEvent ;
+    rdfs:label "[매일신보] 東洋染織의 火因殊常 염직공장 화재의 원인이 수상하다"@ko ;
+    hso:discontinuityDomain "textile_dyeing_company" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:isDiscontinuityEvent true ;
+    hso:supportedBy <https://w3id.org/hso/resource/news1926/CNTS_00094272147_28bbacfb50> ;
+    hso:validFrom "1926-01-31"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/events_36years_1926_su_008_1926_01_23_1590_46498a3717> a hso:HistoricalEvent ;
+    rdfs:label "사회교풍과 가정개량 등을 목적으로 하는 동부인신년회가 경성부 명월관에서 개최되다."@ko ;
+    hso:archiveId "su_008_1926_01_23_1590" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:locatedIn <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/events_36years_1926> ;
+    hso:validFrom "1926-01-23"^^xsd:date ;
+    hso:validTo "1926-01-23"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/events_36years_1926_su_008_1926_04_04_0260_4e87eef82a> a hso:HistoricalEvent ;
+    rdfs:label "사회운동선상의 거두들이 발기한 사상단체 정우회 창립총회가 경성부 돈의동 열빈루에서 개최되어 「본회는 사상의 연구와 순화 급 대중의 단결과 각성을 기함으로써 목적함.」이라는 목적서를 가결하고, 다음의 간사를 선거하다. 강상희·김경재·천두상·손영극·백기호·이봉수·이호태 김홍작·배성룡"@ko ;
+    hso:archiveId "su_008_1926_04_04_0260" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:locatedIn <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/events_36years_1926> ;
+    hso:validFrom "1926-04-04"^^xsd:date ;
+    hso:validTo "1926-04-04"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/events_36years_1926_su_008_1926_06_25_1570_30b3e437e4> a hso:HistoricalEvent ;
+    rdfs:label "「스코필드」박사 환영회가 시내 명월관에서 열리다."@ko ;
+    hso:archiveId "su_008_1926_06_25_1570" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:locatedIn <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/events_36years_1926> ;
+    hso:validFrom "1926-06-25"^^xsd:date ;
+    hso:validTo "1926-06-25"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/timeline_1926_tc_md_1926_02_17_0170_a55ad1ad3e> a hso:HistoricalEvent ;
+    rdfs:label "4단체합동위. 전진회. 노농총 등, 변정민지조. 안광천 환영회를 명월관에서 개최(사당단체 합동 등 논의)."@ko ;
+    hso:archiveId "tc_md_1926_02_17_0170" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:locatedIn <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/timeline_1926> ;
+    hso:validFrom "1926-02-17"^^xsd:date ;
+    hso:validTo "1926-02-17"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/timeline_1926_tc_md_1926_03_05_0110_37079144da> a hso:HistoricalEvent ;
+    rdfs:label "4단체 합동위 및 전진회 대표 간담회, 명월관지점에서 개최. 통일 촉진 결의. 대표 각 10명씩 출석."@ko ;
+    hso:archiveId "tc_md_1926_03_05_0110" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:locatedIn <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/timeline_1926> ;
+    hso:validFrom "1926-03-05"^^xsd:date ;
+    hso:validTo "1926-03-05"^^xsd:date .
+
+<https://w3id.org/hso/resource/event/timeline_1926_tc_md_1926_12_19_0110_280d545c70> a hso:HistoricalEvent ;
+    rdfs:label "경성청년연합회, 돈의동 열빈루에서 연합간친회 열기로 결의."@ko ;
+    hso:archiveId "tc_md_1926_12_19_0110" ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:locatedIn <https://w3id.org/hso/resource/space/gyeongseong> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/timeline_1926> ;
+    hso:validFrom "1926-12-19"^^xsd:date ;
+    hso:validTo "1926-12-19"^^xsd:date .
+
+<https://w3id.org/hso/resource/gap/parcel_bongik_alley_east_identity_gap> a hso:EvidenceGap ;
+    rdfs:label "봉익동·묘동 이면 골목 주거 필지 B (고지도 필지 확인·상호 미표기) 개별 사료 공백"@ko ;
+    hso:gapCause "1924 서51844 영업안내도 및 1927 경성시가도 모두 이면 골목 개별 거주자·내부 평면 미표기"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/parcel_bongik_alley_east> .
+
+<https://w3id.org/hso/resource/gap/parcel_donui_alley_west_identity_gap> a hso:EvidenceGap ;
+    rdfs:label "돈의동 이면 골목 주거 필지 A (고지도 필지 확인·상호 미표기) 개별 사료 공백"@ko ;
+    hso:gapCause "1924 서51844 영업안내도 및 1927 경성시가도 모두 이면 골목 개별 거주자·내부 평면 미표기"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/parcel_donui_alley_west> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_boksu_yeommuljeom_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "복수염물점 (福壽染物店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_boksu_yeommuljeom> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_bujeondang_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "부전당 (富田堂) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_bujeondang> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_daedong_seorim_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "대동서림 (大東書林) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_daedong_seorim> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_dongyang_yeomjik_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "동양염직주식회사 (東洋染織株式會社) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_dongyang_yeomjik> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_donuidong_police_box_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "돈의동 경찰관파출소 (警察官派出所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_donuidong_police_box> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_doseongdang_clinic_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "도성당의원 (道誠堂醫院) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_doseongdang_clinic> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_food_sundries_co_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "식품잡화상회 (食品雜貨商會) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_food_sundries_co> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_gasin_shoe_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "가신양화점 (加信洋靴店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_gasin_shoe> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_gwangdae_printing_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "광대인쇄소 (廣大印刷所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_gwangdae_printing> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_gyeonggang_auto_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "경강자동차부 (京江自動車部) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_gyeonggang_auto> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_hanseong_shoe_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "한성양화점 (漢城洋靴店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_hanseong_shoe> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_heungmundang_printing_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "흥문당인쇄소 (興文堂印刷所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_heungmundang_printing> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_jeongok_yangpumjeom_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "정옥양품점 (正屋洋品店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_jeongok_yangpumjeom> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_jinheung_shop_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "진흥상점 (鎭興商店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_jinheung_shop> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_jongno3_post_office_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "종로3가 우편소 (郵便所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_jongno3_post_office> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_jongno_credit_union_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "종로금융조합 (鍾路金融組合) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_jongno_credit_union> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_jungang_printing_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "중앙인쇄소 (中央印刷所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_jungang_printing> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_jungang_seorim_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "중앙서림 (中央書林) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_jungang_seorim> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_kyungseong_soap_factory_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "경성석검제조소 (京城石鹼製造所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_kyungseong_soap_factory> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_oseong_auto_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "오성자동차부 (五星自動車部) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_oseong_auto> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_paljinok_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "팔진옥 (八珍屋) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_paljinok> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_samsan_shoe_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "삼산화점 (三山靴店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_samsan_shoe> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_se_police_box_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "종로3가 남동측 경찰관파출소 (警察官派出所) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_se_police_box> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_seoheung_shop_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "서흥상점 (瑞興商店) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_seoheung_shop> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_yeolbinru_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "열빈루 (悅賓樓) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_yeolbinru> .
+
+<https://w3id.org/hso/resource/gap/shop_1924_yongsan_auto_interior_facade_gap> a hso:EvidenceGap ;
+    rdfs:label "용산자동차부 (龍山自動車部) 외관 세부·내부 평면 사료 공백"@ko ;
+    hso:gapCause "1924 경성시가지도(서51844)로 필지 위치·상호·업종은 확인되었으나 개별 건물 입면 사진 및 내부 평면 1차 사료는 미확보(Stage 6 동시대 동종 업종 일반화 대상)"@ko ;
+    hso:locatedIn <https://w3id.org/hso/resource/building/shop_1924_yongsan_auto> .
+
+<https://w3id.org/hso/resource/interior/danseongsa_1918_auditorium_1f_2f> a hso:InteriorSpace ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 1·2층 관람석"@ko ;
+    hso:interiorRoomName "1·2층 관람석"@ko .
+
+<https://w3id.org/hso/resource/interior/danseongsa_1918_stage_projection> a hso:InteriorSpace ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 무대 및 영사실"@ko ;
+    hso:interiorRoomName "무대 및 영사실"@ko .
+
+<https://w3id.org/hso/resource/interior/danseongsa_1918_ticket_foyer> a hso:InteriorSpace ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 매표구 및 현관"@ko ;
+    hso:interiorRoomName "매표구 및 현관"@ko .
+
+<https://w3id.org/hso/resource/museum_artifact/051968_550_f1fe5499c2> a hso:ArtifactSource ;
+    rdfs:label "한성양화점 1920년 월일표"@ko ;
+    hso:archiveId "서울역사051968" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:imageUrl "https://museum.seoul.go.kr/_repo/image/2021/06/3251d0f0-42d9-44e5-9e9d-a500f7b52a6d-1623896689915.jpg"^^xsd:anyURI ;
+    hso:publishOk true ;
+    hso:sourceDataset "seoul_museum_artifacts" ;
+    hso:sourceInstitution "서울역사박물관"@ko ;
+    hso:sourceTopic "주거·건축" ;
+    hso:sourceUrl "https://museum.seoul.go.kr/archive/archiveNew/NR_relicView.do?mcsjgbnc=PS01003026001&mcseqno1=051968&mcseqno2=00000&cdLanguage=KOR"^^xsd:anyURI ;
+    hso:sourceYearEnd 1920 ;
+    hso:sourceYearStart 1920 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00088375724_2fe8be386b> a hso:NewspaperSource ;
+    rdfs:label "[조선신문] 東洋染織燒く"@ko ;
+    hso:archiveId "CNTS-00088375724" ;
+    hso:archivePageRef "2면 10단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-30"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00093391372_cb953cb103> a hso:NewspaperSource ;
+    rdfs:label "[시대일보] 六名이 無錢取食 시내 열빈루에서"@ko ;
+    hso:archiveId "CNTS-00093391372" ;
+    hso:archivePageRef "2면 7단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-14"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00093404143_e0a4291cd2> a hso:NewspaperSource ;
+    rdfs:label "[시대일보] 스코필드氏歡迎會 금일오후오시 명월관본첨에서"@ko ;
+    hso:archiveId "CNTS-00093404143" ;
+    hso:archivePageRef "2면 8단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-06-25"^^xsd:date ;
+    hso:sourceTopic "문화" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094271188_8578f895b9> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 本紙讀者招待會에 無冠의 帝王 上映 二千餘枚 招待狀 發送 단셩사의 본지독자 쵸대일에 특히 자미잇는 사진을 선해"@ko ;
+    hso:archiveId "CNTS-00094271188" ;
+    hso:archivePageRef "2면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-18"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094271264_7bea95022b> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 興行界의 覇王 各部門에난호인 解說界의 群星 조직과 셜비가 일치하야 만도관을 잇고 잇다 寵愛中에 자라가는 團成社 (二)"@ko ;
+    hso:archiveId "CNTS-00094271264" ;
+    hso:archivePageRef "2면 4단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-19"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094271458_fc851054d6> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 團成社 無料觀覽券"@ko ;
+    hso:archiveId "CNTS-00094271458" ;
+    hso:archivePageRef "2면 6단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-21"^^xsd:date ;
+    hso:sourceTopic "문화" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094271709_5fa6ba9b01> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 寒威를 冐하고 數千讀者雲集 大盛况의 讀者招待會 치위를 무릅쓰고 모혀들어 단성사는 인해에 싸히엿다"@ko ;
+    hso:archiveId "CNTS-00094271709" ;
+    hso:archivePageRef "2면 1단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-24"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094271742_ee801030fd> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 박승필씨와 단셩사의 외관"@ko ;
+    hso:archiveId "CNTS-00094271742" ;
+    hso:archivePageRef "3면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-24"^^xsd:date ;
+    hso:sourceTopic "문화" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094281236_65be179d1f> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 分參奉任用問題 可否兩派衆議紛紛 上牌楔員三百五十名 大輿一運練習會 景福宮後景武臺서 오날은 단성사에서 협의회"@ko ;
+    hso:archiveId "CNTS-00094281236" ;
+    hso:archivePageRef "3면 3단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-05-05"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094286904_af38d1f540> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 東亞釀造創立 명월관에서"@ko ;
+    hso:archiveId "CNTS-00094286904" ;
+    hso:archivePageRef "3면 9단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-07-01"^^xsd:date ;
+    hso:sourceTopic "경제" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094289408_35f3bfa355> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 團成社前派出所에 白晝怪漢이 襲來 순사가 쓴 안경을 안는고로 잡아서보니 지나인 정신병자"@ko ;
+    hso:archiveId "CNTS-00094289408" ;
+    hso:archivePageRef "3면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-07-29"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094292885_fbe8ab6729> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 西洋의 長恨夢 團成社에 上映"@ko ;
+    hso:archiveId "CNTS-00094292885" ;
+    hso:archivePageRef "3면 6단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-09-02"^^xsd:date ;
+    hso:sourceTopic "문화" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094296631_7855097eeb> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 눈물과 피의 結晶 朝鮮劇友會誕生 십륙일부터 단성사에서 첫번 공연을 하게 된다고 新秋를 마즌 劇壇"@ko ;
+    hso:archiveId "CNTS-00094296631" ;
+    hso:archivePageRef "3면 6단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-10-11"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094297377_5edd237346> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 억울한 斷髮美人 悅賓樓의 喜悲劇 정남에 머리잘닌 최산월"@ko ;
+    hso:archiveId "CNTS-00094297377" ;
+    hso:archivePageRef "3면 7단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-10-19"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00118756342_b55dc3aa83> a hso:NewspaperSource ;
+    rdfs:label "[경성일보] 광고, 悅賓樓"@ko ;
+    hso:archiveId "CNTS-00118756342" ;
+    hso:archivePageRef "2면 11단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-05-13"^^xsd:date ;
+    hso:sourceTopic "문화" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00118756577_65c41d35f6> a hso:NewspaperSource ;
+    rdfs:label "[경성일보] 광고, 悅賓樓"@ko ;
+    hso:archiveId "CNTS-00118756577" ;
+    hso:archivePageRef "2면 11단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-05-14"^^xsd:date ;
+    hso:sourceTopic "문화" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00093435380_352e8a779f> a hso:NewspaperSource ;
+    rdfs:label "[중외일보] 近來頻頻히 發生하는 朝中兩國人의 衝突 廿七日夜悅賓樓의 不祥事 鍾路署員에 對한 非難 중국인이 조선사람에게 폭행하엿는데 도리허 조선사람에게 가혹하게 햇다고"@ko ;
+    hso:archiveId "CNTS-00093435380" ;
+    hso:archivePageRef "2면 1단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_25_30" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1927-07-29"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00094087741_87516a5cfe> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 東洋染織 설립"@ko ;
+    hso:archiveId "CNTS-00094087741" ;
+    hso:archivePageRef "2면 7단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_20_24" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1920-01-13"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1920 ;
+    hso:sourceYearStart 1920 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00094164045_bf971f913c> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 鍾路郵便所 移轉"@ko ;
+    hso:archiveId "CNTS-00094164045" ;
+    hso:archivePageRef "2면 7단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_20_24" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1922-07-30"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1922 ;
+    hso:sourceYearStart 1922 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00094214599_ea75426ca5> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 종로우편소 이전"@ko ;
+    hso:archiveId "CNTS-00094214599" ;
+    hso:archivePageRef "3면 3단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_20_24" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1924-05-03"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1924 ;
+    hso:sourceYearStart 1924 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00094330731_af011c0700> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 鍾路郵便所 래월안에 이전"@ko ;
+    hso:archiveId "CNTS-00094330731" ;
+    hso:archivePageRef "2면 7단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_25_30" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1927-09-13"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00099078915_14a9b10f9d> a hso:NewspaperSource ;
+    rdfs:label "[조선신문] 광고, 奈良井興文堂書店"@ko ;
+    hso:archiveId "CNTS-00099078915" ;
+    hso:archivePageRef "4면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_25_30" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1927-01-04"^^xsd:date ;
+    hso:sourceTopic "책방" ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00118429338_bb93f215f1> a hso:NewspaperSource ;
+    rdfs:label "[경성일보] 鍾路郵便所移轉"@ko ;
+    hso:archiveId "CNTS-00118429338" ;
+    hso:archivePageRef "1면 7단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_20_24" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1924-05-03"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1924 ;
+    hso:sourceYearStart 1924 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00118685078_19165773ab> a hso:NewspaperSource ;
+    rdfs:label "[경성일보] 鮮人を轢倒す, 五星自動車"@ko ;
+    hso:archiveId "CNTS-00118685078" ;
+    hso:archivePageRef "3면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_25_30" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1925-07-07"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/nl_index/CNTS_00119986971_861a6f679e> a hso:NewspaperSource ;
+    rdfs:label "[경성일보] 鍾路郵便所移轉"@ko ;
+    hso:archiveId "CNTS-00119986971" ;
+    hso:archivePageRef "1면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "nl_newspaper_index_25_30" ;
+    hso:sourceInstitution "국립중앙도서관"@ko ;
+    hso:sourceIssueDate "1927-09-16"^^xsd:date ;
+    hso:sourceTopic "종로·야시" ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/part/danseongsa_1918_entrance> a hso:Entrance ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 출입구"@ko ;
+    hso:entranceType "double_arch_lobby" .
+
+<https://w3id.org/hso/resource/part/danseongsa_1918_roof> a hso:Roof ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 지붕"@ko ;
+    hso:roofType "hipped" .
+
+<https://w3id.org/hso/resource/part/danseongsa_1918_signboard> a hso:Signboard ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 간판"@ko ;
+    hso:signboardDirection "RTL" ;
+    hso:signboardScript "mixed_hanja_hangul" ;
+    hso:signboardText "團成社"@ko .
+
+<https://w3id.org/hso/resource/part/danseongsa_1918_wall> a hso:Wall ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 외벽"@ko ;
+    hso:wallMaterial "red_brick" .
+
+<https://w3id.org/hso/resource/part/danseongsa_1918_window> a hso:Window ;
+    rdfs:label "단성사 (1918년 개축 2층 적벽돌 극장) 창호"@ko ;
+    hso:windowStyle "arched_glass" .
+
+<https://w3id.org/hso/resource/part/danseongsa_1934_roof> a hso:Roof ;
+    rdfs:label "단성사 (1934년 신축 3층 철근콘크리트 극장) 지붕"@ko ;
+    hso:roofType "flat" .
+
+<https://w3id.org/hso/resource/part/danseongsa_1934_wall> a hso:Wall ;
+    rdfs:label "단성사 (1934년 신축 3층 철근콘크리트 극장) 외벽"@ko ;
+    hso:wallMaterial "reinforced_concrete" .
+
+<https://w3id.org/hso/resource/part/myeongwolgwan_1926_roof> a hso:Roof ;
+    rdfs:label "명월관 본점 (돈의동 145) 지붕"@ko ;
+    hso:roofType "giwa_gable" .
+
+<https://w3id.org/hso/resource/part/myeongwolgwan_1926_signboard> a hso:Signboard ;
+    rdfs:label "명월관 본점 (돈의동 145) 간판"@ko ;
+    hso:signboardDirection "RTL" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "御料理 明月館"@ko .
+
+<https://w3id.org/hso/resource/part/myeongwolgwan_1926_wall> a hso:Wall ;
+    rdfs:label "명월관 본점 (돈의동 145) 외벽"@ko ;
+    hso:wallMaterial "timber_plaster" .
+
+<https://w3id.org/hso/resource/part/myeongwolgwan_1926_window> a hso:Window ;
+    rdfs:label "명월관 본점 (돈의동 145) 창호"@ko ;
+    hso:windowStyle "changhoji_lattice" .
+
+<https://w3id.org/hso/resource/part/myeongwolgwan_1928_roof> a hso:Roof ;
+    rdfs:label "명월관 본점 (1928년 개축) 지붕"@ko ;
+    hso:roofType "giwa_gable" .
+
+<https://w3id.org/hso/resource/part/myeongwolgwan_1928_wall> a hso:Wall ;
+    rdfs:label "명월관 본점 (1928년 개축) 외벽"@ko ;
+    hso:wallMaterial "timber_plaster" .
+
+<https://w3id.org/hso/resource/part/shop_1924_boksu_yeommuljeom_signboard> a hso:Signboard ;
+    rdfs:label "복수염물점 (福壽染物店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "福壽染物店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_bujeondang_signboard> a hso:Signboard ;
+    rdfs:label "부전당 (富田堂) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "富田堂"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_daedong_seorim_signboard> a hso:Signboard ;
+    rdfs:label "대동서림 (大東書林) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "大東書林"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_dongyang_yeomjik_signboard> a hso:Signboard ;
+    rdfs:label "동양염직주식회사 (東洋染織株式會社) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "東洋染織株式會社"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_donuidong_police_box_signboard> a hso:Signboard ;
+    rdfs:label "돈의동 경찰관파출소 (警察官派出所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "警察官派出所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_doseongdang_clinic_signboard> a hso:Signboard ;
+    rdfs:label "도성당의원 (道誠堂醫院) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "道誠堂醫院"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_food_sundries_co_signboard> a hso:Signboard ;
+    rdfs:label "식품잡화상회 (食品雜貨商會) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "食品雜貨商會"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_gasin_shoe_signboard> a hso:Signboard ;
+    rdfs:label "가신양화점 (加信洋靴店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "加信洋靴店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_gwangdae_printing_signboard> a hso:Signboard ;
+    rdfs:label "광대인쇄소 (廣大印刷所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "廣大印刷所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_gyeonggang_auto_signboard> a hso:Signboard ;
+    rdfs:label "경강자동차부 (京江自動車部) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "京江自動車部"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_hanseong_shoe_signboard> a hso:Signboard ;
+    rdfs:label "한성양화점 (漢城洋靴店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "漢城洋靴店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_heungmundang_printing_signboard> a hso:Signboard ;
+    rdfs:label "흥문당인쇄소 (興文堂印刷所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "興文堂印刷所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_jeongok_yangpumjeom_signboard> a hso:Signboard ;
+    rdfs:label "정옥양품점 (正屋洋品店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "正屋洋品店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_jinheung_shop_signboard> a hso:Signboard ;
+    rdfs:label "진흥상점 (鎭興商店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "鎭興商店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_jongno3_post_office_signboard> a hso:Signboard ;
+    rdfs:label "종로3가 우편소 (郵便所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "郵便所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_jongno_credit_union_signboard> a hso:Signboard ;
+    rdfs:label "종로금융조합 (鍾路金融組合) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "鍾路金融組合"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_jungang_printing_signboard> a hso:Signboard ;
+    rdfs:label "중앙인쇄소 (中央印刷所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "中央印刷所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_jungang_seorim_signboard> a hso:Signboard ;
+    rdfs:label "중앙서림 (中央書林) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "中央書林"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_kyungseong_soap_factory_signboard> a hso:Signboard ;
+    rdfs:label "경성석검제조소 (京城石鹼製造所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "京城石鹼製造所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_oseong_auto_signboard> a hso:Signboard ;
+    rdfs:label "오성자동차부 (五星自動車部) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "五星自動車部"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_paljinok_signboard> a hso:Signboard ;
+    rdfs:label "팔진옥 (八珍屋) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "八珍屋"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_samsan_shoe_signboard> a hso:Signboard ;
+    rdfs:label "삼산화점 (三山靴店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "三山靴店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_se_police_box_signboard> a hso:Signboard ;
+    rdfs:label "종로3가 남동측 경찰관파출소 (警察官派出所) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "警察官派出所"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_seoheung_shop_signboard> a hso:Signboard ;
+    rdfs:label "서흥상점 (瑞興商店) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "瑞興商店"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_yeolbinru_signboard> a hso:Signboard ;
+    rdfs:label "열빈루 (悅賓樓) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "悅賓樓"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/part/shop_1924_yongsan_auto_signboard> a hso:Signboard ;
+    rdfs:label "용산자동차부 (龍山自動車部) 간판"@ko ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:signboardDirection "TTB" ;
+    hso:signboardScript "hanja" ;
+    hso:signboardText "龍山自動車部"@ko ;
+    hso:supportedBy <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b>,
+        <https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> .
+
+<https://w3id.org/hso/resource/road/alley_bongik_west> a hso:Alley ;
+    rdfs:label "돈의동·봉익동 서측 골목"@ko ;
+    geo:asWKT "POLYGON((126.9913756 37.5707758, 126.9914155 37.5707828, 126.9913044 37.5711865, 126.9912645 37.5711796, 126.9913756 37.5707758))"^^geo:wktLiteral ;
+    hso:confidenceScore 0.88 ;
+    hso:depthM 46.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX -45.0 ;
+    hso:localY 48.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 347.7 ;
+    hso:roadWidthM 3.6 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1920s_negeori> ;
+    hso:surfaceCondition "unpaved_earth" ;
+    hso:wgs84Lat 37.5709812 ;
+    hso:wgs84Lon 126.99134 ;
+    hso:widthM 3.6 .
+
+<https://w3id.org/hso/resource/road/alley_myodong_east> a hso:Alley ;
+    rdfs:label "봉익동·묘동 동측 이면 골목"@ko ;
+    geo:asWKT "POLYGON((126.9924747 37.5707850, 126.9925102 37.5707912, 126.9924040 37.5711774, 126.9923685 37.5711712, 126.9924747 37.5707850))"^^geo:wktLiteral ;
+    hso:confidenceScore 0.88 ;
+    hso:depthM 44.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 52.0 ;
+    hso:localY 48.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 347.7 ;
+    hso:roadWidthM 3.2 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1920s_negeori> ;
+    hso:surfaceCondition "unpaved_earth" ;
+    hso:wgs84Lat 37.5709812 ;
+    hso:wgs84Lon 126.9924394 ;
+    hso:widthM 3.2 .
+
+<https://w3id.org/hso/resource/source/map_1917_gyeongseong> a hso:MapSource ;
+    rdfs:label "경성지형도 (1917년 조선총독부 측량 원본)"@ko ;
+    hso:archiveId "SHM-1917-TOPO" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1917_gyeongseong" ;
+    hso:sourceInstitution "서울역사박물관"@ko ;
+    hso:sourceYearEnd 1917 ;
+    hso:sourceYearStart 1917 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1929_annae_orig> a hso:MapSource ;
+    rdfs:label "1929_H-TRNS-67554-785"@ko ;
+    hso:archiveId "1929_H-TRNS-67554-785" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1929_annae_orig" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1925 ;
+    hso:sourceYearStart 1925 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/map_1936_daegyeongseong> a hso:MapSource ;
+    rdfs:label "1936_대경성정도"@ko ;
+    hso:archiveId "1936_대경성정도" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1936_daegyeongseong" ;
+    hso:sourceInstitution "서울역사박물관"@ko ;
+    hso:sourceYearEnd 1936 ;
+    hso:sourceYearStart 1936 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/space/jongno_district> a hso:District ;
+    rdfs:label "종로3가 일대 (묘동·봉익동·돈의동·수은동·관수동·장사동)"@ko ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:spatialScope "district" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/gyeongseong> .
+
+<https://w3id.org/hso/resource/track/track_jongno_tram> a hso:TransitTrack ;
+    rdfs:label "종로 전차 복선 궤도"@ko ;
+    geo:asWKT "POLYGON((126.9910024 37.5704943, 126.9927005 37.5705590, 126.9926976 37.5706057, 126.9909995 37.5705410, 126.9910024 37.5704943))"^^geo:wktLiteral ;
+    hso:confidenceScore 0.98 ;
+    hso:depthM 5.2 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 0.0 ;
+    hso:localY 0.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 357.25 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno>,
+        <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:validFrom "1899-05-17"^^xsd:date ;
+    hso:wgs84Lat 37.57055 ;
+    hso:wgs84Lon 126.99185 ;
+    hso:widthM 150.0 .
+
+<https://w3id.org/hso/resource/verified/verified_primary_25_30_26_id_f2d8cc2ca1> a hso:NewspaperSource ;
+    rdfs:label "[시대일보] 團成社前은 中央生이 首唱 / 沿道學生萬歲高唱"@ko ;
+    hso:archivePageRef "2면" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:PublicDomain ;
+    hso:limitationNote "만세 앞 글자는 원래 ○○로 가려져 인쇄됨. 시각은 글자가 흐려 확정하지 않음. 지면 왼쪽 아래가 떨어져 나감. 내용은 처음에 국사편찬위원회 지면(https://db.history.go.kr/id/npsd_1926_06_11_v0002_0460)으로 읽었고, 국립중앙도서관 원본과 나란히 놓아 같은 지면임을 확인함."@ko ;
+    hso:publishOk false ;
+    hso:sha256 "02548aa4a02264e2144466d10b081ecdf479b930a4127f9dab12e79b04715c29" ;
+    hso:sourceDataset "verified_primary_25_30" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-06-11"^^xsd:date ;
+    hso:sourceTopic "단성사;종로" ;
+    hso:sourceUrl "https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00093402525"^^xsd:anyURI ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/waterway/waterway_bukyeongcheon> a hso:Waterway ;
+    rdfs:label "북영천 지류 수로"@ko ;
+    geo:asWKT "POLYGON((126.9923954 37.5698881, 126.9924374 37.5698954, 126.9920753 37.5712119, 126.9920333 37.5712046, 126.9923954 37.5698881))"^^geo:wktLiteral ;
+    hso:confidenceScore 0.92 ;
+    hso:depthM 150.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 34.0 ;
+    hso:localY 0.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 347.7 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno> ;
+    hso:wgs84Lat 37.57055 ;
+    hso:wgs84Lon 126.9922353 ;
+    hso:widthM 3.8 .
+
+<https://w3id.org/hso/resource/archetype/unidentified_map_parcel> a hso:ArchitecturalArchetype ;
+    rdfs:label "고지도 필지 확인·업종 미상 구획"@ko .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094272051_6082a7b4ef> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 東洋染織大火 染織機三十六臺燒失 동양 염직공장에 불이 나셔 염직긔계 삼십륙대를 태워"@ko ;
+    hso:archiveId "CNTS-00094272051" ;
+    hso:archivePageRef "2면 4단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-30"^^xsd:date ;
+    hso:sourceTopic "경제" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00094272147_28bbacfb50> a hso:NewspaperSource ;
+    rdfs:label "[매일신보] 東洋染織의 火因殊常 염직공장 화재의 원인이 수상하다"@ko ;
+    hso:archiveId "CNTS-00094272147" ;
+    hso:archivePageRef "2면 5단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-31"^^xsd:date ;
+    hso:sourceTopic "경제" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/news1926/CNTS_00118734852_cf77242a7c> a hso:NewspaperSource ;
+    rdfs:label "[경성일보] 二棟燒失, 東洋染織會社の火事"@ko ;
+    hso:archiveId "CNTS-00118734852" ;
+    hso:archivePageRef "2면 6단" ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "newspaper_headlines_1926" ;
+    hso:sourceInstitution "국립중앙도서관 대한민국 신문 아카이브"@ko ;
+    hso:sourceIssueDate "1926-01-30"^^xsd:date ;
+    hso:sourceTopic "사회" ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "metadata_only" .
+
+<https://w3id.org/hso/resource/source/map_1930_gyeongseong> a hso:MapSource ;
+    rdfs:label "1930년무렵_경성지도"@ko ;
+    hso:archiveId "1930년무렵_경성지도" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1930_gyeongseong" ;
+    hso:sourceInstitution "서울역사박물관"@ko ;
+    hso:sourceYearEnd 1930 ;
+    hso:sourceYearStart 1930 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/source/events_36years_1926> a hso:HistoricalSource ;
+    rdfs:label "1차 원천 연표·사건 기록 (events_36years_1926)"@ko ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "events_36years_1926" ;
+    hso:sourceInstitution "국사편찬위원회"@ko ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "full_text" .
+
+<https://w3id.org/hso/resource/source/timeline_1926> a hso:HistoricalSource ;
+    rdfs:label "1차 원천 연표·사건 기록 (timeline_1926)"@ko ;
+    hso:hasDateSemantics hso:CaptureOrEventDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "timeline_1926" ;
+    hso:sourceInstitution "국사편찬위원회"@ko ;
+    hso:sourceYearEnd 1926 ;
+    hso:sourceYearStart 1926 ;
+    hso:verificationLevel "full_text" .
+
+<https://w3id.org/hso/resource/source/map_1920s_negeori> a hso:MapSource ;
+    rdfs:label "1920년대초 경성시가도 단성사 네거리 상세 지적도"@ko ;
+    hso:archiveId "H-TRNS-67483-785-detail" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1920s_negeori" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1920 ;
+    hso:sourceYearStart 1920 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/road/road_donhwamunno> a hso:Road ;
+    rdfs:label "돈화문로 (敦化門路)"@ko ;
+    geo:asWKT "POLYGON((126.9917571 37.5705378, 126.9919985 37.5705796, 126.9917956 37.5713168, 126.9915542 37.5712750, 126.9917571 37.5705378))"^^geo:wktLiteral ;
+    hso:confidenceScore 0.95 ;
+    hso:depthM 84.0 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:intersectsWith <https://w3id.org/hso/resource/road/road_jongno> ;
+    hso:localX -6.5 ;
+    hso:localY 42.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 347.7 ;
+    hso:roadBearingDeg 347.7 ;
+    hso:roadWidthM 21.8 ;
+    hso:roadwayWidthM 14.54 ;
+    hso:sidewalkWidthM 7.27 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno>,
+        <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:surfaceCondition "macadam_earth" ;
+    hso:trafficSide "left" ;
+    hso:wgs84Lat 37.5709273 ;
+    hso:wgs84Lon 126.9917763 ;
+    hso:widthM 21.8 .
+
+<https://w3id.org/hso/resource/source/map_1927_jongno> a hso:MapSource ;
+    rdfs:label "경성시가도 종로일대 (1927년 제3회 수정인쇄 원본)"@ko ;
+    hso:archiveId "H-TRNS-67483-785" ;
+    hso:hasDateSemantics hso:RevisionPrintDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:publishOk true ;
+    hso:sourceDataset "map_1927_jongno" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1927 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/road/road_jongno> a hso:Road ;
+    rdfs:label "종로 (鍾路)"@ko ;
+    geo:asWKT "POLYGON((126.9910085 37.5703930, 126.9927066 37.5704576, 126.9926915 37.5707070, 126.9909934 37.5706424, 126.9910085 37.5703930))"^^geo:wktLiteral ;
+    hso:carriesTrack <https://w3id.org/hso/resource/track/track_jongno_tram> ;
+    hso:confidenceScore 0.96 ;
+    hso:depthM 27.8 ;
+    hso:hasEpistemicStatus hso:Confirmed ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:localX 0.0 ;
+    hso:localY 0.0 ;
+    hso:mapVerificationStatus "map_derived_corridor" ;
+    hso:orientationDeg 357.25 ;
+    hso:roadBearingDeg 87.25 ;
+    hso:roadWidthM 27.8 ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/danseongsa_150m_block> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1927_jongno>,
+        <https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> ;
+    hso:surfaceCondition "macadam_earth" ;
+    hso:trafficSide "left" ;
+    hso:wgs84Lat 37.57055 ;
+    hso:wgs84Lon 126.99185 ;
+    hso:widthM 150.0 .
+
+<https://w3id.org/hso/resource/source/ndl_1454624_urban_planning_1927> a hso:StatisticalSource ;
+    rdfs:label "京城都市計画資料調査書 (京城府, 1927)"@ko ;
+    hso:archiveId "info:ndljp/pid/1454624" ;
+    hso:hasDateSemantics hso:SurveyReferenceDate ;
+    hso:hasLicensePolicy hso:PublicDomain ;
+    hso:publishOk true ;
+    hso:sourceDataset "ndl_road_widths" ;
+    hso:sourceInstitution "일본 국립국회도서관"@ko ;
+    hso:sourceUrl "https://dl.ndl.go.jp/pid/1454624"^^xsd:anyURI ;
+    hso:sourceYearEnd 1927 ;
+    hso:sourceYearStart 1920 ;
+    hso:verificationLevel "page_image" .
+
+<https://w3id.org/hso/resource/space/gyeongseong> a hso:MacroRegion ;
+    rdfs:label "경성부(京城)"@ko ;
+    hso:spatialScope "city" .
+
+<https://w3id.org/hso/resource/space/danseongsa_150m_block> a hso:TargetBlock ;
+    rdfs:label "단성사 네거리 150×150m 블록"@ko ;
+    hso:blockSizeM 150.0 ;
+    hso:culturalContext "colonial_korean_commercial_bukchon" ;
+    hso:historicalMapId "map_1927_jongno" ;
+    hso:originLat 37.57055 ;
+    hso:originLon 126.99185 ;
+    hso:spatialScope "block" ;
+    hso:spatiallyWithin <https://w3id.org/hso/resource/space/jongno_district> ;
+    hso:supportedBy <https://w3id.org/hso/resource/source/map_1920s_negeori>,
+        <https://w3id.org/hso/resource/source/map_1927_jongno> .
+
+<https://w3id.org/hso/resource/museum_artifact/051844_608_1df8c7f94f> a hso:ArtifactSource,
+        hso:MapSource ;
+    rdfs:label "경성시가지도"@ko ;
+    owl:sameAs <https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b> ;
+    hso:archiveId "서울역사051844" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:imageUrl "https://museum.seoul.go.kr/_repo/image/2021/06/bbdb4532-6cd6-4a43-98e0-1a6672f845f8-1623892273367.jpg"^^xsd:anyURI ;
+    hso:limitationNote "이 유물은 1924년 하네다 시게루(羽田茂, はねだしげる가 발행한 경성시가지도(京城市街地圖)이다.일제강점기 경성의 광화문로와 종로를 중심으로 한 시가와 상점들의 명칭을 표시한 지도이다. 조선총독부를 비롯한 주요 건축물들의 사진이 수록되어 있다. 뒷면에는 경성안내기, 영업가색인 등이 수록되어 있다. 앞면 하단에 발행 정보와"@ko ;
+    hso:publishOk true ;
+    hso:sourceDataset "seoul_museum_artifacts" ;
+    hso:sourceInstitution "서울역사박물관"@ko ;
+    hso:sourceTopic "주거·건축" ;
+    hso:sourceUrl "https://museum.seoul.go.kr/archive/archiveNew/NR_relicView.do?mcsjgbnc=PS01003026001&mcseqno1=051844&mcseqno2=00000&cdLanguage=KOR"^^xsd:anyURI ;
+    hso:sourceYearEnd 1924 ;
+    hso:sourceYearStart 1924 ;
+    hso:verificationLevel "visual_transcribed" .
+
+<https://w3id.org/hso/resource/archive_map/27c60294_3065_4188_9f1a_51ad_c144b1d68b> a hso:MapSource ;
+    rdfs:label "경성시가지도 - 최신색인부영업안내"@ko ;
+    hso:archiveId "27c60294-3065-4188-9f1a-51ad5d90bca8" ;
+    hso:hasDateSemantics hso:PublicationDate ;
+    hso:hasLicensePolicy hso:KOGL1 ;
+    hso:imageUrl "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2400&fileId=27c60294-3065-4188-9f1a-51ad5d90bca8&w=1200&h=1200"^^xsd:anyURI ;
+    hso:limitationNote "유물번호: 서51844"@ko ;
+    hso:publishOk true ;
+    hso:sourceDataset "seoul_archive_photos_maps" ;
+    hso:sourceInstitution "서울역사아카이브"@ko ;
+    hso:sourceTopic "사진·지도" ;
+    hso:sourceUrl "https://museum.seoul.go.kr/archive/archiveNew/NR_archiveView.do?ctgryId=CTGRY1246&type=C&upperNodeId=CTGRY1246&fileSn=2400&fileId=27c60294-3065-4188-9f1a-51ad5d90bca8"^^xsd:anyURI ;
+    hso:sourceYearEnd 1924 ;
+    hso:sourceYearStart 1924 ;
+    hso:verificationLevel "visual_transcribed" .
+

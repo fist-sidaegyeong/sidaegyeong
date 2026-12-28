@@ -15,7 +15,7 @@
     dcterms:title "Historical Space Ontology Core (HSO)"@en ,
                   "역사 공간 구현 범용 온톨로지 코어 (HSO)"@ko ;
     dcterms:description "Era- and region-agnostic OWL 2 ontology for historical space reasoning, epistemic verification, analogical generalization, and blueprint generation."@en ;
-    owl:versionInfo "1.0.0" ;
+    owl:versionInfo "2.0.0" ;
     dcterms:created "2026-12-28"^^xsd:date .
 
 # ==============================================================================
@@ -84,6 +84,51 @@ hso:ArchitecturalArchetype a owl:Class ;
 
 hso:InteractionFunction a owl:Class ;
     rdfs:label "Interaction Function"@en , "객체 상호작용 기능"@ko .
+
+hso:InteractionFunctionType a owl:Class ;
+    rdfs:label "Interaction Function Type"@en , "표준 상호작용 기능 유형"@ko ;
+    rdfs:comment "Controlled vocabulary of 7 standard object-bound interaction functions for Stage 7d."@en .
+
+hso:StatisticalObservation a owl:Class ;
+    rdfs:label "Statistical Observation"@en , "정량 통계 관측"@ko ;
+    rdfs:subClassOf hso:HistoricalEntity , prov:Entity ;
+    rdfs:comment "First-class quantitative observation from primary statistical tables (KOSIS, NDL, municipal surveys)."@en .
+
+hso:PublicationStatus a owl:Class ;
+    rdfs:label "Publication Status"@en , "간행물 발행/검열 상태"@ko ;
+    rdfs:comment "Lifecycle publication state derived from primary bibliography/issue spans (published, suspended, confiscated, discontinued)."@en .
+
+hso:ObjectState a owl:Class ;
+    rdfs:label "Object State"@en , "객체 상태"@ko ;
+    rdfs:comment "First-class discrete state of a MaterialObject (initial_state, allowed_states, state_transitions) paired with change_state InteractionFunction."@en .
+
+# 7 Standard Interaction Function Types (Stage 7d)
+hso:show_info a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "show_info"@en , "정보 표시"@ko .
+hso:open_source a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "open_source"@en , "원천 사료 열기"@ko .
+hso:inspect_object a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "inspect_object"@en , "객체 확대 관찰"@ko .
+hso:change_state a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "change_state"@en , "객체 상태 전환"@ko .
+hso:show_process a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "show_process"@en , "조리/제작 과정 표시"@ko .
+hso:compare a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "compare"@en , "시대/공간 비교"@ko .
+hso:trigger_event a hso:InteractionFunctionType , owl:NamedIndividual ;
+    rdfs:label "trigger_event"@en , "역사 사건/반응 트리거"@ko .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( hso:show_info hso:open_source hso:inspect_object hso:change_state hso:show_process hso:compare hso:trigger_event ) .
+
+# Publication Status Individuals
+hso:StatusPublished a hso:PublicationStatus , owl:NamedIndividual ; rdfs:label "Published / Active"@en , "정상 간행"@ko .
+hso:StatusSuspended a hso:PublicationStatus , owl:NamedIndividual ; rdfs:label "Temporarily Suspended"@en , "정간/발행정지"@ko .
+hso:StatusConfiscated a hso:PublicationStatus , owl:NamedIndividual ; rdfs:label "Confiscated / Seized"@en , "압수/발매금지"@ko .
+hso:StatusDiscontinued a hso:PublicationStatus , owl:NamedIndividual ; rdfs:label "Discontinued / Closed"@en , "폐간/발행금지"@ko .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( hso:StatusPublished hso:StatusSuspended hso:StatusConfiscated hso:StatusDiscontinued ) .
 
 hso:TemporalValidity a owl:Class ;
     rdfs:subClassOf time:ProperInterval ;
@@ -157,6 +202,13 @@ hso:RegulatoryRule a owl:Class ; rdfs:subClassOf hso:ActivityOrEvent ; rdfs:labe
 hso:WeatherObservation a owl:Class ; rdfs:subClassOf hso:EnvironmentalState ; rdfs:label "Weather Observation"@en , "기상 관측"@ko .
 hso:LightingProfile a owl:Class ; rdfs:subClassOf hso:EnvironmentalState ; rdfs:label "Lighting Profile"@en , "조도/조명 프로파일"@ko .
 hso:SurfaceProfile a owl:Class ; rdfs:subClassOf hso:EnvironmentalState ; rdfs:label "Surface Profile"@en , "노면/지표 프로파일"@ko .
+hso:ThermalProfile a owl:Class ; rdfs:subClassOf hso:EnvironmentalState ; rdfs:label "Thermal Profile"@en , "열환경 프로파일"@ko .
+hso:AcousticProfile a owl:Class ; rdfs:subClassOf hso:EnvironmentalState ; rdfs:label "Acoustic & Crowd Profile"@en , "음향·혼잡 프로파일"@ko .
+
+hso:ObjectState a owl:Class ;
+    rdfs:subClassOf hso:HistoricalEntity ;
+    rdfs:label "Object State Specification"@en , "객체 상태 명세"@ko ;
+    rdfs:comment "First-class state and state-transition specification bound to a MaterialObject and linked to change_state interactions."@en .
 
 # ==============================================================================
 # 4. SOURCE, EPISTEMIC STATUS, DATE SEMANTICS & LICENSE GOVERNANCE
@@ -316,6 +368,22 @@ hso:performsBehavior a owl:ObjectProperty ;
     rdfs:range hso:ActivityOrEvent ;
     rdfs:label "performs behavior"@en , "행동 수행"@ko .
 
+hso:followsMovementPath a owl:ObjectProperty ;
+    rdfs:subPropertyOf hso:performsBehavior ;
+    rdfs:domain hso:SocialActor ;
+    rdfs:range hso:MovementPattern ;
+    rdfs:label "follows movement path"@en , "이동 경로 귀속"@ko .
+
+hso:targetsObject a owl:ObjectProperty ;
+    rdfs:domain hso:ActivityOrEvent ;
+    rdfs:range hso:MaterialObject ;
+    rdfs:label "targets object"@en , "행동 대상 객체"@ko .
+
+hso:targetsSpace a owl:ObjectProperty ;
+    rdfs:domain hso:ActivityOrEvent ;
+    rdfs:range hso:SpatialEntity ;
+    rdfs:label "targets space"@en , "행동 대상 공간"@ko .
+
 hso:governsArchetype a owl:ObjectProperty ;
     rdfs:domain hso:GeneralizationRule ;
     rdfs:range hso:ArchitecturalArchetype ;
@@ -393,6 +461,93 @@ hso:usedByActor a owl:ObjectProperty ;
 hso:conflictsWith a owl:ObjectProperty , owl:SymmetricProperty ;
     rdfs:label "conflicts with"@en , "상충 관계"@ko .
 
+# First-class Structural Continuity, Function Binding, Statistical & Environment Links (v2.0)
+hso:replacesStructure a owl:ObjectProperty ;
+    rdfs:domain hso:BuiltStructure ;
+    rdfs:range hso:BuiltStructure ;
+    rdfs:label "replaces structure"@en , "선행 건축물 대체/개축"@ko ;
+    rdfs:comment "Links a rebuilt or succeeding structure to the earlier structure it replaced on the same lot, marking a structural discontinuity boundary."@en .
+
+hso:hasFunctionType a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain hso:InteractionFunction ;
+    rdfs:range hso:InteractionFunctionType ;
+    rdfs:label "has standard interaction function type"@en , "표준 상호작용 유형"@ko .
+
+hso:hasPublicationStatus a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain hso:MaterialObject ;
+    rdfs:range hso:PublicationStatus ;
+    rdfs:label "has publication status"@en , "간행/검열 상태"@ko .
+
+hso:hasState a owl:ObjectProperty ;
+    rdfs:domain hso:MaterialObject ;
+    rdfs:range hso:ObjectState ;
+    rdfs:label "has allowed object state"@en , "객체 상태 보유"@ko .
+
+hso:initialState a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf hso:hasState ;
+    rdfs:domain hso:MaterialObject ;
+    rdfs:range hso:ObjectState ;
+    rdfs:label "has initial object state"@en , "초기 객체 상태"@ko .
+
+hso:transitionsTo a owl:ObjectProperty ;
+    rdfs:domain hso:ObjectState ;
+    rdfs:range hso:ObjectState ;
+    rdfs:label "transitions to state"@en , "상태 전이 대상"@ko .
+
+hso:hasEnvironmentCondition a owl:ObjectProperty ;
+    rdfs:domain hso:SpatialEntity ;
+    rdfs:range hso:EnvironmentalState ;
+    rdfs:label "has per-space environment condition"@en , "공간별 환경 조건 보유"@ko .
+
+hso:hasWeatherObservation a owl:ObjectProperty ;
+    rdfs:subPropertyOf hso:hasEnvironmentCondition ;
+    rdfs:domain hso:SpatialEntity ;
+    rdfs:range hso:WeatherObservation ;
+    rdfs:label "has weather observation"@en , "기상 관측 보유"@ko .
+
+hso:hasLightingProfile a owl:ObjectProperty ;
+    rdfs:subPropertyOf hso:hasEnvironmentCondition ;
+    rdfs:domain hso:SpatialEntity ;
+    rdfs:range hso:LightingProfile ;
+    rdfs:label "has lighting profile"@en , "조도 프로파일 보유"@ko .
+
+hso:hasSurfaceProfile a owl:ObjectProperty ;
+    rdfs:subPropertyOf hso:hasEnvironmentCondition ;
+    rdfs:domain hso:SpatialEntity ;
+    rdfs:range hso:SurfaceProfile ;
+    rdfs:label "has surface profile"@en , "노면 프로파일 보유"@ko .
+
+hso:hasStatisticalObservation a owl:ObjectProperty ;
+    rdfs:domain hso:SpatialEntity ;
+    rdfs:range hso:StatisticalObservation ;
+    rdfs:label "has statistical observation"@en , "정량 통계 관측 보유"@ko .
+
+hso:relatedEvent a owl:ObjectProperty ;
+    rdfs:domain hso:HistoricalEntity ;
+    rdfs:range hso:HistoricalEvent ;
+    rdfs:label "related historical event"@en , "관련 역사 사건"@ko .
+
+hso:appliesToArchetype a owl:ObjectProperty ;
+    rdfs:domain hso:HistoricalEntity ;
+    rdfs:range hso:ArchitecturalArchetype ;
+    rdfs:label "applies to archetype"@en , "적용 건축 유형"@ko .
+
+hso:hasEvidenceGap a owl:ObjectProperty ;
+    rdfs:domain hso:HistoricalEntity ;
+    rdfs:range hso:EvidenceGap ;
+    rdfs:label "has evidence gap"@en , "사료 공백 보유"@ko ;
+    rdfs:comment "Links an entity or architectural part to a documented archival gap (e.g. exterior confirmed on map, interior undocumented)."@en .
+
+hso:hasState a owl:ObjectProperty ;
+    rdfs:domain hso:MaterialObject ;
+    rdfs:range hso:ObjectState ;
+    rdfs:label "has object state"@en , "객체 상태 보유"@ko .
+
+hso:hasEnvironmentCondition a owl:ObjectProperty ;
+    rdfs:domain hso:SpatialEntity ;
+    rdfs:range hso:EnvironmentalState ;
+    rdfs:label "has per-space environment condition"@en , "공간별 환경 조건 보유"@ko .
+
 # ==============================================================================
 # 7. DATATYPE PROPERTIES (Spatio-Temporal, Metric, Provenance, Governance)
 # ==============================================================================
@@ -423,6 +578,15 @@ hso:surfaceMaterial a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label 
 hso:trafficSide a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "traffic keep side (left|right)"@en .
 hso:signboardDirection a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "signboard reading direction (RTL|LTR|TTB)"@en .
 
+# Real GIS (WGS84 / EPSG:4326) & Historical Map Georeferencing
+hso:originLat a owl:DatatypeProperty ; rdfs:domain hso:TargetBlock ; rdfs:range xsd:decimal ; rdfs:label "block origin WGS84 latitude"@en , "대상 블록 기준 위도"@ko .
+hso:originLon a owl:DatatypeProperty ; rdfs:domain hso:TargetBlock ; rdfs:range xsd:decimal ; rdfs:label "block origin WGS84 longitude"@en , "대상 블록 기준 경도"@ko .
+hso:wgs84Lat a owl:DatatypeProperty ; rdfs:domain hso:SpatialEntity ; rdfs:range xsd:decimal ; rdfs:label "entity WGS84 latitude"@en , "실제 위도(WGS84)"@ko .
+hso:wgs84Lon a owl:DatatypeProperty ; rdfs:domain hso:SpatialEntity ; rdfs:range xsd:decimal ; rdfs:label "entity WGS84 longitude"@en , "실제 경도(WGS84)"@ko .
+hso:historicalMapId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "georeferenced historical map identifier"@en , "정합 고지도 식별자"@ko .
+hso:roadBearingDeg a owl:DatatypeProperty ; rdfs:domain hso:Road ; rdfs:range xsd:decimal ; rdfs:label "historical map road axis bearing (compass deg)"@en , "고지도 도로 축 방위각"@ko .
+hso:mapVerificationStatus a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "historical map verification status (map_footprint_confirmed|map_parcel_evidence_gap|map_derived_corridor|horizon_sightline)"@en , "고지도 정합 검증 상태"@ko .
+
 # Epistemic, Generalization & Verification metadata
 hso:confidenceScore a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "epistemic confidence score (0..1)"@en .
 hso:disclosureLabel a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "required UI disclosure badge (e.g. 추정, 복원)"@en .
@@ -445,7 +609,8 @@ hso:allowsCommercial a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:labe
 hso:allowsDerivative a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "derivative modification allowed"@en .
 hso:usesDerivative3DTexture a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "asset modifies source image into 3D texture"@en .
 hso:exposesRealPersonPII a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "asset exposes real historical person name or face"@en .
-hso:verificationLevel a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "source inspection depth (page_image|full_text|metadata_only|secondary_web)"@en .
+hso:verificationLevel a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "source inspection depth (page_image|visual_transcribed|full_text|metadata_only|unparsed_remote_image|secondary_web)"@en .
+hso:extractionMethod a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "Stage 2 extraction method (direct_text_parse|visual_map_transcription|vlm_multimodal_slot|cross_source_linked)"@en , "추출 방식"@ko .
 
 # Environment & Quantitative properties
 hso:tempAvgC a owl:DatatypeProperty ; rdfs:range xsd:decimal .
@@ -462,8 +627,70 @@ hso:priceText a owl:DatatypeProperty ; rdfs:range rdfs:Literal .
 hso:interactionType a owl:DatatypeProperty ; rdfs:range xsd:string .
 hso:interactionPayload a owl:DatatypeProperty ; rdfs:range rdfs:Literal .
 hso:renderZone a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "walkable|exterior_only|horizon_only|cutscene_only"@en .
-hso:varianceSpecJson a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "serialized structural variance bounds JSON"@en .
-hso:interiorSpecJson a owl:DatatypeProperty ; rdfs:range xsd:string .
-hso:facadeSpecJson a owl:DatatypeProperty ; rdfs:range xsd:string .
-hso:costumeSpecJson a owl:DatatypeProperty ; rdfs:range xsd:string .
-hso:behaviorSpecJson a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+# First-Class Normalized RDF Datatype Properties (v2.0 — replaces opaque JSON blobs)
+hso:storyCount a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "building story count"@en , "층수"@ko .
+hso:roofType a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "roof typology (giwa_gable|hipped|flat|slate|corrugated)"@en , "지붕 형태"@ko .
+hso:wallMaterial a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "wall construction material (red_brick|timber_plaster|stone|mud_plaster)"@en , "벽체 재질"@ko .
+hso:windowStyle a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "window style (changhoji_lattice|glass_sash|arched_glass)"@en , "창호 양식"@ko .
+hso:entranceType a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "entrance typology"@en , "출입구 양식"@ko .
+hso:signboardScript a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "signboard script system (hanja|hangul|mixed_hanja_hangul|japanese_kana_kanji)"@en , "간판 문자 체계"@ko .
+hso:signboardText a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "signboard inscription text"@en , "간판 문구"@ko .
+hso:interiorRoomName a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "interior room name"@en , "내부 실명"@ko .
+hso:circulationNote a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "interior or street circulation note"@en , "동선 특성"@ko .
+hso:productionProcessNote a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "cooking or crafting process description"@en , "조리/제작 과정"@ko .
+hso:hasStateVariant a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "interactive state variant token"@en , "상태 전환 변형"@ko .
+hso:discontinuityDomain a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "domain scope of a structural discontinuity event"@en , "단절 사건 적용 도메인"@ko .
+hso:luxBaseline a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "baseline illuminance (lux)"@en , "기준 조도(lux)"@ko .
+hso:surfaceCondition a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "road/ground surface condition (unpaved_earth|macadam|gravel|stone_paved)"@en , "노면 상태"@ko .
+hso:roadWidthM a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "surveyed total road width (m)"@en , "실측 도로 전폭(m)"@ko .
+hso:roadwayWidthM a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "surveyed carriageway width (m)"@en , "실측 차도폭(m)"@ko .
+hso:sidewalkWidthM a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "surveyed sidewalk width (m)"@en , "실측 보도폭(m)"@ko .
+hso:statCategory a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "statistical category (population|business|wage|price|transit|vehicle|venue|electricity|library)"@en , "통계 분류"@ko .
+hso:statTableId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "primary statistical table identifier (KOSIS tblId / NDL table)"@en , "원천 통계표 ID"@ko .
+hso:statYear a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "statistical observation year"@en , "통계 기준 연도"@ko .
+hso:statMonth a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "statistical observation month (1-12)"@en , "통계 기준 월"@ko .
+hso:statRegion a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "statistical observation region"@en , "통계 대상 지역"@ko .
+hso:statSubgroup a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "statistical demographic or industry subgroup"@en , "통계 세부 항목"@ko .
+hso:statValue a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "numeric statistical observation value"@en , "통계 수치"@ko .
+hso:statUnit a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "statistical unit (명|호|개소|원|전|대|일|m)"@en , "통계 단위"@ko .
+hso:transitTramsPassed a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "observed trams passed"@en .
+hso:transitBoarded a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "observed passengers boarded"@en .
+hso:transitAlighted a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "observed passengers alighted"@en .
+hso:transitThrough a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "observed through passengers"@en .
+hso:transitTotal a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "observed total transit passenger count"@en .
+hso:transitHoursCounted a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "survey duration in hours"@en .
+hso:gapCause a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "documented cause of archival evidence gap"@en , "사료 공백 원인"@ko .
+hso:gapMissingIssues a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "number of missing issues in evidence gap"@en , "결호 수"@ko .
+hso:publishOk a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:label "whether source/asset may be directly opened/published in public UI"@en , "공개 노출 가능 여부"@ko .
+hso:sourceTopic a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "primary archive subject/topic tag"@en , "원천 사료 주제 태그"@ko .
+hso:sourceDataset a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "raw manifest dataset identifier"@en , "원천 데이터셋 식별자"@ko .
+hso:sourceIssueDate a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "primary source publication/issue date"@en , "원천 사료 발행일"@ko .
+hso:archivePageRef a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "primary source page/column reference"@en , "원천 면·쪽 위치"@ko .
+hso:costumeCategory a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "costume garment category"@en , "복식 유형"@ko .
+hso:costumeColor a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "costume predominant color"@en , "복식 주색상"@ko .
+hso:materialComposition a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "material composition of object or garment"@en , "재질"@ko .
+
+# Export / World Adapter Canonical Naming Properties (Domain-Agnostic, aligned with PR #8 common-id-convention)
+hso:canonicalExportId a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "canonical external export ID (^[a-z][a-z0-9_]*$)"@en , "외부 출력 표준 ID"@ko .
+hso:glbAssetName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "target 3D GLB asset filename (<canonical_id>.glb)"@en , "3D GLB 에셋 파일명"@ko .
+hso:glbSubpartSuffix a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "3D GLB subpart suffix (e.g. __body, __roof, __signboard)"@en , "3D GLB 하위 파츠 접미사"@ko .
+hso:initialStateName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "initial discrete state token of an ObjectState"@en , "객체 초기 상태"@ko .
+hso:allowedStateName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "allowed discrete state token of an ObjectState"@en , "객체 허용 상태"@ko .
+
+# Object State & Per-Space Environment Condition Datatype Properties (v2.1 — Section 1-1)
+hso:stateKey a owl:DatatypeProperty ; rdfs:domain hso:ObjectState ; rdfs:range xsd:string ; rdfs:label "canonical object state identifier"@en , "객체 상태 키"@ko .
+hso:isInitialState a owl:DatatypeProperty ; rdfs:domain hso:ObjectState ; rdfs:range xsd:boolean ; rdfs:label "marks initial state of an object"@en , "초기 상태 여부"@ko .
+hso:transitionTrigger a owl:DatatypeProperty ; rdfs:domain hso:ObjectState ; rdfs:range xsd:string ; rdfs:label "interaction or temporal trigger for state transition"@en , "상태 전이 조건"@ko .
+hso:visualChangeSpec a owl:DatatypeProperty ; rdfs:domain hso:ObjectState ; rdfs:range rdfs:Literal ; rdfs:label "visual or appearance delta specification for rendering"@en , "외형 변화 명세"@ko .
+hso:lightSourceType a owl:DatatypeProperty ; rdfs:domain hso:LightingProfile ; rdfs:range xsd:string ; rdfs:label "primary illumination source (natural_daylight|incandescent_bulb|oil_lamp|street_electric_lamp)"@en , "광원 유형"@ko .
+hso:crowdDensityLevel a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "relative pedestrian/occupant density (low|moderate|high)"@en , "혼잡도 수준"@ko .
+hso:acousticNote a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "per-space acoustic environment specification"@en , "음향 환경 명세"@ko .
+hso:thermalNote a owl:DatatypeProperty ; rdfs:range rdfs:Literal ; rdfs:label "per-space thermal condition specification"@en , "열환경 명세"@ko .
+
+# Legacy serialized JSON properties (deprecated in v2.0; MUST NOT be populated in Fact KG)
+hso:varianceSpecJson a owl:DatatypeProperty ; owl:deprecated true ; rdfs:range xsd:string ; rdfs:label "DEPRECATED serialized structural variance bounds JSON"@en .
+hso:interiorSpecJson a owl:DatatypeProperty ; owl:deprecated true ; rdfs:range xsd:string ; rdfs:label "DEPRECATED interior JSON blob"@en .
+hso:facadeSpecJson a owl:DatatypeProperty ; owl:deprecated true ; rdfs:range xsd:string ; rdfs:label "DEPRECATED facade JSON blob"@en .
+hso:costumeSpecJson a owl:DatatypeProperty ; owl:deprecated true ; rdfs:range xsd:string ; rdfs:label "DEPRECATED costume JSON blob"@en .
+hso:behaviorSpecJson a owl:DatatypeProperty ; owl:deprecated true ; rdfs:range xsd:string ; rdfs:label "DEPRECATED behavior JSON blob"@en .
