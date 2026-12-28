@@ -75,6 +75,28 @@ function findMatchingCutscene(
   );
 }
 
+function formatPlacementChipLabel(
+  placement: WorldPlacementItem,
+  allPlacements: readonly WorldPlacementItem[],
+): string {
+  if (placement.placement_id === "item_book_nim__i_01") {
+    return "『님의 침묵』 · 중앙 평대";
+  }
+  if (placement.placement_id === "item_book_nim__i_02") {
+    return "『님의 침묵』 · 서가 진열본";
+  }
+  const sameEntity = allPlacements.filter(
+    (p) => p.entity_id === placement.entity_id,
+  );
+  if (sameEntity.length > 1) {
+    const idx = sameEntity.findIndex(
+      (p) => p.placement_id === placement.placement_id,
+    );
+    return `${placement.label_ko} · 위치 ${idx + 1}`;
+  }
+  return placement.label_ko;
+}
+
 const CORE_ASSET_IDS = ALL_WORLD_ASSETS.filter((a) => a.coreRequired).map(
   (a) => a.id,
 );
@@ -119,6 +141,10 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const [manifestModelStatuses, setManifestModelStatuses] = useState<
     Record<string, PlacementModelStatus>
   >({});
+  const [cameraSnapshot, setCameraSnapshot] = useState<{
+    pos: [number, number, number];
+    target: [number, number, number];
+  } | null>(null);
 
   const [parentEntered, setParentEntered] = useState(!isEmbedded);
 
@@ -410,7 +436,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
         const extPreset = buildBuildingCameraPreset(asset, "exterior");
         moveCameraTo(extPreset);
         setExteriorNotice(
-          `${asset.label_ko}은 외관 전용 건물(enterable: false)입니다. 실내 진입을 강제하지 않고 외관 시점으로 이동했습니다.`,
+          `${asset.label_ko}은 외관을 감상하는 건물입니다. 건물 앞 거리 시점으로 이동했습니다.`,
         );
         return;
       }
@@ -424,11 +450,18 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       moveCameraTo(buildBuildingCameraPreset(asset, "exterior"));
       if (!asset.enterable) {
         setExteriorNotice(
-          `${asset.label_ko}은 외관 중심 건물(enterable: false)입니다.`,
+          `${asset.label_ko}은 외관을 감상하는 건물입니다.`,
         );
       }
     },
     [moveCameraTo],
+  );
+
+  const handleCameraSettled = useCallback(
+    (pos: [number, number, number], target: [number, number, number]) => {
+      setCameraSnapshot({ pos, target });
+    },
+    [],
   );
 
   // Close inspector modal on Esc (when cutscene is not open)
@@ -564,8 +597,25 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     0,
   );
 
+  const standaloneGlbStatuses = Object.entries(manifestModelStatuses)
+    .map(([pid, st]) => `${pid}:${st}`)
+    .join(",");
+
   return (
-    <div className={`world-layout ${isEmbedded ? "world-layout--embedded" : ""}`}>
+    <div
+      className={`world-layout ${isEmbedded ? "world-layout--embedded" : ""}`}
+      data-manifest-status={manifestStatus}
+      data-glb-loaded={loadedGlbCount}
+      data-glb-total={ALL_WORLD_ASSETS.length}
+      data-core-loaded={coreAssetsAllLoaded ? "true" : "false"}
+      data-db-placements={placements.length}
+      data-glb-nodes={totalEmbeddedSelectableCount}
+      data-standalone-models={standaloneGlbStatuses}
+      data-active-place={activePlaceId ?? ""}
+      data-selected-placement={selected?.placement_id ?? ""}
+      data-camera-pos={cameraSnapshot ? cameraSnapshot.pos.join(",") : ""}
+      data-camera-target={cameraSnapshot ? cameraSnapshot.target.join(",") : ""}
+    >
       <header className="world-topbar">
         <div className="world-topbar-left">
           {isEmbedded ? (
@@ -580,20 +630,12 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
           </span>
           {manifestStatus === "error" && (
             <span className="world-preview-badge" role="status">
-              DB 매니페스트 미연결 · {manifestError}
+              사료 목록을 불러오지 못했습니다 · {manifestError}
             </span>
           )}
           {hasAnyGlbFailure && (
             <span className="world-preview-badge" role="alert">
-              GLB 로드 실패 {failedAssets.length + failedManifestPlacements.length}건
-              {failedAssets.length > 0
-                ? ` (${failedAssets.map(([id]) => id).slice(0, 2).join(", ")})`
-                : ""}
-            </span>
-          )}
-          {!hasAnyGlbFailure && coreAssetsAllLoaded && (
-            <span className="world-count-badge">
-              GLB {loadedGlbCount}/{ALL_WORLD_ASSETS.length} 로드됨
+              일부 3D 건물 불러오기 실패 ({failedAssets.length + failedManifestPlacements.length}건)
             </span>
           )}
         </div>
@@ -612,7 +654,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
               className="world-cutscene-btn"
               onClick={() => void handleRetryFailedLoads()}
             >
-              로드 재시도
+              다시 불러오기
             </button>
           )}
           <button
@@ -658,9 +700,6 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
               사진 출처
             </a>
           )}
-          <span className="world-count-badge">
-            DB 배치 {placements.length} · GLB 노드 {totalEmbeddedSelectableCount}
-          </span>
         </div>
       </header>
 
@@ -685,6 +724,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             onEmbeddedPlacements={handleEmbeddedPlacements}
             onModelStatusChange={handleModelStatusChange}
             onGlbError={handleGlbError}
+            onCameraSettled={handleCameraSettled}
             sceneReady={sceneReady}
             onFirstFrameVerified={handleFirstFrameVerified}
             onRenderLost={handleRenderLost}
@@ -767,6 +807,8 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
                     <button
                       key={p.placement_id}
                       type="button"
+                      data-placement-id={p.placement_id}
+                      data-entity-id={p.entity_id}
                       className={`world-quick-chip ${
                         selected?.placement_id === p.placement_id ? "active" : ""
                       }`}
@@ -788,7 +830,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
                         );
                       }}
                     >
-                      {p.label_ko} ({p.placement_id})
+                      {formatPlacementChipLabel(p, placements)}
                     </button>
                   ))}
                 {isInBookstore &&
@@ -841,18 +883,14 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             {failedAssets.length > 0 && (
               <div className="world-quickbar-row">
                 <span className="world-quickbar-label">
-                  실패 GLB:{" "}
-                  {failedAssets
-                    .map(([id]) => `${id} (${assetErrors[id] ?? "load error"})`)
-                    .slice(0, 2)
-                    .join(", ")}
+                  일부 3D 건물 불러오기에 실패했습니다 ({failedAssets.length}건)
                 </span>
                 <button
                   type="button"
                   className="world-quick-chip"
                   onClick={() => void handleRetryFailedLoads()}
                 >
-                  실패 GLB 로드 재시도
+                  다시 불러오기
                 </button>
               </div>
             )}

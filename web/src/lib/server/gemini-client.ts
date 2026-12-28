@@ -139,7 +139,7 @@ export class GeminiRestClient implements GeminiChatClient {
     // Build numbered allowed evidence items ([1], [2], ...) carrying id, period, scope, quote.
     const numberedEvidence: Array<{
       evidence_no: string;
-      kind: "claim" | "chunk";
+      kind: "claim" | "chunk" | "source_year_meta";
       claim_id: string | null;
       chunk_id: string | null;
       source_ids: string[];
@@ -147,6 +147,16 @@ export class GeminiRestClient implements GeminiChatClient {
       scope: string;
       quote: string;
     }> = [];
+
+    const hasDirectPubDateClaim = input.claims.some(
+      (c) =>
+        c.claim_type === "publication_date" ||
+        c.claim_type === "published_at" ||
+        /(발행|출간|출판|초판).*\d{4}년|\d{4}년.*(발행|출간|출판|초판)/.test(
+          c.statement_ko,
+        ),
+    );
+    const seenYearMetaSourceIds = new Set<string>();
 
     for (const c of input.claims) {
       const idx = numberedEvidence.length + 1;
@@ -170,6 +180,26 @@ export class GeminiRestClient implements GeminiChatClient {
         scope,
         quote: `${c.statement_ko} | 원문 요약: ${quote}`,
       });
+
+      if (!hasDirectPubDateClaim) {
+        for (const cit of c.citations) {
+          const yearLabel = cit.year_label?.trim();
+          if (yearLabel && !seenYearMetaSourceIds.has(cit.source_id)) {
+            seenYearMetaSourceIds.add(cit.source_id);
+            const metaIdx = numberedEvidence.length + 1;
+            numberedEvidence.push({
+              evidence_no: `[${metaIdx}]`,
+              kind: "source_year_meta",
+              claim_id: null,
+              chunk_id: null,
+              source_ids: [cit.source_id],
+              period: yearLabel,
+              scope: `source_biblio_year:${cit.source_id}`,
+              quote: `${cit.archive_name} 소장품 서지 연도: ${yearLabel}년 (정확한 발행 월·일은 별도 1차 발행일 기록 미연결)`,
+            });
+          }
+        }
+      }
     }
 
     for (const ch of input.chunks) {
@@ -222,6 +252,7 @@ export class GeminiRestClient implements GeminiChatClient {
     const formatGuide =
       `[출력 JSON 규칙]\n` +
       `- 시대경 Insight 문장은 kind="archive"로 작성하고, 질문에 직접 답하는 허용 근거의 source_ids와 해당 claim_id(있으면)만 포함한다. 질문과 무관한 근거는 억지로 인용하지 않는다.\n` +
+      `- 발행 시점·연도 질문에서 source_year_meta 근거만 있는 경우, 확인된 연도(예: 1926년)까지만 kind="archive"(claim_id=null, 해당 source_ids 포함)로 답하고, 월·일 등 1차 발행일 기록으로 직접 확인되지 않은 세부 시점은 kind="general_context"에서 미확인임을 분명히 밝힌다.\n` +
       `- Gemini TMI(배경 설명·추정 해석·확인 불가 안내)는 kind="general_context"로 작성하고 source_ids는 반드시 빈 배열([])로 둔다.\n` +
       `- 제공된 [허용된 근거 목록]에 없는 source_id나 claim_id는 절대 쓰지 않는다.`;
 
@@ -249,6 +280,15 @@ export class GeminiRestClient implements GeminiChatClient {
     const requestGenerate = async (modelName: string) => {
       const model = encodeURIComponent(modelName);
       const url = `${GEMINI_API_BASE}/${model}:generateContent`;
+      const generationConfig: Record<string, unknown> = {
+        temperature: 0.2,
+        responseMimeType: "application/json",
+        responseSchema: RESPONSE_SCHEMA,
+      };
+      if (modelName.startsWith("gemini-2.5")) {
+        // Disable hidden thinking tokens so structured RAG answers return within the 10s desktop budget.
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
       return this.fetchImpl(url, {
         method: "POST",
         headers: {
@@ -260,11 +300,7 @@ export class GeminiRestClient implements GeminiChatClient {
             parts: [{ text: SIDAEGYEONG_FIXED_SYSTEM_INSTRUCTION }],
           },
           contents,
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: "application/json",
-            responseSchema: RESPONSE_SCHEMA,
-          },
+          generationConfig,
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
         cache: "no-store",

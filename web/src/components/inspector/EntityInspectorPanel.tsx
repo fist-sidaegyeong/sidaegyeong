@@ -39,6 +39,46 @@ function formatRelationPredicate(predicate: string): string {
   }
 }
 
+function formatClaimTypeKo(claimType: string): string {
+  switch (claimType) {
+    case "author":
+    case "author_biblio":
+      return "저자";
+    case "publication_date":
+    case "published_at":
+      return "발행";
+    case "price":
+    case "retail_price":
+      return "정가";
+    case "sold_at_place":
+    case "sale_record":
+      return "판매 기록";
+    default:
+      return "기록";
+  }
+}
+
+function formatPlacementLocationKo(placementId: string): string {
+  if (placementId === "item_book_nim__i_01") return "책방 중앙 평대 진열본";
+  if (placementId === "item_book_nim__i_02") return "책방 서가 진열본";
+  const suffixMatch = /__i_(\d+)$/.exec(placementId);
+  if (suffixMatch) {
+    return `전시 위치 #${Number.parseInt(suffixMatch[1], 10)}`;
+  }
+  return "전시 배치";
+}
+
+function splitDisplayTitle(rawLabel: string): {
+  main: string;
+  companion: string | null;
+} {
+  const match = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(rawLabel.trim());
+  if (!match || !match[1].trim()) {
+    return { main: rawLabel.trim(), companion: null };
+  }
+  return { main: match[1].trim(), companion: match[2].trim() };
+}
+
 function formatPlaceLabel(placeId: string | null): string {
   switch (placeId) {
     case "place_bookstore":
@@ -47,12 +87,18 @@ function formatPlaceLabel(placeId: string | null): string {
       return "단성사";
     case "place_seolleongtang":
       return "설렁탕집";
+    case "place_seonsuljip":
     case "place_tavern":
       return "선술집";
+    case "place_night_market":
     case "place_nightmarket":
-      return "야시장";
+      return "종로 야시장";
     case "place_pawnshop":
       return "전당포";
+    case "place_hanok_modest":
+      return "서민 한옥";
+    case "place_hanok_intellectual":
+      return "지식인의 집";
     case "place_myeongwolgwan":
       return "명월관";
     case null:
@@ -359,13 +405,37 @@ export function EntityInspectorPanel({
   const firstArchiveUrl = allCitations.find((c) => c.locator.url)?.locator.url;
   const sceneYear = selected.scene_date.slice(0, 4) || "1926";
   const placeNameKo = formatPlaceLabel(card?.place_id ?? selected.place_id);
+  const placementLocationKo = formatPlacementLocationKo(selected.placement_id);
+  const displayTitle = splitDisplayTitle(card?.label_ko ?? selected.label_ko);
+  const verifiedSourceYear =
+    allCitations.find((c) => Boolean(c.year_label?.trim()))?.year_label?.trim() ??
+    null;
+  const verifiedYearArchive =
+    allCitations.find((c) => Boolean(c.year_label?.trim()))?.archive_name ??
+    null;
+  const hasDirectPubDateFact = Boolean(
+    card?.facts.some(
+      (f) =>
+        f.claim_type === "publication_date" ||
+        f.claim_type === "published_at" ||
+        /(발행|출간|출판|초판).*\d{4}년|\d{4}년.*(발행|출간|출판|초판)/.test(
+          f.statement_ko,
+        ),
+    ),
+  );
   const relationCount = card?.relations?.length ?? 0;
   const citationCount = allCitations.length;
   const isTabDisabled = (id: BookTabId) =>
     id !== "overview" && status !== "live";
 
   return (
-    <div className="hanji-book-shell" data-active-tab={activeTab}>
+    <div
+      className="hanji-book-shell"
+      data-active-tab={activeTab}
+      data-entity-id={selected.entity_id}
+      data-placement-id={selected.placement_id}
+      data-card-status={status}
+    >
       <div className="hanji-book">
         <div className="hanji-spine" aria-hidden="true" />
 
@@ -461,15 +531,11 @@ export function EntityInspectorPanel({
             </strong>
             <span>
               {currentMedia?.credit_line ??
-                (allCitations[0]?.credit_line || "승인 소장처 정보 미등록")}
+                (allCitations[0]?.credit_line || "소장처 정보 준비 중")}
             </span>
             <div className="hanji-plate-meta-row">
-              <span>
-                배치: <code className="hanji-code-inline">{selected.placement_id}</code>
-              </span>
-              <span>
-                물건: <code className="hanji-code-inline">{selected.entity_id}</code>
-              </span>
+              <span>{placementLocationKo}</span>
+              <span>{placeNameKo}</span>
             </div>
           </div>
         </aside>
@@ -534,22 +600,21 @@ export function EntityInspectorPanel({
               <div className="hanji-scroll-body">
                 <div className="hanji-title-block">
                   <div className="hanji-title-row">
-                    <h2 className="hanji-title">
-                      {card?.label_ko ?? selected.label_ko}
-                    </h2>
+                    <h2 className="hanji-title">{displayTitle.main}</h2>
+                    {displayTitle.companion && (
+                      <span className="hanji-title-companion">
+                        {displayTitle.companion}
+                      </span>
+                    )}
                   </div>
                   <div className="hanji-subtitle-meta">
                     <span>{placeNameKo}</span>
-                    {card && (
+                    <span>·</span>
+                    <span>{placementLocationKo}</span>
+                    {card && verifiedSourceYear && (
                       <>
                         <span>·</span>
-                        <span>
-                          {card.era_valid_from || card.era_valid_to
-                            ? `${card.era_valid_from ?? "?"} ~ ${card.era_valid_to ?? "계속"}`
-                            : "시기 미기재"}
-                        </span>
-                        <span>·</span>
-                        <span>저장 카드 (LLM 0회)</span>
+                        <span>소장 서지 {verifiedSourceYear}년</span>
                       </>
                     )}
                   </div>
@@ -557,7 +622,7 @@ export function EntityInspectorPanel({
 
                 {status === "loading" && (
                   <div className="hanji-state-note">
-                    저장된 사료 기록과 출처를 불러오는 중…
+                    사료 기록과 출처를 불러오는 중…
                   </div>
                 )}
 
@@ -565,37 +630,30 @@ export function EntityInspectorPanel({
                   <div className="hanji-state-note">
                     <strong>공개 불가 사료</strong>
                     <span>
-                      승인 대기 중이거나 철회(revoked)되어 열람할 수 없는
-                      사료입니다.
+                      현재 공개 범위에 포함되지 않아 열람할 수 없는 기록입니다.
                     </span>
                   </div>
                 )}
 
                 {status === "not_found" && (
                   <div className="hanji-state-note">
-                    <strong>사료 미연결 사물 (서비스 DB 미등록)</strong>
+                    <strong>사료 준비 중인 사물</strong>
                     <span>
-                      이 3D 사물(
-                      <code className="hanji-code-inline">{selected.entity_id}</code>{" "}
-                      / 배치{" "}
-                      <code className="hanji-code-inline">
-                        {selected.placement_id}
-                      </code>
-                      )은 1926년 경성 장면에 배치되어 있으나, 검수·승인된 사료
-                      카드가 아직 연결되지 않았습니다.
+                      1926년 경성 장면에 배치된 사물입니다. 검수된 사료 기록이
+                      연결되면 이곳에서 바로 열람하실 수 있습니다.
                     </span>
                     <span>
-                      모형 이름이 비슷하다는 이유만으로 다른 사료를 자동 연결하지
-                      않습니다.
+                      모형 이름이 비슷하다는 이유만으로 다른 사료를 임의로
+                      연결하지 않습니다.
                     </span>
                   </div>
                 )}
 
                 {status === "error" && (
                   <div className="hanji-state-note">
-                    <strong>사료 카드 로드 실패</strong>
+                    <strong>사료 기록을 불러오지 못했습니다</strong>
                     <span>
-                      {errorDetail ?? "사료 카드를 불러오지 못했습니다."}
+                      {errorDetail ?? "잠시 후 다시 시도해 주세요."}
                     </span>
                     <div>
                       <button
@@ -611,10 +669,18 @@ export function EntityInspectorPanel({
 
                 {status === "live" && card && (
                   <>
-                    {/* Verified Summary & Historical Facts */}
+                    {/* Curated Overview Summary & Verified Historical Facts */}
                     <div className="hanji-editorial-block">
                       {card.summary_ko && (
-                        <p className="hanji-lead-copy">{card.summary_ko}</p>
+                        <div className="hanji-summary-group">
+                          <div className="hanji-section-eyebrow">
+                            <span>전시 개요</span>
+                            {card.era_valid_from && (
+                              <span>기준 시점 {card.era_valid_from} 이후</span>
+                            )}
+                          </div>
+                          <p className="hanji-lead-copy">{card.summary_ko}</p>
+                        </div>
                       )}
                       {card.facts.length > 0 ? (
                         card.facts.map((fact) => (
@@ -623,7 +689,7 @@ export function EntityInspectorPanel({
                               <span className="hanji-stamp hanji-stamp--insight">
                                 시대경 Insight
                               </span>
-                              <span>{fact.claim_type}</span>
+                              <span>{formatClaimTypeKo(fact.claim_type)}</span>
                             </div>
                             <p className="hanji-lead-copy">
                               {fact.statement_ko}
@@ -632,7 +698,19 @@ export function EntityInspectorPanel({
                         ))
                       ) : (
                         <div className="hanji-state-note">
-                          등록된 1차 사료 사실이 아직 없습니다.
+                          연결된 1차 사료 사실이 아직 없습니다.
+                        </div>
+                      )}
+
+                      {verifiedSourceYear && !hasDirectPubDateFact && (
+                        <div className="hanji-date-scope-note">
+                          <strong>시기 근거 범위</strong>
+                          <span>
+                            {verifiedYearArchive ?? "연결된 소장처"} 서지 기록으로
+                            확인된 범위는 <strong>{verifiedSourceYear}년</strong>까지이며,
+                            카드 개요에 적힌 월·일 표기는 별도 1차 발행일 사료
+                            연결을 기다리는 참고 정보입니다.
+                          </span>
                         </div>
                       )}
                     </div>
@@ -697,7 +775,8 @@ export function EntityInspectorPanel({
                     {card.recommended_qa && card.recommended_qa.length > 0 && (
                       <div className="hanji-editorial-block">
                         <div className="hanji-section-eyebrow">
-                          <span>추천 질문 (검수 저장 · LLM 0회)</span>
+                          <span>자주 묻는 질문</span>
+                          <span>검수된 안내</span>
                         </div>
                         <div className="hanji-qa-list">
                           {card.recommended_qa.map((qa) => {
@@ -708,6 +787,7 @@ export function EntityInspectorPanel({
                                   type="button"
                                   className="hanji-qa-trigger"
                                   aria-expanded={isOpen}
+                                  data-qa-id={qa.qa_id}
                                   onClick={() =>
                                     setOpenQaId(isOpen ? null : qa.qa_id)
                                   }
@@ -729,7 +809,7 @@ export function EntityInspectorPanel({
                                           switchTab("chat");
                                         }}
                                       >
-                                        문장 수정해 질문하기 →
+                                        질문 이어가기 →
                                       </button>
                                     </div>
                                   </div>
@@ -748,7 +828,7 @@ export function EntityInspectorPanel({
               {status === "live" && card && (
                 <div className="hanji-quick-ask">
                   <span className="hanji-quick-ask-label">
-                    직접 질문 (Enter 또는 보내기 시 질문 면으로 전환해 실시간 검색)
+                    이 사물에 대해 더 물어보기
                   </span>
                   <form
                     className="hanji-ask-form"
@@ -832,6 +912,7 @@ export function EntityInspectorPanel({
                         return (
                           <article
                             key={cit.source_id}
+                            data-source-id={cit.source_id}
                             ref={(el) => {
                               sourceItemRefs.current[cit.source_id] = el;
                             }}
@@ -841,11 +922,8 @@ export function EntityInspectorPanel({
                               <strong>
                                 [{index + 1}] {cit.archive_name}
                                 {cit.title ? ` — ${cit.title}` : ""}
-                                {cit.year_label ? ` (${cit.year_label})` : ""}
+                                {cit.year_label ? ` (${cit.year_label}년)` : ""}
                               </strong>
-                              <code className="hanji-code-inline">
-                                {cit.source_id}
-                              </code>
                             </div>
                             {cit.excerpt_public && (
                               <blockquote className="hanji-quote">
@@ -904,24 +982,24 @@ export function EntityInspectorPanel({
                   {card.relations && card.relations.length > 0 ? (
                     <ul className="hanji-relation-list">
                       {card.relations.map((rel) => (
-                        <li key={rel.relation_id} className="hanji-relation-row">
+                        <li
+                          key={rel.relation_id}
+                          data-related-entity-id={rel.related_entity_id}
+                          className="hanji-relation-row"
+                        >
                           <span className="hanji-stamp hanji-stamp--neutral">
                             {formatRelationPredicate(rel.predicate)}
                           </span>
                           <strong>{rel.related_label_ko}</strong>
-                          <code className="hanji-code-inline">
-                            {rel.related_entity_id}
-                          </code>
                         </li>
                       ))}
                     </ul>
                   ) : (
                     <div className="hanji-state-note">
-                      <strong>관련 인물·사건 관계 미적재</strong>
+                      <strong>관련 인물·사건 기록 준비 중</strong>
                       <span>
-                        서비스 DB에 승인된 관련 인물·사건 관계가 아직 연결되지
-                        않았습니다. 확인되지 않은 관계를 임의로 생성하지
-                        않습니다.
+                        연결된 관련 인물·사건 기록이 아직 없습니다. 확인되지
+                        않은 관계는 임의로 표시하지 않습니다.
                       </span>
                     </div>
                   )}

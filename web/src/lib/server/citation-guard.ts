@@ -281,9 +281,26 @@ export function verifyAndFilterLlmSegments(params: {
         citations: verifiedCitations,
       });
     } else {
-      // Chunk-only path (no claim_id): never promoted to verified_primary.
+      // Chunk-only or source-year-metadata path (no claim_id): never promoted to verified_primary.
+      let safeText = text;
+      if (purePubDateQuestion && chunks.length === 0) {
+        const yearCitation = verifiedCitations.find((c) =>
+          Boolean(c.year_label && c.year_label.trim().length > 0),
+        );
+        if (!yearCitation) {
+          rejectedCitationsCount += verifiedCitations.length;
+          continue;
+        }
+        const verifiedYear = yearCitation.year_label!.trim();
+        // Prevent unverified month/day (e.g., "5월 20일") from sneaking into archive_answer when only year_label is verified.
+        const mentionsUnverifiedMonthOrDay =
+          /(?:\d{1,2}\s*월|\d{1,2}\s*일|\d{4}-\d{2})/.test(text);
+        if (mentionsUnverifiedMonthOrDay || !text.includes(verifiedYear)) {
+          safeText = `연결된 ${yearCitation.archive_name} 소장품 서지 정보에서는 연도가 ${verifiedYear}년으로 확인됩니다. 정확한 발행 월·일은 별도 1차 발행 기록이 연결되지 않아 단정할 수 없습니다.`;
+        }
+      }
       archiveAnswer.push({
-        text,
+        text: safeText,
         claim_id: null,
         evidence_level: "curated_or_estimated",
         ui_badge: toUiBadge("curated_or_estimated"),
