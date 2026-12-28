@@ -58,6 +58,16 @@ export interface WorldOpenCreditsMessage {
   spawnId: string;
 }
 
+export interface WorldProgressMessage {
+  type: "world:progress";
+  attemptId: string;
+  spawnId: string;
+  loaded: number;
+  total: number;
+  failedCount: number;
+  timestamp: number;
+}
+
 export interface WorldRequestFinishMessage {
   type: "world:requestFinish";
   attemptId: string;
@@ -68,6 +78,7 @@ export interface WorldRequestFinishMessage {
 
 export type IncomingWorldMessage =
   | WorldFirstFrameMessage
+  | WorldProgressMessage
   | WorldRenderLostMessage
   | WorldErrorMessage
   | WorldFirstControlMessage
@@ -273,6 +284,33 @@ export function validateWorldMessage(
         attemptId,
         spawnId,
         controlType,
+        timestamp,
+      },
+    };
+  }
+
+  if (type === "world:progress") {
+    const { loaded, total, failedCount, timestamp } = event.data;
+    if (
+      typeof loaded !== "number" ||
+      typeof total !== "number" ||
+      typeof failedCount !== "number" ||
+      typeof timestamp !== "number" ||
+      !Number.isFinite(loaded) ||
+      !Number.isFinite(total) ||
+      total <= 0
+    ) {
+      return { ok: false, reason: "invalid_progress_payload" };
+    }
+    return {
+      ok: true,
+      message: {
+        type: "world:progress",
+        attemptId,
+        spawnId,
+        loaded,
+        total,
+        failedCount,
         timestamp,
       },
     };

@@ -566,6 +566,11 @@ export function LandingMirrorExperience() {
   const [clientOrigin, setClientOrigin] = useState("");
   const [freshFinishArmed, setFreshFinishArmed] = useState(false);
   const [isRepeatVisitor, setIsRepeatVisitor] = useState(false);
+  const [worldLoadProgress, setWorldLoadProgress] = useState<{
+    loaded: number;
+    total: number;
+    failedCount: number;
+  } | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const worldLayerRef = useRef<HTMLDivElement | null>(null);
@@ -749,6 +754,13 @@ export function LandingMirrorExperience() {
             now,
           });
           break;
+        case "world:progress":
+          setWorldLoadProgress({
+            loaded: msg.loaded,
+            total: msg.total,
+            failedCount: msg.failedCount,
+          });
+          break;
         case "world:renderLost":
           dispatch({
             type: "WORLD_RENDER_LOST",
@@ -919,16 +931,19 @@ export function LandingMirrorExperience() {
   );
 
   const iframeSrc = useMemo(() => {
-    if (!clientOrigin || isStaticPreview) return "";
+    // Wait until the landing's first photo & title are ready before starting the 3D iframe,
+    // so Stage 0 GLB loading never competes with the initial landing paint.
+    if (!clientOrigin || !firstImageReady || isStaticPreview) return "";
     return buildEmbeddedWorldUrl(
       configuredWorldUrl,
       session.attemptId,
       JONGNO_SPAWN_ID,
       clientOrigin,
     );
-  }, [clientOrigin, isStaticPreview, configuredWorldUrl, session.attemptId]);
+  }, [clientOrigin, firstImageReady, isStaticPreview, configuredWorldUrl, session.attemptId]);
 
   const handleRetryWorld = useCallback(() => {
+    setWorldLoadProgress(null);
     const nextSeq = sessionRef.current.attemptSeq + 1;
     dispatch({
       type: "RETRY_WORLD",
@@ -941,6 +956,9 @@ export function LandingMirrorExperience() {
     const cur = sessionRef.current;
     const needsFreshAttempt =
       cur.worldStatus !== "ready" || !cur.firstFrameValid;
+    if (needsFreshAttempt) {
+      setWorldLoadProgress(null);
+    }
     dispatch({
       type: "RETURN_TO_JONGNO",
       newAttemptId: needsFreshAttempt
@@ -954,7 +972,9 @@ export function LandingMirrorExperience() {
     session.worldStatus === "error"
       ? "종로를 불러오지 못했습니다"
       : session.residentVisibleMs >= RESIDENT_MIN_VISIBLE_MS
-        ? "종로를 준비하고 있습니다"
+        ? worldLoadProgress && worldLoadProgress.total > 0
+          ? `종로 첫 장면을 준비하고 있습니다 (${Math.min(worldLoadProgress.loaded, worldLoadProgress.total)}/${worldLoadProgress.total})`
+          : "종로를 준비하고 있습니다"
         : "종로로 들어갑니다";
 
   // Lens interior awakens gently as the white organic brush circle closes (45% -> 100%)

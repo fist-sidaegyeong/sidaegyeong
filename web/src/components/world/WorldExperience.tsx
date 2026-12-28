@@ -6,8 +6,12 @@ import { WorldShell } from "./WorldShell.tsx";
 export function WorldExperience() {
   return (
     <WorldShell
-      renderSidePanel={(selected, onClose) => (
-        <EntityInspectorPanel selected={selected} onClose={onClose} />
+      renderSidePanel={(selected, onClose, onRevoked) => (
+        <EntityInspectorPanel
+          selected={selected}
+          onClose={onClose}
+          onRevoked={onRevoked}
+        />
       )}
     />
   );

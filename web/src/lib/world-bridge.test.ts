@@ -108,4 +108,45 @@ describe("world-bridge postMessage validation", () => {
     assert.match(embedded, /attemptId=att_2/);
     assert.match(embedded, /spawnId=jongno_danseongsa_start/);
   });
+
+  it("validates world:progress messages for Stage 0 loading indicators", () => {
+    const okRes = validateWorldMessage(
+      {
+        origin: "https://sidaegyeong.example",
+        source: fakeWindow,
+        data: {
+          type: "world:progress",
+          attemptId: "att_1_abc",
+          spawnId: JONGNO_SPAWN_ID,
+          loaded: 7,
+          total: 12,
+          failedCount: 0,
+          timestamp: 12345,
+        },
+      },
+      baseExpected,
+    );
+    assert.equal(okRes.ok, true);
+    if (okRes.ok) {
+      assert.equal(okRes.message.type, "world:progress");
+    }
+
+    const badRes = validateWorldMessage(
+      {
+        origin: "https://sidaegyeong.example",
+        source: fakeWindow,
+        data: {
+          type: "world:progress",
+          attemptId: "att_1_abc",
+          spawnId: JONGNO_SPAWN_ID,
+          loaded: 0,
+          total: 0,
+          failedCount: 0,
+          timestamp: 12345,
+        },
+      },
+      baseExpected,
+    );
+    assert.equal(badRes.ok, false);
+  });
 });
