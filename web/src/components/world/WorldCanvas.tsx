@@ -23,6 +23,7 @@ import type {
   DiurnalPhase,
   WorldPlacementItem,
 } from "../../types/sidaegyeong.ts";
+import { AutumnSkyDome } from "./AutumnSkyDome.tsx";
 import { NpcCrowdLayer } from "./NpcCrowdLayer.tsx";
 import { PlacementMesh, type PlacementModelStatus } from "./PlacementMesh.tsx";
 import {
@@ -531,9 +532,11 @@ export function WorldCanvas({
     [],
   );
 
-  const skyColor = isDay ? "#c9d7e3" : "#2c3a56";
-  const fogNear = isDay ? 140 : 115;
-  const fogFar = isDay ? 680 : 520;
+  // 1926-10-01 crystal-clear early-autumn sky fallback + clean far atmospheric perspective
+  const skyColor = isDay ? "#2d82e0" : "#112d66";
+  const fogColor = isDay ? "#8cc7f6" : "#234780";
+  const fogNear = isDay ? 320 : 280;
+  const fogFar = isDay ? 2100 : 1750;
   const exposure = isDay ? 1.04 : 1.18;
 
   return (
@@ -560,24 +563,25 @@ export function WorldCanvas({
     >
       <DiurnalRendererSync exposure={exposure} />
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, fogNear, fogFar]} />
+      <AutumnSkyDome diurnalPhase={diurnalPhase} />
+      <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
 
-      {/* 1926-10-01 clear early-autumn afternoon vs luminous twilight & warm gaslit 19:30 evening */}
+      {/* 1926-10-01 crystal-clear early-autumn afternoon vs cloudless luminous cobalt twilight & warm gaslit 19:30 evening */}
       <hemisphereLight
         args={[
-          isDay ? "#eef5ff" : "#92b0e8",
-          isDay ? "#7d6b56" : "#6d5843",
+          isDay ? "#8ecbff" : "#8cb8ff",
+          isDay ? "#857058" : "#6d5843",
           isDay ? 0.95 : 1.15,
         ]}
       />
       <ambientLight
-        intensity={isDay ? 0.38 : 0.62}
-        color={isDay ? "#fff7ea" : "#dde6f5"}
+        intensity={isDay ? 0.34 : 0.62}
+        color={isDay ? "#fff8ec" : "#dce8ff"}
       />
       <directionalLight
         position={isDay ? [85, 115, 65] : [-40, 60, -30]}
-        intensity={isDay ? 1.85 : 1.15}
-        color={isDay ? "#fff0d6" : "#c8dbf8"}
+        intensity={isDay ? 1.95 : 1.15}
+        color={isDay ? "#fff1d4" : "#c8dfff"}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
