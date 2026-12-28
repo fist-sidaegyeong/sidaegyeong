@@ -159,26 +159,56 @@ function FirstFrameReporter({
   return null;
 }
 
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+const MOVE_KEY_CODES = new Set([
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+  "KeyQ",
+  "KeyE",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ShiftLeft",
+  "ShiftRight",
+]);
+
 function CameraController({
   preset,
   nonce,
   isModalOpen,
+  isInterior,
   onCameraSettled,
 }: {
   preset: CameraPreset;
   nonce: number;
   isModalOpen: boolean;
+  isInterior: boolean;
   onCameraSettled?: (
     pos: [number, number, number],
     target: [number, number, number],
   ) => void;
 }) {
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const animatingRef = useRef(false);
   const initializedRef = useRef(false);
   const desiredPosRef = useRef(new Vector3(...preset.position));
   const desiredTargetRef = useRef(new Vector3(...preset.target));
+  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const wasMovingRef = useRef(false);
+  const forwardVecRef = useRef(new Vector3());
+  const rightVecRef = useRef(new Vector3());
+  const moveDeltaRef = useRef(new Vector3());
+  const worldUpRef = useRef(new Vector3(0, 1, 0));
 
   const reportCamera = () => {
     const t = controlsRef.current?.target ?? desiredTargetRef.current;
@@ -227,17 +257,146 @@ function CameraController({
     animatingRef.current = true;
   }, [preset, nonce, camera]);
 
-  // Snapshot current camera position on modal open/close transitions so exact restoration can be verified.
+  // Snapshot current camera position on modal open/close transitions and clear stuck keys.
   useEffect(() => {
+    if (isModalOpen) {
+      pressedKeysRef.current.clear();
+      wasMovingRef.current = false;
+    }
     reportCamera();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen]);
 
+  // WASD / Arrow keyboard exploration controls (works regardless of Korean/English IME via event.code)
+  useEffect(() => {
+    const clearKeys = () => {
+      if (pressedKeysRef.current.size > 0) {
+        pressedKeysRef.current.clear();
+        if (wasMovingRef.current) {
+          wasMovingRef.current = false;
+          reportCamera();
+        }
+      }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isModalOpen) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableKeyboardTarget(event.target)) return;
+      if (!MOVE_KEY_CODES.has(event.code)) return;
+
+      if (
+        event.code === "ArrowUp" ||
+        event.code === "ArrowDown" ||
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight"
+      ) {
+        event.preventDefault();
+      }
+      pressedKeysRef.current.add(event.code);
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (!MOVE_KEY_CODES.has(event.code)) return;
+      pressedKeysRef.current.delete(event.code);
+    };
+
+    const onCanvasPointerDown = () => {
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== gl.domElement) {
+        document.activeElement.blur();
+      }
+      window.focus();
+    };
+
+    const canvas = gl.domElement;
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearKeys);
+    document.addEventListener("visibilitychange", clearKeys);
+    canvas.addEventListener("pointerdown", onCanvasPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearKeys);
+      document.removeEventListener("visibilitychange", clearKeys);
+      canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, gl]);
+
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls || !animatingRef.current || isModalOpen) return;
+    if (!controls || isModalOpen) return;
 
-    const alpha = 1 - Math.exp(-Math.min(delta, 0.1) * 5.2);
+    const clampedDelta = Math.min(delta, 0.1);
+    const keys = pressedKeysRef.current;
+    const forwardInput =
+      (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) -
+      (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+    const strafeInput =
+      (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
+      (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+    const verticalInput =
+      (keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") ? 1 : 0);
+
+    if (forwardInput !== 0 || strafeInput !== 0 || verticalInput !== 0) {
+      animatingRef.current = false;
+      wasMovingRef.current = true;
+
+      const forward = forwardVecRef.current;
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+      if (forward.lengthSq() < 1e-6) {
+        forward.set(0, 0, -1);
+      } else {
+        forward.normalize();
+      }
+
+      const right = rightVecRef.current;
+      right.crossVectors(forward, worldUpRef.current).normalize();
+
+      const moveDelta = moveDeltaRef.current;
+      moveDelta.set(0, 0, 0);
+      if (forwardInput !== 0) moveDelta.addScaledVector(forward, forwardInput);
+      if (strafeInput !== 0) moveDelta.addScaledVector(right, strafeInput);
+      if (moveDelta.lengthSq() > 1) moveDelta.normalize();
+
+      const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+      const baseSpeed = isInterior ? 3.2 : 11.5;
+      const speed = sprint ? baseSpeed * 2.15 : baseSpeed;
+
+      moveDelta.multiplyScalar(speed * clampedDelta);
+      if (verticalInput !== 0) {
+        const verticalSpeed = isInterior ? 2.0 : 6.0;
+        moveDelta.y = verticalInput * verticalSpeed * clampedDelta;
+      }
+
+      const nextCamX = Math.max(-175, Math.min(175, camera.position.x + moveDelta.x));
+      const nextCamY = Math.max(0.55, Math.min(115, camera.position.y + moveDelta.y));
+      const nextCamZ = Math.max(-175, Math.min(175, camera.position.z + moveDelta.z));
+
+      const appliedX = nextCamX - camera.position.x;
+      const appliedY = nextCamY - camera.position.y;
+      const appliedZ = nextCamZ - camera.position.z;
+
+      camera.position.set(nextCamX, nextCamY, nextCamZ);
+      controls.target.set(
+        controls.target.x + appliedX,
+        Math.max(0.2, Math.min(110, controls.target.y + appliedY)),
+        controls.target.z + appliedZ,
+      );
+      controls.update();
+      return;
+    }
+
+    if (wasMovingRef.current) {
+      wasMovingRef.current = false;
+      reportCamera();
+    }
+
+    if (!animatingRef.current) return;
+
+    const alpha = 1 - Math.exp(-clampedDelta * 5.2);
     camera.position.lerp(desiredPosRef.current, alpha);
     controls.target.lerp(desiredTargetRef.current, alpha);
     controls.update();
@@ -427,6 +586,7 @@ export function WorldCanvas({
         preset={cameraPreset}
         nonce={cameraPresetNonce}
         isModalOpen={isModalOpen}
+        isInterior={activePlaceId !== null}
         onCameraSettled={onCameraSettled}
       />
 

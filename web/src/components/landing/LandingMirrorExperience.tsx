@@ -48,19 +48,19 @@ const ALL_PHOTO_KEYS: readonly TimelinePhotoKey[] = [
 ];
 
 const PREVIEW_CUT_TIME: Record<string, number> = {
-  "00": 0.2,
-  "01_draw": 2.6,
-  "01": 5.1,
-  "01b": 6.4,
-  "02": 7.7,
-  "03": 8.9,
-  "04": 10.3,
-  "05": 11.6,
-  "06": 12.9,
-  "07": 13.85,
-  "08": 15.0,
-  "08_expand": 17.0,
-  "09": 18.5,
+  "00": 0.1,
+  "01_draw": 1.5,
+  "01": 3.0,
+  "01b": 3.8,
+  "02": 4.7,
+  "03": 5.9,
+  "04": 7.3,
+  "05": 8.7,
+  "06": 10.1,
+  "07": 11.1,
+  "08": 12.3,
+  "08_expand": 14.1,
+  "09": 15.4,
 };
 
 const HANJA_CHARS = ["時", "代", "鏡"] as const;
@@ -96,33 +96,8 @@ function clamp01Local(n: number): number {
   return n;
 }
 
-/**
- * Shared organic hand-drawn contour in 240x240 space (and normalized 0..1
- * objectBoundingBox clipPath) so the transparent glass lens fills right up to
- * Rakkojae's crisp white brush circle with zero visible separate lens border.
- */
 const ORGANIC_RING_PATH_240 =
   "M 122 16 C 178 13, 222 58, 224 118 C 226 179, 176 226, 118 224 C 56 222, 14 176, 16 122 C 18 60, 66 19, 122 16 Z";
-
-const ORGANIC_CLIP_PATH_NORM =
-  "M 0.50833 0.06667 C 0.74167 0.05417, 0.92500 0.24167, 0.93333 0.49167 C 0.94167 0.74583, 0.73333 0.94167, 0.49167 0.93333 C 0.23333 0.92500, 0.05833 0.73333, 0.06667 0.50833 C 0.07500 0.25000, 0.27500 0.07917, 0.50833 0.06667 Z";
-
-function OrganicLensClipDefs() {
-  return (
-    <svg
-      width="0"
-      height="0"
-      aria-hidden="true"
-      style={{ position: "absolute", pointerEvents: "none" }}
-    >
-      <defs>
-        <clipPath id="sgOrganicLensClip" clipPathUnits="objectBoundingBox">
-          <path d={ORGANIC_CLIP_PATH_NORM} />
-        </clipPath>
-      </defs>
-    </svg>
-  );
-}
 
 /**
  * Crisp pure-white organic hand-brushed circle faithful to Rakkojae's minimal
@@ -259,7 +234,6 @@ function OpeningCalligraphyReveal({
             raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
           const topX = Math.min(115, charP * 145);
           const botX = Math.min(115, Math.max(0, (charP - 0.18) * 145));
-          const blurPx = (1 - charP) * 3.4;
           const dy = (1 - charP) * 6;
           const scale = 1.04 - 0.04 * charP;
 
@@ -271,7 +245,6 @@ function OpeningCalligraphyReveal({
                 opacity: clamp01Local(charP * 1.45),
                 clipPath: `polygon(0% 0%, ${topX.toFixed(1)}% 0%, ${botX.toFixed(1)}% 100%, 0% 100%)`,
                 WebkitClipPath: `polygon(0% 0%, ${topX.toFixed(1)}% 0%, ${botX.toFixed(1)}% 100%, 0% 100%)`,
-                filter: blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "none",
                 transform: `translate3d(0, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
               }}
             >
@@ -353,14 +326,10 @@ function GlassLensOverlaySvg({
           y2="100%"
         >
           <stop offset="0%" stopColor="rgba(255, 255, 255, 0)" />
-          <stop offset="52%" stopColor="rgba(255, 255, 255, 0.42)" />
-          <stop offset="86%" stopColor="rgba(255, 255, 255, 0.62)" />
+          <stop offset="52%" stopColor="rgba(255, 255, 255, 0.3)" />
+          <stop offset="86%" stopColor="rgba(255, 255, 255, 0.44)" />
           <stop offset="100%" stopColor="rgba(255, 255, 255, 0)" />
         </linearGradient>
-
-        <filter id="sgGlassBlur" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3.0" />
-        </filter>
       </defs>
 
       {/* Subtle borderless convex light sheen */}
@@ -369,22 +338,20 @@ function GlassLensOverlaySvg({
       {/* Dynamic optical specular reflection shifting slightly on era transitions */}
       <g
         style={{
-          transform: `translate(${glintShiftX.toFixed(2)}px, ${glintShiftY.toFixed(2)}px)`,
+          transform: `translate3d(${glintShiftX.toFixed(2)}px, ${glintShiftY.toFixed(2)}px, 0)`,
           opacity: sheenOpacity,
         }}
       >
         <path
           d="M 54 88 C 60 60, 81 42, 106 39 C 113 38, 117 45, 114 55 C 111 66, 105 73, 95 78 C 81 84, 71 90, 62 96 C 55 100, 52 94, 54 88 Z"
           fill="url(#sgSpecularTopLeft)"
-          filter="url(#sgGlassBlur)"
         />
         <path
           d="M 158 40 C 176 49, 190 64, 197 82"
           fill="none"
-          stroke="rgba(255, 255, 255, 0.34)"
+          stroke="rgba(255, 255, 255, 0.24)"
           strokeWidth="2.4"
           strokeLinecap="round"
-          filter="url(#sgGlassBlur)"
         />
       </g>
 
@@ -393,9 +360,8 @@ function GlassLensOverlaySvg({
         d="M 136 208 C 171 202, 199 177, 209 144"
         fill="none"
         stroke="url(#sgCausticBottomRight)"
-        strokeWidth="6.2"
+        strokeWidth="5.2"
         strokeLinecap="round"
-        filter="url(#sgGlassBlur)"
       />
     </svg>
   );
@@ -561,6 +527,7 @@ export function LandingMirrorExperience() {
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [firstImageReady, setFirstImageReady] = useState(false);
+  const [allImagesReady, setAllImagesReady] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [clientOrigin, setClientOrigin] = useState("");
@@ -576,6 +543,8 @@ export function LandingMirrorExperience() {
   const worldLayerRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const allImagesReadyRef = useRef(allImagesReady);
+  allImagesReadyRef.current = allImagesReady;
 
   // Detect client origin, prefers-reduced-motion, and repeat-visitor status
   useEffect(() => {
@@ -620,29 +589,50 @@ export function LandingMirrorExperience() {
     }
   }, [skipIntroParam, isStaticPreview, session.phase, handleSkipIntro]);
 
-  // Preload all 6 verified images immediately so transitions start once 2026 is visible
+  // Preload and decode all 6 verified era images BEFORE 3D world starts,
+  // so every era crossfade renders instantly at 60fps without network or decode stutter.
   useEffect(() => {
     let cancelled = false;
-    const first = new Image();
-    first.onload = () => {
-      if (!cancelled) setFirstImageReady(true);
-    };
-    first.onerror = () => {
-      if (!cancelled) setFirstImageReady(true);
-    };
-    first.src = PHOTO_SRC["2026"];
-    if (first.complete) {
-      setFirstImageReady(true);
-    }
 
-    for (const key of ALL_PHOTO_KEYS) {
-      if (key === "2026") continue;
-      const img = new Image();
-      img.src = PHOTO_SRC[key];
-    }
+    const loadAndDecode = (src: string): Promise<void> =>
+      new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = "async";
+        const done = () => {
+          if (typeof img.decode === "function") {
+            img.decode().catch(() => {}).finally(resolve);
+          } else {
+            resolve();
+          }
+        };
+        img.onload = done;
+        img.onerror = () => resolve();
+        img.src = src;
+        if (img.complete) done();
+      });
+
+    void loadAndDecode(PHOTO_SRC["2026"]).then(() => {
+      if (!cancelled) setFirstImageReady(true);
+    });
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setFirstImageReady(true);
+        setAllImagesReady(true);
+      }
+    }, 4500);
+
+    void Promise.all(ALL_PHOTO_KEYS.map((key) => loadAndDecode(PHOTO_SRC[key]))).then(() => {
+      window.clearTimeout(fallbackTimer);
+      if (!cancelled) {
+        setFirstImageReady(true);
+        setAllImagesReady(true);
+      }
+    });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(fallbackTimer);
     };
   }, []);
 
@@ -800,6 +790,7 @@ export function LandingMirrorExperience() {
   }, [expectedWorldOrigin, isStaticPreview]);
 
   // Notify embedded world once parent actually uncovers it (entered -> true)
+  // and immediately transfer keyboard focus so WASD / arrow controls work without an extra click.
   useEffect(() => {
     if (!session.entered || !expectedWorldOrigin) return;
     if (session.phase === "world") {
@@ -811,6 +802,11 @@ export function LandingMirrorExperience() {
         },
         expectedWorldOrigin,
       );
+      const focusId = window.requestAnimationFrame(() => {
+        iframeRef.current?.focus();
+        iframeRef.current?.contentWindow?.focus();
+      });
+      return () => window.cancelAnimationFrame(focusId);
     } else if (session.phase === "after_walk") {
       iframeRef.current?.contentWindow?.postMessage(
         {
@@ -828,22 +824,6 @@ export function LandingMirrorExperience() {
     session.entryCount,
     expectedWorldOrigin,
   ]);
-
-  // Long-wait timeout guard per attempt (never opens world on timeout; offers retry)
-  useEffect(() => {
-    if (
-      isStaticPreview ||
-      session.entered ||
-      session.worldStatus !== "preparing"
-    ) {
-      return;
-    }
-    const attemptId = session.attemptId;
-    const timer = window.setTimeout(() => {
-      dispatch({ type: "WORLD_TIMEOUT", attemptId, now: Date.now() });
-    }, WORLD_LOAD_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
-  }, [isStaticPreview, session.attemptId, session.entered, session.worldStatus]);
 
   // Mark retry iframe mounted so rapid duplicate retries are prevented cleanly
   useEffect(() => {
@@ -873,12 +853,17 @@ export function LandingMirrorExperience() {
       if (cur.isTabVisible) {
         if (cur.phase === "story") {
           setElapsedSec((prev) => {
-            const next = prev + deltaMs / 1000;
-            if (next >= storyLimit) {
+            const candidate = prev + deltaMs / 1000;
+            // Hold briefly right before the first era crossfade (5.1s) if the remaining 5 era photos
+            // are still decoding on a slow connection, so every photo transition is guaranteed visible.
+            if (!reducedMotion && !allImagesReadyRef.current && candidate >= 5.0) {
+              return Math.min(prev, 5.0);
+            }
+            if (candidate >= storyLimit) {
               dispatch({ type: "STORY_REACHED_RESIDENT", now: Date.now() });
               return storyLimit;
             }
-            return next;
+            return candidate;
           });
         } else if (cur.phase === "resident") {
           dispatch({
@@ -930,17 +915,45 @@ export function LandingMirrorExperience() {
     [effectiveElapsedSec, previewCut, reducedMotion],
   );
 
+  // Defer mounting the heavy 3D /world iframe (45 GLBs + Draco + WebGL) until
+  // the 6-era photo rewind has arrived at 1926 (cut 08 / 08_expand / resident)
+  // or the user skips the intro, so landing photo transitions run at full 60fps.
+  const shouldMountWorld =
+    !isStaticPreview &&
+    Boolean(clientOrigin) &&
+    firstImageReady &&
+    (skipIntroParam ||
+      session.phase !== "story" ||
+      frame.cut === "08" ||
+      frame.cut === "08_expand" ||
+      frame.cut === "09");
+
   const iframeSrc = useMemo(() => {
-    // Wait until the landing's first photo & title are ready before starting the 3D iframe,
-    // so Stage 0 GLB loading never competes with the initial landing paint.
-    if (!clientOrigin || !firstImageReady || isStaticPreview) return "";
+    if (!shouldMountWorld) return "";
     return buildEmbeddedWorldUrl(
       configuredWorldUrl,
       session.attemptId,
       JONGNO_SPAWN_ID,
       clientOrigin,
     );
-  }, [clientOrigin, firstImageReady, isStaticPreview, configuredWorldUrl, session.attemptId]);
+  }, [shouldMountWorld, configuredWorldUrl, session.attemptId, clientOrigin]);
+
+  // Long-wait timeout guard per attempt (starts only once the 3D iframe actually mounts)
+  useEffect(() => {
+    if (
+      !iframeSrc ||
+      isStaticPreview ||
+      session.entered ||
+      session.worldStatus !== "preparing"
+    ) {
+      return;
+    }
+    const attemptId = session.attemptId;
+    const timer = window.setTimeout(() => {
+      dispatch({ type: "WORLD_TIMEOUT", attemptId, now: Date.now() });
+    }, WORLD_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [iframeSrc, isStaticPreview, session.attemptId, session.entered, session.worldStatus]);
 
   const handleRetryWorld = useCallback(() => {
     setWorldLoadProgress(null);
@@ -1047,14 +1060,10 @@ export function LandingMirrorExperience() {
       : frame.prevInnerPhoto
         ? (1 - frame.crossfadeProgress) * 1.4
         : (0.5 - frame.eraLocalProgress) * 0.9;
-  const currLensBlurPx = frame.prevInnerPhoto
-    ? (1 - frame.crossfadeProgress) * 3.4
-    : 0;
   const prevLensScale =
     frame.prevInnerPhoto === "2026"
       ? outerCameraScale + 0.02 + 0.06 * frame.crossfadeProgress
       : 1.05 + 0.09 * frame.crossfadeProgress;
-  const prevLensBlurPx = frame.crossfadeProgress * 3.0;
 
   const ringProgressStyle = {
     "--ring-progress": String(frame.ringTransitionProgress),
@@ -1069,7 +1078,6 @@ export function LandingMirrorExperience() {
       data-cut={frame.cut}
       data-attempt-id={session.attemptId}
     >
-      <OrganicLensClipDefs />
       {/* Parallel real-size 3D Jongno world mounted beneath the landing curtain */}
       {!isStaticPreview && iframeSrc && (
         <div
@@ -1168,13 +1176,6 @@ export function LandingMirrorExperience() {
             <div className="outer-dim" />
             <div className="outer-scrim-left" />
             <div className="outer-vignette" />
-            {/* Subtle Holodomor-inspired archival film grain overlay */}
-            <div
-              className="film-grain-layer"
-              style={{
-                opacity: 0.045 + frame.eraProgress * 0.035,
-              }}
-            />
           </div>
 
           {/* Top-Left Rakkojae-style Brand Header (minimal, zero "서울에서 경성으로") */}
@@ -1229,57 +1230,61 @@ export function LandingMirrorExperience() {
                   style={{ opacity: lensAwakenProgress }}
                   aria-hidden="true"
                 >
-                  {/* Full-viewport photo stage counter-scaled against aperture expansion so photo scale stays monotonic */}
+                  {/* Full-viewport photo stage with all 6 era photos persistently mounted for zero-flicker GPU crossfade */}
                   <div
                     className="mirror-photo-viewport"
                     style={{
-                      transform: `translate(-50%, calc(-50% + ${anchorOffsetVh}vh)) scale(${(1 / frameApertureScale).toFixed(5)})`,
+                      transform: `translate3d(-50%, calc(-50% + ${anchorOffsetVh}vh), 0) scale(${(1 / frameApertureScale).toFixed(5)})`,
                     }}
                   >
-                    {frame.prevInnerPhoto && (
-                      <img
-                        src={PHOTO_SRC[frame.prevInnerPhoto]}
-                        alt=""
-                        className="mirror-photo mirror-photo--prev"
-                        style={{
-                          opacity: 1 - frame.crossfadeProgress,
-                          transform: `scale(${prevLensScale.toFixed(4)})`,
-                          filter:
-                            prevLensBlurPx > 0.1
-                              ? `blur(${prevLensBlurPx.toFixed(2)}px)`
-                              : "none",
-                        }}
-                      />
-                    )}
-                    <img
-                      src={PHOTO_SRC[frame.innerPhoto]}
-                      alt=""
-                      className={`mirror-photo mirror-photo--curr ${
-                        frame.innerPhoto === "1926" ? "is-mono" : ""
-                      }`}
-                      style={{
-                        opacity: frame.prevInnerPhoto
+                    {ALL_PHOTO_KEYS.map((photoKey) => {
+                      const isCurr = frame.innerPhoto === photoKey;
+                      const isPrev = frame.prevInnerPhoto === photoKey;
+                      const opacity = isCurr
+                        ? frame.prevInnerPhoto
                           ? frame.crossfadeProgress
-                          : 1,
-                        transform: `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`,
-                        filter:
-                          frame.innerPhoto === "1926"
-                            ? currLensBlurPx > 0.1
-                              ? `grayscale(100%) contrast(1.06) brightness(0.92) blur(${currLensBlurPx.toFixed(2)}px)`
-                              : "grayscale(100%) contrast(1.06) brightness(0.92)"
-                            : currLensBlurPx > 0.1
-                              ? `blur(${currLensBlurPx.toFixed(2)}px)`
-                              : "none",
-                      }}
-                    />
+                          : 1
+                        : isPrev
+                          ? 1 - frame.crossfadeProgress
+                          : 0;
+                      const transform = isCurr
+                        ? `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`
+                        : isPrev
+                          ? `scale(${prevLensScale.toFixed(4)})`
+                          : "scale(1.04)";
+                      return (
+                        <img
+                          key={photoKey}
+                          src={PHOTO_SRC[photoKey]}
+                          alt=""
+                          loading="eager"
+                          decoding="async"
+                          className={`mirror-photo ${
+                            isCurr
+                              ? "mirror-photo--curr"
+                              : isPrev
+                                ? "mirror-photo--prev"
+                                : "mirror-photo--standby"
+                          } ${photoKey === "1926" ? "is-mono" : ""}`}
+                          style={{
+                            opacity,
+                            transform,
+                            zIndex: isCurr ? 2 : isPrev ? 1 : 0,
+                            visibility: opacity > 0.001 ? "visible" : "hidden",
+                          }}
+                        />
+                      );
+                    })}
                   </div>
-                  <GlassLensOverlaySvg
-                    transitionPulse={frame.transitionPulse}
-                    opacity={glassSheenOpacity}
-                  />
                 </div>
 
-                {/* Pure crisp white Rakkojae organic brush circle drawn over 3.0s */}
+                {/* Borderless glass sheen aligned 1:1 with the 240x240 organic brush contour */}
+                <GlassLensOverlaySvg
+                  transitionPulse={frame.transitionPulse}
+                  opacity={glassSheenOpacity}
+                />
+
+                {/* Pure crisp white Rakkojae organic brush circle */}
                 <RakkojaeOrganicRingSvg
                   isMirror={frame.cut !== "01"}
                   drawProgress={frame.circleDrawProgress}
