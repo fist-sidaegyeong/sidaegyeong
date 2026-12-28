@@ -79,6 +79,12 @@ export function EntityChatDrawer({
   const inFlightRef = useRef(false);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [turns, loading]);
 
   // Cancel in-flight requests and reset stateless drawer history on placement change or unmount
   useEffect(() => {
@@ -186,6 +192,7 @@ export function EntityChatDrawer({
       if (reqId === requestIdRef.current) {
         inFlightRef.current = false;
         setLoading(false);
+        setTimeout(() => inputRef.current?.focus(), 0);
       }
     }
   }
@@ -254,6 +261,7 @@ export function EntityChatDrawer({
             <span>사료와 지식그래프를 확인하는 중…</span>
           </div>
         )}
+        <div ref={messagesEndRef} />
       </div>
 
       <div className="chat-quick-prompts">
@@ -278,11 +286,17 @@ export function EntityChatDrawer({
         }}
       >
         <input
+          ref={inputRef}
           type="text"
           className="chat-input"
           placeholder="이 사물에 대해 질문하세요…"
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") {
+              e.stopPropagation();
+            }
+          }}
           disabled={loading}
           maxLength={1000}
         />

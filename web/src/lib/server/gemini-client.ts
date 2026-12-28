@@ -62,7 +62,7 @@ export class GeminiRestClient implements GeminiChatClient {
     this.chatModel = options.chatModel?.trim() || DEFAULT_GEMINI_CHAT_MODEL;
     this.embeddingModel =
       options.embeddingModel?.trim() || DEFAULT_GEMINI_EMBEDDING_MODEL;
-    this.timeoutMs = options.timeoutMs ?? 15_000;
+    this.timeoutMs = options.timeoutMs ?? 45_000;
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
@@ -152,31 +152,35 @@ export class GeminiRestClient implements GeminiChatClient {
       })),
     };
 
+    // Never pass client-supplied assistant text back as grounded evidence,
+    // and pack prior user questions into a single user turn so Gemini API never
+    // receives invalid consecutive `role: "user"` messages.
+    const priorUserQuestions = (input.history ?? [])
+      .filter((turn) => turn.role === "user" && turn.content.trim().length > 0)
+      .slice(-6)
+      .map((turn, idx) => `${idx + 1}. ${turn.content.trim()}`);
+
+    const historySection =
+      priorUserQuestions.length > 0
+        ? `[이전 질문 맥락]\n${priorUserQuestions.join("\n")}\n\n`
+        : "";
+
     const contents: Array<{
       role: "user" | "model";
       parts: Array<{ text: string }>;
-    }> = [];
-
-    // Never pass client-supplied assistant text back as grounded evidence.
-    // Only keep prior user questions for conversational context.
-    for (const turn of (input.history ?? []).slice(-6)) {
-      if (turn.role !== "user") continue;
-      contents.push({
+    }> = [
+      {
         role: "user",
-        parts: [{ text: turn.content }],
-      });
-    }
-
-    contents.push({
-      role: "user",
-      parts: [
-        {
-          text:
-            `[근거 사료 데이터]\n${JSON.stringify(evidenceContext, null, 2)}\n\n` +
-            `[사용자 질문]\n${input.question}`,
-        },
-      ],
-    });
+        parts: [
+          {
+            text:
+              `[근거 사료 데이터]\n${JSON.stringify(evidenceContext, null, 2)}\n\n` +
+              historySection +
+              `[사용자 질문]\n${input.question}`,
+          },
+        ],
+      },
+    ];
 
     const res = await this.fetchImpl(url, {
       method: "POST",
