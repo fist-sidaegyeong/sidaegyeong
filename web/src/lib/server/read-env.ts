@@ -18,8 +18,11 @@ export function getReadApiDepsFromEnv(
   const supabaseUrl = env.SUPABASE_URL?.trim() ?? "";
   const readKey = env.SUPABASE_SERVICE_READ_KEY?.trim() ?? "";
 
+  const isValidReadKey =
+    readKey.length > 0 && !readKey.startsWith("sb_publishable_");
+
   const repository =
-    supabaseUrl.startsWith("https://") && readKey.length > 0
+    supabaseUrl.startsWith("https://") && isValidReadKey
       ? new SupabaseReadRepository({
           supabaseUrl,
           serviceReadKey: readKey,

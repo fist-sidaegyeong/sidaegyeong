@@ -13,7 +13,12 @@ import {
   handleGetWorldManifest,
   type ReadApiDeps,
 } from "./read-service.ts";
-import type { ReadRepository } from "./read-store.ts";
+import {
+  buildSupabaseReadHeaders,
+  SupabaseReadRepository,
+  type ReadRepository,
+} from "./read-store.ts";
+import { buildPublicCdnUrl } from "./r2-signer.ts";
 import type {
   DbClaimEvidenceRow,
   DbClaimRow,
@@ -151,12 +156,19 @@ class InMemoryReadRepository implements ReadRepository {
     const set = new Set(mediaIds);
     return this.db.public_media.filter((m) => set.has(m.media_id));
   }
+
+  async listPublishedCutscenes(): Promise<DbPublicMediaRow[]> {
+    this.guard();
+    return this.db.public_media.filter(
+      (m) => m.media_type === "cutscene" && m.publish_ok && !m.revoked_at,
+    );
+  }
 }
 
 const TEST_R2_CONFIG: R2SignerConfig = {
   accountId: "testacct123",
   bucketName: "sidaegyeong-media",
-  publicBaseUrl: "https://media.example.com",
+  publicBaseUrl: "https://cdn.sidaegyeong.test",
   accessKeyId: "AKIA_TEST_KEY",
   secretAccessKey: "TEST_SECRET_DO_NOT_LEAK",
   signedUrlTtlSeconds: 300,
@@ -657,7 +669,7 @@ describe("PR 4/8 read-only APIs (health, manifest, entities)", () => {
     assert.notDeepEqual(copies[0].position, copies[1].position);
     assert.equal(
       copies[0].glb_url,
-      "https://media.example.com/glb/item_book_nim.v1.glb",
+      "https://cdn.sidaegyeong.test/glb/item_book_nim.v1.glb",
     );
     assert.equal(copies[0].has_glb, true);
     const pole = body.placements.find((p) => p.entity_id === "item_street_pole")!;
@@ -868,5 +880,178 @@ describe("PR 4/8 read-only APIs (health, manifest, entities)", () => {
     );
     assert.ok(signed);
     assert.ok(signed.includes("X-Amz-Expires=300"));
+    assert.equal(
+      buildPublicCdnUrl("https://media.example.com", "glb/item_book_nim.v1.glb"),
+      null,
+    );
+  });
+
+  it("sends sb_secret_ only in apikey header (never Bearer) and rejects sb_publishable_", async () => {
+    const readKey = "sb_secret_synthetic_read_only_key";
+    const headers = buildSupabaseReadHeaders(readKey);
+    assert.equal(headers.apikey === readKey, true);
+    assert.equal("Authorization" in headers, false);
+
+    assert.throws(
+      () =>
+        new SupabaseReadRepository({
+          supabaseUrl: "https://proj.supabase.co",
+          serviceReadKey: "sb_publishable_wrong_key",
+        }),
+      /SUPABASE_SERVICE_READ_KEY/,
+    );
+
+    const publishableDeps = getReadApiDepsFromEnv({
+      SUPABASE_URL: "https://proj.supabase.co",
+      SUPABASE_SERVICE_READ_KEY: "sb_publishable_wrong_key",
+    });
+    assert.equal(publishableDeps.repository, null);
+
+    let capturedUrl = "";
+    let hasApiKey = false;
+    let hasAuthHeader = false;
+    const store = new SupabaseReadRepository({
+      supabaseUrl: "https://proj.supabase.co/rest/v1/",
+      serviceReadKey: readKey,
+      fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        capturedUrl = typeof input === "string" ? input : input.toString();
+        const hdrs = (init?.headers ?? {}) as Record<string, string>;
+        hasApiKey = hdrs.apikey === readKey;
+        hasAuthHeader = "Authorization" in hdrs || "authorization" in hdrs;
+        return new Response("[]", {
+          status: 200,
+          headers: { "content-range": "0-0/0" },
+        });
+      }) as typeof fetch,
+    });
+    const count = await store.getApprovedChunksCount();
+    assert.equal(count, 0);
+    assert.equal(capturedUrl.includes("/rest/v1/rest/v1"), false);
+    assert.equal(hasApiKey, true);
+    assert.equal(hasAuthHeader, false);
+  });
+
+  it("populates cutscenes[] from published cutscene media and strips revoked claim_id notes", async () => {
+    const db = createBaseMockDb();
+    db.public_media.push({
+      media_id: "media_cutscene_zone_horizon_ggc_v1",
+      entity_id: "zone_horizon_ggc",
+      source_id: null,
+      media_type: "cutscene",
+      r2_key: "cutscene/zone_horizon_ggc.v1.mp4",
+      asset_version: "v1",
+      access_mode: "public_cdn",
+      caption: "그 터의 백 년 (경복궁 광화문 · 조선총독부 청사 타임랩스)",
+      credit_line: "시대경 3D 팀",
+      sort_order: 0,
+      publish_ok: true,
+      revoked_at: null,
+    });
+    const manifestRes = await handleGetWorldManifest(makeDeps(db), {
+      scene_date: "1926-10-01",
+    });
+    assert.equal(manifestRes.status, 200);
+    const manifest = manifestRes.body as WorldManifestResponse;
+    assert.equal(manifest.cutscenes.length, 1);
+    assert.equal(
+      manifest.cutscenes[0].cutscene_id,
+      "media_cutscene_zone_horizon_ggc_v1",
+    );
+    assert.equal(manifest.cutscenes[0].trigger_entity_id, "zone_horizon_ggc");
+    assert.equal(
+      manifest.cutscenes[0].url,
+      "https://cdn.sidaegyeong.test/cutscene/zone_horizon_ggc.v1.mp4",
+    );
+
+    // Cached card note referencing a revoked claim_id must NOT leak
+    db.entity_cards[0].curated_notes_json.push({
+      claim_id: "cl_revoked_claim_99",
+      statement_ko: "철회된 주장 기반 캐시 메모 (노출 금지)",
+      evidence_level: "curated_or_estimated",
+    });
+    const cardRes = await handleGetEntityCard(makeDeps(db), "item_book_nim", {});
+    assert.equal(cardRes.status, 200);
+    assert.equal(
+      JSON.stringify(cardRes.body).includes("철회된 주장 기반 캐시 메모"),
+      false,
+    );
+  });
+
+  it("handles v2 public_cdn GLB assembly: slash dedup, duplicate path/format/inactive rejection, and signed_url separation", async () => {
+    // 1) Slash deduplication with synthetic R2 public base URL
+    assert.equal(
+      buildPublicCdnUrl(
+        "https://pub-synthetic.r2.dev///",
+        "glb/item_book_nim.v1.glb",
+      ),
+      "https://pub-synthetic.r2.dev/glb/item_book_nim.v1.glb",
+    );
+    // 2) Duplicate path prefix rejected
+    assert.equal(
+      buildPublicCdnUrl(
+        "https://pub-synthetic.r2.dev/glb",
+        "glb/item_book_nim.v1.glb",
+      ),
+      null,
+    );
+    // 3) Double slash in object key rejected
+    assert.equal(isSafeR2Key("glb//item_book_nim.v1.glb"), false);
+    // 4) Missing R2_PUBLIC_BASE_URL returns has_glb=false (never falls back to example.com)
+    const dbMissingBase = createBaseMockDb();
+    const resMissingBase = await handleGetWorldManifest(
+      makeDeps(dbMissingBase, { ...TEST_R2_CONFIG, publicBaseUrl: "" }),
+      { scene_date: "1926-10-01" },
+    );
+    assert.equal(resMissingBase.status, 200);
+    const copiesMissing = (
+      resMissingBase.body as WorldManifestResponse
+    ).placements.filter((p) => p.entity_id === "item_book_nim");
+    assert.equal(copiesMissing.length, 2);
+    assert.equal(copiesMissing[0].has_glb, false);
+    assert.equal(copiesMissing[0].glb_url, null);
+
+    // 5) Wrong file extension (.png tagged as glb) rejected
+    const dbBadExt = createBaseMockDb();
+    dbBadExt.public_media[0].r2_key = "glb/item_book_nim.v1.png";
+    const resBadExt = await handleGetWorldManifest(makeDeps(dbBadExt), {
+      scene_date: "1926-10-01",
+    });
+    const copiesBadExt = (
+      resBadExt.body as WorldManifestResponse
+    ).placements.filter((p) => p.entity_id === "item_book_nim");
+    assert.equal(copiesBadExt[0].has_glb, false);
+    assert.equal(copiesBadExt[0].glb_url, null);
+
+    // 6) Inactive/revoked GLB excluded
+    const dbInactive = createBaseMockDb();
+    dbInactive.public_media[0].publish_ok = false;
+    const resInactive = await handleGetWorldManifest(makeDeps(dbInactive), {
+      scene_date: "1926-10-01",
+    });
+    const copiesInactive = (
+      resInactive.body as WorldManifestResponse
+    ).placements.filter((p) => p.entity_id === "item_book_nim");
+    assert.equal(copiesInactive[0].has_glb, false);
+    assert.equal(copiesInactive[0].glb_url, null);
+
+    // 7) signed_url asset never falls back to publicBaseUrl when signing creds are missing
+    const dbSigned = createBaseMockDb();
+    dbSigned.public_media[0].access_mode = "signed_url";
+    const resSignedNoCreds = await handleGetWorldManifest(
+      makeDeps(dbSigned, {
+        accountId: "",
+        bucketName: "",
+        publicBaseUrl: "https://pub-synthetic.r2.dev",
+        accessKeyId: "",
+        secretAccessKey: "",
+        signedUrlTtlSeconds: 300,
+      }),
+      { scene_date: "1926-10-01" },
+    );
+    const copiesSignedNoCreds = (
+      resSignedNoCreds.body as WorldManifestResponse
+    ).placements.filter((p) => p.entity_id === "item_book_nim");
+    assert.equal(copiesSignedNoCreds[0].has_glb, false);
+    assert.equal(copiesSignedNoCreds[0].glb_url, null);
   });
 });

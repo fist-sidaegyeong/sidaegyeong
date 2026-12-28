@@ -7,6 +7,7 @@ import {
   type CitationLocator,
   type CitationRecord,
   type CuratedNoteRecord,
+  type CutsceneManifestItem,
   type EntityCardResponse,
   type EntityFactRecord,
   type HealthResponse,
@@ -352,13 +353,16 @@ export async function handleGetWorldManifest(
       if (p.glb_media_id) mediaIds.add(p.glb_media_id);
     }
 
-    const [entities, mediaRows] = await Promise.all([
+    const [entities, mediaRows, rawCutscenes] = await Promise.all([
       deps.repository.getEntitiesByIds(Array.from(entityIds)),
       deps.repository.getMediaByIds(Array.from(mediaIds)),
+      deps.repository.listPublishedCutscenes
+        ? deps.repository.listPublishedCutscenes()
+        : Promise.resolve([]),
     ]);
 
     const entityMap = new Map(entities.map((e) => [e.entity_id, e]));
-    const mediaSourceIds = mediaRows
+    const mediaSourceIds = [...mediaRows, ...rawCutscenes]
       .map((m) => m.source_id)
       .filter((s): s is string => typeof s === "string" && s.length > 0);
     const mediaSources = await deps.repository.getSourcesByIds(mediaSourceIds);
@@ -394,6 +398,7 @@ export async function handleGetWorldManifest(
         if (
           media &&
           media.media_type === "glb" &&
+          media.r2_key.toLowerCase().endsWith(".glb") &&
           media.publish_ok === true &&
           isNotRevoked(media.revoked_at) &&
           (media.source_id === null ||
@@ -420,8 +425,34 @@ export async function handleGetWorldManifest(
         interactive: row.interactive,
         display_role: row.display_role,
         selectable_node_names: [...(row.selectable_node_names ?? [])],
+        interaction_functions: [...(row.interaction_functions ?? [])],
         glb_url: glbUrl,
         has_glb: glbUrl !== null,
+      });
+    }
+
+    const cutscenes: CutsceneManifestItem[] = [];
+    for (const cMedia of rawCutscenes) {
+      if (
+        cMedia.media_type !== "cutscene" ||
+        cMedia.publish_ok !== true ||
+        !isNotRevoked(cMedia.revoked_at)
+      ) {
+        continue;
+      }
+      if (
+        cMedia.source_id !== null &&
+        !isSourceActiveForPublicRead(sourceMap.get(cMedia.source_id))
+      ) {
+        continue;
+      }
+      const url = await resolveMediaUrl(cMedia, deps.r2Config, now);
+      if (!url) continue;
+      cutscenes.push({
+        cutscene_id: cMedia.media_id,
+        trigger_entity_id: cMedia.entity_id,
+        title_ko: cMedia.caption?.trim() || cMedia.media_id,
+        url,
       });
     }
 
@@ -434,7 +465,7 @@ export async function handleGetWorldManifest(
         scene_date: sceneDate,
         coordinate_system: "+X=East, +Y=Up, +Z=South (1 unit = 1m)",
         placements,
-        cutscenes: [],
+        cutscenes,
       },
       headers: { ...NO_STORE_HEADERS },
     };
@@ -700,8 +731,9 @@ export async function handleGetEntityCard(
         if (typeof note.statement_ko !== "string" || !note.statement_ko.trim()) {
           continue;
         }
-        if (note.claim_id && activeClaimIds.has(note.claim_id)) {
-          // Already emitted from live claims table above (avoid duplicates).
+        if (note.claim_id) {
+          // Claim-backed notes are governed strictly by the live claims table loop above.
+          // Never re-emit from cached card JSON (prevents revoked/out-of-scope claims leaking).
           continue;
         }
         const noteSources = [

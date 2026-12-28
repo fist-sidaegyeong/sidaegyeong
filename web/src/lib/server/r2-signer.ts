@@ -20,7 +20,14 @@ export function isSafePublicHttpsUrl(value: unknown): value is string {
 /** Prevents path traversal, query injection, or control chars in R2 object keys. */
 export function isSafeR2Key(key: unknown): key is string {
   if (typeof key !== "string" || key.length === 0) return false;
-  if (key.startsWith("/") || key.includes("\\") || key.includes("..")) return false;
+  if (
+    key.startsWith("/") ||
+    key.includes("\\") ||
+    key.includes("..") ||
+    key.includes("//")
+  ) {
+    return false;
+  }
   if (key.includes("?") || key.includes("#") || /[\u0000-\u001f]/.test(key)) {
     return false;
   }
@@ -149,7 +156,23 @@ export function buildPublicCdnUrl(
   objectKey: string,
 ): string | null {
   if (!publicBaseUrl || !isSafePublicHttpsUrl(publicBaseUrl)) return null;
+  const parsedBase = new URL(publicBaseUrl);
+  if (
+    parsedBase.hostname === "example.com" ||
+    parsedBase.hostname.endsWith(".example.com")
+  ) {
+    return null;
+  }
   if (!isSafeR2Key(objectKey)) return null;
+  const trimmedBasePath = parsedBase.pathname.replace(/^\/+|\/+$/g, "");
+  if (
+    trimmedBasePath.length > 0 &&
+    (objectKey === trimmedBasePath ||
+      objectKey.startsWith(`${trimmedBasePath}/`))
+  ) {
+    // Reject duplicate path prefix (e.g. base ending in `/glb` + key `glb/...`)
+    return null;
+  }
   const base = publicBaseUrl.replace(/\/+$/, "");
   const full = `${base}/${encodeR2Path(objectKey)}`;
   return isSafePublicHttpsUrl(full) ? full : null;

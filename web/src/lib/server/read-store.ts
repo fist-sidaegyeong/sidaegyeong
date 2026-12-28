@@ -31,6 +31,7 @@ export interface ReadRepository {
   getChunksByIds(chunkIds: readonly string[]): Promise<DbRagChunkRow[]>;
   getMediaByEntityId(entityId: string): Promise<DbPublicMediaRow[]>;
   getMediaByIds(mediaIds: readonly string[]): Promise<DbPublicMediaRow[]>;
+  listPublishedCutscenes?(): Promise<DbPublicMediaRow[]>;
 }
 
 function uniqueSorted(ids: readonly string[]): string[] {
@@ -41,9 +42,32 @@ function formatInFilter(values: readonly string[]): string {
   return `(${values.map((v) => `"${v.replace(/"/g, "")}"`).join(",")})`;
 }
 
+const LEGACY_JWT_REGEX = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+/**
+ * Builds Supabase PostgREST auth headers for read-only server calls.
+ * - New `sb_secret_*` keys: sent ONLY in `apikey` (never duplicated in `Authorization: Bearer`).
+ * - Legacy JWT keys (only if explicitly provided): sent in `apikey` + `Authorization: Bearer`.
+ */
+export function buildSupabaseReadHeaders(
+  readKey: string,
+  extra?: Record<string, string>,
+): Record<string, string> {
+  const key = readKey.trim();
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    apikey: key,
+    ...(extra ?? {}),
+  };
+  if (!key.startsWith("sb_secret_") && LEGACY_JWT_REGEX.test(key)) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 /**
  * Supabase PostgREST read-only repository.
- * Authenticates strictly with `SUPABASE_SERVICE_READ_KEY`.
+ * Authenticates strictly with `SUPABASE_SERVICE_READ_KEY` (rejects publishable keys).
  */
 export class SupabaseReadRepository implements ReadRepository {
   private readonly baseUrl: string;
@@ -55,24 +79,29 @@ export class SupabaseReadRepository implements ReadRepository {
     serviceReadKey: string;
     fetchImpl?: typeof fetch;
   }) {
-    if (!options.supabaseUrl || !options.supabaseUrl.startsWith("https://")) {
+    const trimmedUrl = (options.supabaseUrl ?? "").trim();
+    if (!trimmedUrl || !trimmedUrl.startsWith("https://")) {
       throw new Error("SUPABASE_URL must be an https:// URL.");
     }
-    if (!options.serviceReadKey || options.serviceReadKey.trim().length === 0) {
+    const trimmedKey = (options.serviceReadKey ?? "").trim();
+    if (trimmedKey.length === 0) {
       throw new Error("SUPABASE_SERVICE_READ_KEY is required.");
     }
-    this.baseUrl = options.supabaseUrl.replace(/\/+$/, "");
-    this.readKey = options.serviceReadKey.trim();
+    if (trimmedKey.startsWith("sb_publishable_")) {
+      throw new Error(
+        "SUPABASE_SERVICE_READ_KEY must be a server secret key (sb_secret_*), not a publishable key.",
+      );
+    }
+    this.baseUrl = trimmedUrl.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
+    this.readKey = trimmedKey;
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
   private headers(prefer?: string): Record<string, string> {
-    return {
-      Accept: "application/json",
-      apikey: this.readKey,
-      Authorization: `Bearer ${this.readKey}`,
-      ...(prefer ? { Prefer: prefer } : {}),
-    };
+    return buildSupabaseReadHeaders(
+      this.readKey,
+      prefer ? { Prefer: prefer } : undefined,
+    );
   }
 
   private async select<T>(table: string, query: string): Promise<T[]> {
@@ -222,6 +251,14 @@ export class SupabaseReadRepository implements ReadRepository {
       "public_media",
       `select=media_id,entity_id,source_id,media_type,r2_key,asset_version,access_mode,caption,credit_line,sort_order,publish_ok,revoked_at` +
         `&media_id=in.${encodeURIComponent(formatInFilter(ids))}`,
+    );
+  }
+
+  async listPublishedCutscenes(): Promise<DbPublicMediaRow[]> {
+    return this.select<DbPublicMediaRow>(
+      "public_media",
+      `select=media_id,entity_id,source_id,media_type,r2_key,asset_version,access_mode,caption,credit_line,sort_order,publish_ok,revoked_at` +
+        `&media_type=eq.cutscene&publish_ok=eq.true&revoked_at=is.null&order=sort_order.asc,media_id.asc`,
     );
   }
 }
