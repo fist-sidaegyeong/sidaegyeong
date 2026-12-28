@@ -42,11 +42,11 @@
     "browse",
     "sit"
   ],
-  "triangles": 2032,
+  "triangles": 2600,
   "draco": true,
-  "size_bytes": 95900,
-  "size_kb": 93.65,
-  "size_mib": 0.0915,
-  "sha256": "2b736969b9d2e9b03d2b6dc70671e2e867bb1097ab1c0ac0048f362a549628c3",
+  "size_bytes": 96216,
+  "size_kb": 95.22,
+  "size_mib": 0.093,
+  "sha256": "74a711f55b76f80b519cdc69fc64c7ba2eb3f7eb94822db6a9a2519935a3f13a",
   "glb_file": "actor_20_bookstore_reader.v1.glb"
 }

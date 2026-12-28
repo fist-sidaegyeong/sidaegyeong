@@ -45,11 +45,11 @@
     "browse",
     "sit"
   ],
-  "triangles": 2338,
+  "triangles": 2906,
   "draco": true,
-  "size_bytes": 105396,
-  "size_kb": 102.93,
-  "size_mib": 0.1005,
-  "sha256": "f1a83f922a87925a0ce8d2f47d40444308ec4becd558fc72dce0ed1a5641b0e8",
+  "size_bytes": 105744,
+  "size_kb": 104.5,
+  "size_mib": 0.102,
+  "sha256": "0d1cd799cd97c6ee472d483f587291f9c57ceec63d824f5e077c744534d862e2",
   "glb_file": "actor_03_dark_durumagi.v1.glb"
 }

@@ -46,11 +46,11 @@
     "browse",
     "sit"
   ],
-  "triangles": 2340,
+  "triangles": 2908,
   "draco": true,
-  "size_bytes": 109100,
-  "size_kb": 106.54,
-  "size_mib": 0.104,
-  "sha256": "4415b5daa9a707728dfbd80d966393e5c51bc063cae11432c3f849250ecc72fd",
+  "size_bytes": 109408,
+  "size_kb": 108.11,
+  "size_mib": 0.1056,
+  "sha256": "ca52a0f5916a875d1c277f0022c333469d8cc30e4ffb8da682508ef3937898f4",
   "glb_file": "actor_04_suit_man.v1.glb"
 }
