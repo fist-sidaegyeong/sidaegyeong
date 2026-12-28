@@ -1,0 +1,162 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_bookstore",
+  "canonical_id": "place_bookstore",
+  "place_id": "place_bookstore",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 책방 (#23 대(태)□서림 · 2층 목조 한옥 개량 서점 + 13종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -3.6,
+      "maxX": 3.6,
+      "minY": -3.8,
+      "maxY": 4.4
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/01_bookstore.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#23",
+    "center_m": [
+      76.0,
+      -15.4
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      6.8,
+      6.8
+    ]
+  },
+  "included_entities": [
+    "item_book_jindallae",
+    "item_book_nim",
+    "item_book_seonjang_textbook",
+    "item_bookstore_calendar",
+    "item_bookstore_catalog",
+    "item_bookstore_counter",
+    "item_bookstore_sign",
+    "item_bookstore_stand_bike",
+    "item_dongailbo_issue",
+    "item_gaebyeok_empty_slot",
+    "item_okrumong",
+    "item_sinyeoseong_mag",
+    "item_yorijebeop",
+    "place_bookstore"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_bookstore__i_01",
+      "filename": "place_bookstore.v1.glb",
+      "git_path": "world/models/place_bookstore.v1.glb",
+      "r2_key": "models/place_bookstore.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 1024332,
+      "size_kb": 1000.3,
+      "size_mib": 0.977,
+      "triangles": 27864,
+      "draco_compressed": true,
+      "embedded_textures": 35,
+      "pbr_maps": {
+        "normal_map_materials": 11,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "0d7a7399b0b6ae4395a0c79d5887914cf4e298e9dd628cfb0fa27738dda00246",
+      "nodes": [
+        "item_book_jindallae__i_01__p_cover",
+        "item_book_jindallae__i_01__p_pages",
+        "item_book_jindallae__i_01",
+        "item_book_nim__i_01__p_cover",
+        "item_book_nim__i_01__p_pages",
+        "item_book_nim__i_01__p_spine",
+        "item_book_nim__i_01",
+        "item_book_seonjang_textbook__i_01__p_seonjang",
+        "item_book_seonjang_textbook__i_01__p_textbook",
+        "item_book_seonjang_textbook__i_01",
+        "item_bookstore_calendar__i_01__p_sheet",
+        "item_bookstore_calendar__i_01",
+        "item_bookstore_catalog__i_01__p_sheet",
+        "item_bookstore_catalog__i_01",
+        "item_bookstore_counter__i_01__p_abacus",
+        "item_bookstore_counter__i_01__p_desk",
+        "item_bookstore_counter__i_01__p_stationery",
+        "item_bookstore_counter__i_01",
+        "item_bookstore_sign__i_01__p_board",
+        "item_bookstore_sign__i_01__p_frame",
+        "item_bookstore_sign__i_01",
+        "item_bookstore_stand_bike__i_01__p_bicycle",
+        "item_bookstore_stand_bike__i_01__p_stand",
+        "item_bookstore_stand_bike__i_01",
+        "item_dongailbo_issue__i_01__p_bundle",
+        "item_dongailbo_issue__i_01__p_stand",
+        "item_dongailbo_issue__i_01",
+        "item_gaebyeok_empty_slot__i_01__p_label",
+        "item_gaebyeok_empty_slot__i_01__p_tray",
+        "item_gaebyeok_empty_slot__i_01",
+        "item_okrumong__i_01__p_books",
+        "item_okrumong__i_01__p_price_tag",
+        "item_okrumong__i_01",
+        "item_sinyeoseong_mag__i_01__p_stack",
+        "item_sinyeoseong_mag__i_01",
+        "item_yorijebeop__i_01__p_book",
+        "item_yorijebeop__i_01",
+        "place_bookstore__body",
+        "place_bookstore__collider",
+        "place_bookstore__focus",
+        "place_bookstore__lamp_evening",
+        "place_bookstore__m_spawn_rear",
+        "place_bookstore__roof",
+        "place_bookstore__shutter_day",
+        "place_bookstore__shutter_evening",
+        "place_bookstore__signboard",
+        "place_bookstore__spawn",
+        "place_bookstore"
+      ],
+      "spawn_point_blender_m": [
+        0.0,
+        2.5,
+        0.25
+      ],
+      "spawn_point_threejs_m": [
+        0.0,
+        0.25,
+        -2.5
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        0.0,
+        1.8
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        1.8,
+        0.0
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
