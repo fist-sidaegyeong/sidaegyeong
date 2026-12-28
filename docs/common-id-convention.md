@@ -103,15 +103,22 @@ place_bookstore__v_1926                          # 루트 Empty
    - 사전 저장된 `title`, `era_period`, `epistemic_status`, `summary`, `holding_institution`, `sources[]`(승인된 출처·URL·표시 순서), `ontology_uri` 반환.
 3. **자유 질문 (`POST /api/v1/qa`)**:
    - 요청: `{ entity_id, placement_id, place_id, scene_date, question }`
-   - 응답: 검증된 1차 사료 청크(`source_tier: "primary_verified"`) 기반 답변 + 짧은 발췌(1~2문장) + 출처·소장처 인용.
+   - 응답: `{ answer, evidence_level, citations[], external_refs[] }` 형태로 답변과 함께 **근거 수준(`evidence_level`)**을 반드시 구분해 반환합니다.
 
-### ② 권한 게이트 · 청크 기준 · 지어내기 차단
+### ② 권한 게이트 · 청크 기준 · 3단계 출처 구분 표시
 - **AI/RAG 투입 게이트**: `review='approved' AND model=1` 조건을 통과한 자료만 임베딩·RAG 색인에 넣습니다. (`model=0` 격리 자료 및 비공개 원문·키 전송 금지)
 - **관람 노출 게이트**: `review='approved' AND publish=1 AND relation='confirmed'` 조건을 통과한 요약·발췌·승인 링크만 외부 API로 응답합니다.
 - **청크 ID 분할 기준**: 원문 검수·권한 추적이 끊어지지 않도록 1차 분할 단위를 **`source_id + page + zone`**(기사·광고·도판 단위)으로 두고, 영역이 길 때만 `part`로 2차 분할합니다.
   - 형식: `chk_<source_id>_p<page>_<zone>_<part>` (예: `chk_src_001_p02_z01_01`)
-- **근거 부족 시 지어내기 차단**:
-  - 1차 원사료 청크(`primary_verified`)가 0건이고 **팀 정리 문서(`hso:CuratedRuleSource`)만 연결된 질문**에 대해서는 사실이나 수치를 지어내지 않고 `status: "insufficient_primary_evidence"`와 *"확인된 1차 원사료 근거가 없어 단정할 수 없습니다"* 안내를 반환합니다.
+- **3단계 출처 구분 (`evidence_level`) — 무조건 거절 대신 출처 경계 투명화**:
+
+| `evidence_level` | 적용 기준 | UI 배지 및 답변 원칙 |
+|---|---|---|
+| `verified_primary` | 우리 RAG에 검증된 1차 원사료 청크(`primary_verified`)가 있을 때 | `검증 사료 근거` — 승인 발췌(1~2문장) + 출처·소장처 링크 제시 |
+| `curated_or_estimated` | 1차 원사료 연결은 없으나 팀 고증 정리(`CuratedRuleSource`)·온톨로지 일반화가 있을 때 | `고증 정리 · 추정` — 직접 원사료 미연결임을 밝히고 고증/추정 맥락 안내 |
+| `general_context` | 우리 아카이브에 직접 자료가 없을 때 (LLM 일반 배경지식 또는 웹 검색 Grounding 활용) | `일반 역사 참고 (시대경 출처 없음)` — 아카이브 출처 부재를 명시하고 일반 역사 배경 설명 |
+
+- **단정 금지 예외**: 우리 자료에 없는 출처를 지어내거나, 특정 장면의 미확인 세부 사실·수치(예: 1926-10-01 당시 실제 진열 권수)를 아카이브 검증 사실처럼 단정하는 것만 금지합니다.
 
 ---
 
@@ -133,4 +140,4 @@ place_bookstore__v_1926                          # 루트 Empty
 2. **중복 검사 (1분)**: 레지스트리 `entity_id`, GLB `placement_id`, 관람 출처 `(entity_id, position)` 중복 0건 확인.
 3. **고아 참조 (1분)**: GLB 클릭 노드의 `entity_id`가 관람 API에 존재하는지, 장면 배치·공개 대상 `item_*`의 `place_id`가 유효한지 확인.
 4. **미검토 자동치환 차단 (1분)**: `mapping_status != "confirmed"`인 `obj_*`↔`item_*` 항목이 공개 관람 API·프로덕션 GLB에 섞이지 않았는지 확인.
-5. **권한·근거 경계 (1분)**: 관람 API 응답에 비공개 원문·키·내부 검수 필드가 없고, `curated_only` 질문 1건이 `insufficient_primary_evidence`로 응답하는지 확인.
+5. **권한·출처 경계 (1분)**: 관람 API 응답에 비공개 원문·키·내부 검수 필드가 없고, 우리 출처가 없는 질문이 `verified_primary`로 섞이지 않고 `curated_or_estimated` 또는 `general_context`로 정확히 라벨링되는지 확인.

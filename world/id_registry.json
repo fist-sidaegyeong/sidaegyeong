@@ -46,7 +46,12 @@
       "chunk_id_format": "chk_<source_id>_p<page>_<zone>_<part>",
       "rag_ingest_gate": "review='approved' AND model=1",
       "public_display_gate": "review='approved' AND publish=1 AND relation='confirmed'",
-      "curated_only_policy": "return status='insufficient_primary_evidence' without fabricating facts when primary_verified chunks == 0",
+      "evidence_levels": [
+        "verified_primary",
+        "curated_or_estimated",
+        "general_context"
+      ],
+      "evidence_disclosure_policy": "always distinguish archive-verified primary sources vs curated/estimated notes vs general/external context; never fabricate archive citations or unverified scene-specific counts",
       "obj_to_item_policy": "never auto-confirm by prefix replacement; preserve pr5_uri and review manually"
     },
     "mapping_statuses": [
