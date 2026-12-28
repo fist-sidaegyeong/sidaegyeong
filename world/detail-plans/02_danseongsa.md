@@ -131,25 +131,44 @@
 ### C. 신규 등록 제안 ID (`world/id_registry.json` PR 선등록 필요)
 - `item_arirang_flyer` — 마당·계단에 흩어진 〈아리랑〉 선전지 및 일부 오려낸 전단 (`inspect_object`, `show_info`, `open_source`, `compare`)
 - `item_danseong_signboards` — 현관 위 5칸 그림 간판·5등 및 둥근 별 장식판 (`show_info`, `open_source`, `change_state`)
+- `item_danseong_ticket_booth` — 현관 좌우 네모 매표 창구 및 1926년 관람권 안내 (`CNTS-00094271458`, `inspect_object`, `show_info`, `open_source`)
 - `item_danseong_band_car` — 낮 마당에 세워 둔 선전 자동차·북·나팔·깃발 2개 (`show_info`, `change_state`)
+- `item_danseong_seating` — 1층 등받이 낮은 긴 나무 의자열 vs 2층 객석(의자석·다다미석 사료 대조) (`compare`, `show_info`, `open_source`)
+- `item_danseong_projector` — 2층 뒤벽 영사실 창과 영사 빛줄기·먼지·담배 연기 (`show_process`, `show_info`, `change_state`)
 - `item_danseong_police_seat` — 상영관 뒷벽 경찰 임검석 (`show_info`, `open_source`)
 
 ### D. 블렌더(GLB) 노드 계층 (`place_danseongsa.glb`)
 ```text
 place_danseongsa                       ← 최상위 Empty (피벗: 본관 바닥 중앙 0,0,0 / 정면 -Y 남)
-├── place_danseongsa__body             ← 2층 본관 외벽·현관채 아치/매표구·상영관 내부 벽/기둥/무대/스크린/1층 의자
+├── place_danseongsa__body             ← 2층 본관 외벽·현관채 아치·상영관 내부 벽/기둥/무대/스크린
 ├── place_danseongsa__roof             ← 꺾인 큰 지붕·깃대·둥근 무늬 깃발
-├── place_danseongsa__signboard        ← 5칸 그림 간판 틀·둥근 별 장식판
+├── place_danseongsa__signboard        ← 간판 지지 프레임·몰딩 (클릭 판정은 item_danseong_signboards)
 ├── place_danseongsa__balcony_seats    ← (2층 기본안) 신발 착용 2층 의자석·나무 난간
 ├── place_danseongsa__balcony_tatami   ← (2층 교체 대안) 다다미석·벗어 둔 신발·나무 난간
 ├── place_danseongsa__exterior_day     ← (낮 전환) 낮 대기열 소규모 구역·마당 선전 자동차/악기 위치
 ├── place_danseongsa__exterior_evening ← (저녁 전환) 저녁 겹겹이 대기열·열린 입구 막
 ├── place_danseongsa__lamp_evening     ← (저녁 전환) 5칸 간판 위 5등·둥근 장식판 전구·아치 입구 등·변사/악대 악보등
-├── place_danseongsa__beam_evening     ← (저녁 전환) 영사실→스크린 영사 빛줄기·먼지·연기
+├── place_danseongsa__beam_evening     ← (저녁 전환) 영사실→스크린 영사 빛줄기·먼지·연기 이펙트
 ├── place_danseongsa__collider         ← 클릭·진입 판정용 단순 투명 박스
 ├── place_danseongsa__focus            ← 클릭 시 카메라 포커스 Empty
 ├── place_danseongsa__spawn            ← 현관 로비 입장 / 1층 객석 시점 스폰 Empty
-├── item_danseong_jubo                 ← (독립 item_ 노드, 하위 파츠 item_danseong_jubo__pages)
-└── item_censorship_notice             ← (독립 item_ 노드, 하위 파츠 item_censorship_notice__frame)
+├── item_danseong_jubo                 ← (기등록 독립 item_ 노드, 하위 파츠 item_danseong_jubo__pages)
+├── item_censorship_notice             ← (기등록 독립 item_ 노드, 하위 파츠 item_censorship_notice__frame)
+├── item_arirang_flyer                 ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_arirang_flyer__cut)
+├── item_danseong_signboards           ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_danseong_signboards__medallion)
+├── item_danseong_ticket_booth         ← (신규 선등록 독립 item_ 노드, 하위 파츠 item_danseong_ticket_booth__window)
+├── item_danseong_band_car             ← (신규 선등록 독립 item_ 노드, 낮 전환 노출)
+├── item_danseong_seating              ← (신규 선등록 독립 item_ 노드, 1층 긴 의자열 포커스)
+├── item_danseong_projector            ← (신규 선등록 독립 item_ 노드, 2층 영사실 창·렌즈)
+└── item_danseong_police_seat          ← (신규 선등록 독립 item_ 노드, 뒷벽 임검석 의자·단)
+
+zone_danseongsa_lot                    ← 단성사 앞마당 E3 구역 Empty (`world_terrain.glb` 연계)
+├── zone_danseongsa_lot__ground        ← 비포장 다진 흙마당·배수로 경계
+├── zone_danseongsa_lot__collider      ← 클릭 안내용 단순 투명 박스
+└── zone_danseongsa_lot__focus         ← 카메라 포커스 Empty
+
+actor_byeonsa_band                     ← 변사 및 악대 NPC 모듈 (`actor_byeonsa_band.glb`)
+├── actor_byeonsa_band__day            ← (낮 전환) 마당 선전 악대 배치
+└── actor_byeonsa_band__evening        ← (저녁 전환) 상영관 무대 옆 변사·악대 배치
 ```
 - **내보내기 기준**: `1 unit = 1m`, `Ctrl+A` Rotation & Scale 적용, Draco ON, 텍스처 최대 `1024px`, 건물 GLB 목표 `0.8~2.0 MB` (`< 25 MiB`).

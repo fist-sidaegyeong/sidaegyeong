@@ -87,19 +87,23 @@
 
 - **Track A 분량**: Tier 1 **4곳** + Tier 2 **15곳** (**전원 완료**)
 
-### Track B · 팀원 (거리 공용·북서 생활권·치안/일반상점·배경 모듈 축)
+### Track B · 이준엽 (거리 공용·북서 생활권·치안/일반상점·배경 모듈 축)
 
 | 순위 | 파일명 | 구분 | 담당 장소 | PR #8 공식 ID (`world/id_registry.json`) / 배치도 ID | 상태 |
 |---|---|---|---|---|---|
-| 1차 | `05_street_nightmarket.md` | Tier 1 | **종로·돈화문로 네거리 + 종로 야시장 + 개천 + 거리 인물/복장** | `place_night_market`, `infra_road_jongno`, `infra_road_donhwamunro`, `infra_track_jongno_tram`, `infra_water_bukyeongcheon`, `infra_water_jongno_north_ditch`, `infra_bridge_pajagyo`, `infra_alley_north_hanok`, `actor_korean_general`, `actor_japanese_minority`, `actor_modern_woman` | 대기 |
-| 1차 | `06_pawnshop.md` | Tier 1 | **전당포** | `place_pawnshop` / `S3` | 대기 |
-| 1차 | `07_poor_house.md` | Tier 1 | **형편이 빠듯한 민가** | `place_hanok_modest` / `S4` | 대기 |
-| 1차 | `08_intellectual_house.md` | Tier 1 | **지식인 집** | `place_hanok_intellectual` / `S5` | 대기 |
-| 2차 | `12_shops_police_clinic_auto.md` | Tier 2 (6곳) | **파출소·의원·자동차부** | `place_seongdang_clinic`, `place_oseong_auto`, `place_gyeonggang_auto`, `place_gyeong_auto_15`, `place_police_box_nw`, `place_police_box_se` / `#7, #12, #13, #15, #18, #19` | 대기 |
-| 2차 | `13_shops_general_lumber.md` | Tier 2 (8곳) | **목재상·일반/판독 흐림 상점** | `place_unnamed_shop_02`, `place_unnamed_shop_03`, `place_unnamed_shop_17`, `place_geumseongjong_shop`, `place_unnamed_shop_21`, `place_lumber_shop`, `place_unnamed_shop_28`, `place_jinheung_shop` / `#2, #3, #17, #20, #21, #22, #28, #29` | 대기 |
-| 2차 | `14_background_modules.md` | Tier 3 | **무명 대로변 상가(28채)·마당형 한옥(140채) 모듈 + 공지 + 원경** | `bg_shop_001`~`028`, `bg_house_001`~`140`, `zone_empty_donuidong`, `zone_empty_gwansudong_temple`, `zone_horizon_donhwamun`, `zone_horizon_ggc` / `U_S*`, `U_H*`, `E1~E2` | 대기 |
+| 1차 | [05_street_nightmarket.md](./05_street_nightmarket.md) | Tier 1 | **종로·돈화문로 네거리 + 종로 야시장 + 개천 + 거리 인물/복장** | `place_night_market`, `infra_road_jongno`, `infra_road_donhwamunro`, `infra_track_jongno_tram`, `infra_water_bukyeongcheon`, `infra_water_jongno_north_ditch`, `infra_bridge_pajagyo`, `infra_alley_north_hanok`, `actor_korean_general`, `actor_japanese_minority`, `actor_modern_woman` | **완료** |
+| 1차 | [06_pawnshop.md](./06_pawnshop.md) | Tier 1 | **전당포** | `place_pawnshop` / `S3` | **완료** |
+| 1차 | [07_poor_house.md](./07_poor_house.md) | Tier 1 | **형편이 빠듯한 민가** | `place_hanok_modest` / `S4` | **완료** |
+| 1차 | [08_intellectual_house.md](./08_intellectual_house.md) | Tier 1 | **지식인 집** | `place_hanok_intellectual` / `S5` | **완료** |
+| 2차 | [12_shops_police_clinic_auto.md](./12_shops_police_clinic_auto.md) | Tier 2 (6곳) | **파출소·의원·자동차부** | `place_seongdang_clinic`, `place_oseong_auto`, `place_gyeonggang_auto`, `place_gyeong_auto_15`, `place_police_box_nw`, `place_police_box_se` / `#7, #12, #13, #15, #18, #19` | **완료** |
+| 2차 | [13_shops_general_lumber.md](./13_shops_general_lumber.md) | Tier 2 (8곳) | **목재상·일반/판독 흐림 상점** | `place_unnamed_shop_02`, `place_unnamed_shop_03`, `place_unnamed_shop_17`, `place_geumseongjong_shop`, `place_unnamed_shop_21`, `place_lumber_shop`, `place_unnamed_shop_28`, `place_jinheung_shop` / `#2, #3, #17, #20, #21, #22, #28, #29` | **완료** |
+| 2차 | [14_background_modules.md](./14_background_modules.md) | Tier 3 | **무명 대로변 상가(28채)·마당형 한옥(140채) 모듈 + 공지 + 원경** | `bg_shop_001`~`028`, `bg_house_001`~`140`, `zone_empty_donuidong`, `zone_empty_gwansudong_temple`, `zone_horizon_donhwamun`, `zone_horizon_ggc` / `U_S*`, `U_H*`, `E1~E2` | **완료** |
 
-- **Track B 분량**: Tier 1 **4곳**(`S4·S5` 민가 사료 공유) + Tier 2 **14곳**(경량 일반상점 8곳 포함) + Tier 3 **1묶음**(`S4·S5` 한옥 사료 연계)
+- **Track B 분량**: Tier 1 **4곳**(`S4·S5` 민가 사료 공유) + Tier 2 **14곳**(경량 일반상점 8곳 포함) + Tier 3 **1묶음**(`S4·S5` 한옥 사료 연계) (**전원 완료**)
+- **전체 통합 검수 결과 (Track A + Track B, 14/14 완료)**:
+  - `world/id_registry.json` 기준 **37개 주요 장소(`place_*`) · 27개 활성 소품(`item_*`, 1926-10-01 자동 배제 3종 준수) · 8개 인프라(`infra_*`) · 5개 구역(`zone_*`) · 4개 인물(`actor_*`) · 168채 배경(`bg_*`)** 100% 커버 및 블렌더 GLB 노드 트리 반영 완료.
+  - 상호작용 소품 총 **144개** 활성 `item_*` 독립 노드 (기등록 27 + 신규 등록 제안 117 — Track A 65 / Track B 52, 전 문서 간 ID 중복 0건).
+  - 신규 제안 `item_*` 117종은 실제 블렌더 GLB 내보내기·DB 연동 전에 `world/id_registry.json` 선등록 PR로 일괄 반영 예정.
 
 ---
 

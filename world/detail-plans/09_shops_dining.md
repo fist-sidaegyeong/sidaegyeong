@@ -238,7 +238,7 @@
 
 ## 4-3. 신규 등록 제안 ID (`world/id_registry.json` PR 선등록 필요)
 
-> 아래 8개 `item_*` ID는 `^[a-z][a-z0-9_]*$` 규격을 따르며, 실제 블렌더·DB 반영 전에 **`world/id_registry.json`에 PR로 선등록**한 뒤 독립 `item_*` 노드로 배치합니다.
+> 아래 9개 `item_*` ID는 `^[a-z][a-z0-9_]*$` 규격을 따르며, 실제 블렌더·DB 반영 전에 **`world/id_registry.json`에 PR로 선등록**한 뒤 독립 `item_*` 노드로 배치합니다.
 
 | 신규 제안 ID | 소속 장소 | 대상 (외관 상호작용 소품) | 권장 `interaction_functions` | 근거 상태 |
 |---|---|---|---|---|
@@ -250,6 +250,7 @@
 | `item_yeolbinru_menu_board` | `place_yeolbinru` | 열빈루 입구 차림표 패(글자 흐림) & 배달 목함 (우동 사료 연계) | `inspect_object`, `show_info`, `open_source` | `confirmed`(화교 중화요리·우동) / `inferred`(외관 소품) |
 | `item_gugilgwan_gate_sign` | `place_gugilgwan` | 국일관 솟을대문·현판(`料理 國一館`)·외등 (1926 연회·옆집 화재 사료 연계) | `show_info`, `open_source`, `change_state` | `confirmed`(상호·1926 기사) / `inferred`(솟을대문 형태) |
 | `item_gugilgwan_rickshaw_stand` | `place_gugilgwan` | 국일관 대문 앞 인력거 대기 자리 & 공지(`E2`) 인접 기와 담장·정원수 | `inspect_object`, `show_info`, `compare` | `confirmed`(인력거·`E2` 입지) / `inferred`(배치) |
+| `item_gugilgwan_banquet_windows` | `place_gugilgwan` | 안쪽 `ㄷ`자 연회채 띠살·격자 창호지 문과 저녁 연회 창빛 (1926 기자초대연·간친회 연계) | `change_state`, `show_info`, `open_source` | `confirmed`(1926 연회 기사) / `inferred`(창호 배치) |
 
 ## 4-4. 블렌더(GLB) 노드 계층 (3개 파일)
 
@@ -299,5 +300,6 @@ place_gugilgwan                              ← 최상위 Empty (피벗: 바닥
 ├── place_gugilgwan__collider                ← 클릭 판정용 단순 투명 박스 (enterable: false)
 ├── place_gugilgwan__focus                   ← 클릭 시 카메라 포커스 Empty (북쪽 관수동 남북 골목 T자 축 조망)
 ├── item_gugilgwan_gate_sign                 ← (독립 item_ 노드, 하위 item_gugilgwan_gate_sign__plaque)
-└── item_gugilgwan_rickshaw_stand            ← (독립 item_ 노드, 하위 item_gugilgwan_rickshaw_stand__rickshaws)
+├── item_gugilgwan_rickshaw_stand            ← (독립 item_ 노드, 하위 item_gugilgwan_rickshaw_stand__rickshaws)
+└── item_gugilgwan_banquet_windows           ← (독립 item_ 노드, 안쪽 연회채 창호지 문·저녁 창빛)
 ```
