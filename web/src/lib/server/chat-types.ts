@@ -1,8 +1,10 @@
 import type {
   CitationLocator,
   CitationRecord,
+  CuratedNoteRecord,
   EvidenceLevel,
   OriginType,
+  RetrievalScope,
 } from "../../types/sidaegyeong.ts";
 import type { ReadApiDeps } from "./read-service.ts";
 import type { ReadRepository } from "./read-store.ts";
@@ -53,8 +55,8 @@ export interface ChatRepository extends ReadRepository {
   listRelationsByEntityId(entityId: string, limit?: number): Promise<DbRelationRow[]>;
   matchRagChunks(params: {
     queryEmbedding: number[];
-    entityId: string;
-    allowedEntityIds?: string[];
+    entityId: string | null;
+    allowedEntityIds?: string[] | null;
     embeddingModel?: string;
     matchThreshold: number;
     matchCount: number;
@@ -79,8 +81,11 @@ export interface GeminiChatClient {
     question: string;
     entityId: string;
     entityLabelKo: string;
+    placementId?: string | null;
     placeId: string | null;
     sceneDate: string;
+    retrievalScope?: RetrievalScope;
+    curatedNotes?: CuratedNoteRecord[];
     claims: GroundedClaimBundle[];
     relations: DbRelationRow[];
     chunks: MatchedRagChunk[];

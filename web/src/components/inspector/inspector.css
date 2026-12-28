@@ -60,6 +60,18 @@
   background: rgba(201, 151, 76, 0.12);
 }
 
+.inspector-tab-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
 .inspector-body {
   flex: 1;
   min-height: 0;
@@ -85,6 +97,12 @@
   border: 1px solid rgba(201, 151, 76, 0.45);
 }
 
+.badge-pill.curated {
+  background: rgba(186, 148, 108, 0.16);
+  color: #dec29c;
+  border: 1px dashed rgba(186, 148, 108, 0.5);
+}
+
 .badge-pill.tmi {
   background: rgba(130, 154, 188, 0.16);
   color: #a9c4ea;
@@ -95,6 +113,190 @@
   background: var(--bg);
   color: var(--muted);
   border: 1px solid var(--border);
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.meta-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.48rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.meta-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.meta-value {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.summary-lead {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text);
+  margin: 0;
+}
+
+.fact-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.citation-excerpt {
+  margin: 0.15rem 0;
+  padding: 0.35rem 0.55rem;
+  border-left: 2px solid rgba(201, 151, 76, 0.6);
+  background: rgba(201, 151, 76, 0.06);
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.relation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.relation-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.evidence-table-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.evidence-row {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.evidence-row-head,
+.evidence-row-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+.evidence-row-head strong {
+  color: var(--text);
+}
+
+.curated-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.curated-qa-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  overflow: hidden;
+}
+
+.curated-qa-trigger {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.curated-qa-trigger:hover {
+  background: rgba(201, 151, 76, 0.08);
+}
+
+.curated-qa-tag {
+  font-size: 0.71rem;
+  color: #e4b86b;
+  white-space: nowrap;
+}
+
+.curated-qa-body {
+  padding: 0.65rem 0.8rem 0.8rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.curated-qa-actions {
+  padding-top: 0.2rem;
+}
+
+.chat-status-banner {
+  font-size: 0.72rem;
+  color: #e4b86b;
+  background: rgba(201, 151, 76, 0.1);
+  border: 1px solid rgba(201, 151, 76, 0.28);
+  border-radius: 0.45rem;
+  padding: 0.25rem 0.55rem;
+  align-self: flex-start;
+}
+
+.chat-inline-action {
+  border: 1px solid rgba(201, 151, 76, 0.35);
+  background: rgba(201, 151, 76, 0.08);
+  color: #e4b86b;
+  border-radius: 0.45rem;
+  padding: 0.26rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-inline-action:hover:not(:disabled) {
+  background: rgba(201, 151, 76, 0.18);
+}
+
+.chat-quick-btn.saved-qa {
+  border-color: rgba(201, 151, 76, 0.4);
+  background: rgba(201, 151, 76, 0.07);
 }
 
 .inspector-section {

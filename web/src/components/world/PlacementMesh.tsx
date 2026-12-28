@@ -9,12 +9,17 @@ import {
   type NodeLike,
   type ResolvedGlbSelection,
 } from "../../lib/id-validation.ts";
+import {
+  DRACO_DECODER_PATH,
+  findWorldAssetByEntityId,
+  localToWorldPoint,
+} from "../../lib/world-scene-catalog.ts";
 import type { WorldPlacementItem } from "../../types/sidaegyeong.ts";
 
 export type PlacementModelStatus =
   | "loading"
   | "glb_loaded"
-  | "fallback_procedural"
+  | "embedded_in_building"
   | "glb_failed";
 
 interface PlacementMeshProps {
@@ -30,17 +35,12 @@ interface PlacementMeshProps {
 
 class GlbErrorBoundary extends Component<
   {
-    fallback: React.ReactNode;
     children: React.ReactNode;
     onError: () => void;
   },
   { hasError: boolean }
 > {
-  constructor(props: {
-    fallback: React.ReactNode;
-    children: React.ReactNode;
-    onError: () => void;
-  }) {
+  constructor(props: { children: React.ReactNode; onError: () => void }) {
     super(props);
     this.state = { hasError: false };
   }
@@ -54,8 +54,9 @@ class GlbErrorBoundary extends Component<
   }
 
   render() {
+    // Fail truthfully: never render a fake procedural cube as a silent fallback.
     if (this.state.hasError) {
-      return this.props.fallback;
+      return null;
     }
     return this.props.children;
   }
@@ -70,10 +71,9 @@ function LoadedGlbModel({
   placement: WorldPlacementItem;
   onLoaded: () => void;
 }) {
-  const gltf = useGLTF(url);
+  const gltf = useGLTF(url, DRACO_DECODER_PATH);
   const cloned = useMemo(() => {
     const sceneCopy = gltf.scene.clone(true);
-    // Clone materials per instance so hover/selection styling on copy 1 never mutates copy 2.
     sceneCopy.traverse((node) => {
       const mesh = node as Mesh;
       if (mesh.isMesh && mesh.material) {
@@ -85,9 +85,6 @@ function LoadedGlbModel({
       }
     });
 
-    // Preserve any embedded GLB entity_id for fail-closed mismatch verification,
-    // while ALWAYS binding runtime placement_id / place_id to this manifest instance
-    // (prevents shared GLB userData.placement_id="__i_01" from hijacking clicks on "__i_02").
     const embeddedEntityId =
       typeof sceneCopy.userData?.entity_id === "string" &&
       sceneCopy.userData.entity_id.trim()
@@ -113,68 +110,40 @@ function LoadedGlbModel({
 }
 
 /**
- * Procedural 3-part book/prop fallback matching `item_book_nim.glb` hierarchy:
- * root group carries PR #8 `userData`, while child meshes (`__p_cover`, `__p_spine`, `__p_pages`)
- * have empty `userData` so clicking any part exercises parent-walk resolution.
+ * Resolves a standalone manifest placement's world transform.
+ * If the placement belongs to a loaded building (`place_id`) and is `interior`,
+ * its local coordinates are transformed into that building's world frame
+ * (preventing pilot interior items like `item_book_nim__i_02` from floating at world origin).
  */
-function ProceduralBookFallback({
-  placement,
-  isSelected,
-  hovered,
-}: {
-  placement: WorldPlacementItem;
-  isSelected: boolean;
-  hovered: boolean;
-}) {
-  const coverColor = isSelected ? "#d8a855" : hovered ? "#9c6d38" : "#6c4a2b";
-  const spineColor = isSelected ? "#c9974c" : "#4a311c";
-  const pagesColor = "#e7dcc5";
+function resolvePlacementWorldTransform(placement: WorldPlacementItem): {
+  position: [number, number, number];
+  rotation: [number, number, number];
+} {
+  const degToRad = Math.PI / 180;
+  const localRotX = placement.rotation.x * degToRad;
+  const localRotY = placement.rotation.y * degToRad;
+  const localRotZ = placement.rotation.z * degToRad;
 
-  return (
-    <group
-      name={placement.placement_id}
-      userData={{
-        entity_id: placement.entity_id,
-        placement_id: placement.placement_id,
-        place_id: placement.place_id,
-        era_variant: placement.era_variant,
-        interactive: placement.interactive,
-      }}
-    >
-      {/* Front/back cover */}
-      <mesh
-        name={`${placement.placement_id}__p_cover`}
-        castShadow
-        receiveShadow
-        position={[0, 0.015, 0]}
-      >
-        <boxGeometry args={[0.16, 0.028, 0.23]} />
-        <meshStandardMaterial
-          color={coverColor}
-          roughness={0.75}
-          metalness={0.05}
-        />
-      </mesh>
-      {/* Spine */}
-      <mesh
-        name={`${placement.placement_id}__p_spine`}
-        castShadow
-        position={[-0.082, 0.015, 0]}
-      >
-        <boxGeometry args={[0.012, 0.03, 0.232]} />
-        <meshStandardMaterial color={spineColor} roughness={0.8} />
-      </mesh>
-      {/* Pages block */}
-      <mesh
-        name={`${placement.placement_id}__p_pages`}
-        castShadow
-        position={[0.004, 0.015, 0]}
-      >
-        <boxGeometry args={[0.152, 0.022, 0.22]} />
-        <meshStandardMaterial color={pagesColor} roughness={0.9} />
-      </mesh>
-    </group>
-  );
+  if (placement.place_id && placement.placement_scope === "interior") {
+    const parentBuilding = findWorldAssetByEntityId(placement.place_id);
+    if (parentBuilding) {
+      const worldPos = localToWorldPoint(parentBuilding, [
+        placement.position.x,
+        placement.position.y,
+        placement.position.z,
+      ]);
+      const buildingRotY = parentBuilding.rotationYDeg * degToRad;
+      return {
+        position: [worldPos[0], worldPos[1], worldPos[2]],
+        rotation: [localRotX, buildingRotY + localRotY, localRotZ],
+      };
+    }
+  }
+
+  return {
+    position: [placement.position.x, placement.position.y, placement.position.z],
+    rotation: [localRotX, localRotY, localRotZ],
+  };
 }
 
 export function PlacementMesh({
@@ -188,7 +157,7 @@ export function PlacementMesh({
 
   useEffect(() => {
     if (!placement.glb_url) {
-      onModelStatusChange?.(placement.placement_id, "fallback_procedural");
+      onModelStatusChange?.(placement.placement_id, "glb_failed");
     } else {
       onModelStatusChange?.(placement.placement_id, "loading");
     }
@@ -203,19 +172,15 @@ export function PlacementMesh({
   }, [hovered, placement.interactive]);
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (!placement.interactive) return;
+    if (!placement.interactive || event.delta > 6) return;
     event.stopPropagation();
 
     const clickedObj = event.object as Object3D;
     const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
     if (resolved) {
-      // Fail-closed: if the GLB metadata declares a different entity_id than this placement,
-      // refuse selection rather than opening the wrong entity card.
       if (resolved.entity_id !== placement.entity_id) {
         return;
       }
-      // Always bind runtime placement_id & place_id to the clicked manifest instance
-      // so shared GLB files with embedded `__i_01` metadata never hijack `__i_02`.
       onSelect(
         {
           ...resolved,
@@ -244,18 +209,16 @@ export function PlacementMesh({
     );
   };
 
-  const fallbackMesh = (
-    <ProceduralBookFallback
-      placement={placement}
-      isSelected={isSelected}
-      hovered={hovered}
-    />
-  );
+  if (!placement.glb_url) {
+    return null;
+  }
+
+  const transform = resolvePlacementWorldTransform(placement);
 
   return (
     <group
-      position={[placement.position.x, placement.position.y, placement.position.z]}
-      rotation={[placement.rotation.x, placement.rotation.y, placement.rotation.z]}
+      position={transform.position}
+      rotation={transform.rotation}
       scale={[placement.scale.x, placement.scale.y, placement.scale.z]}
       onClick={placement.interactive ? handleClick : undefined}
       onPointerOver={
@@ -268,30 +231,24 @@ export function PlacementMesh({
       }
       onPointerOut={placement.interactive ? () => setHovered(false) : undefined}
     >
-      {placement.glb_url ? (
-        <GlbErrorBoundary
-          key={placement.glb_url}
-          fallback={fallbackMesh}
-          onError={() => {
-            onModelStatusChange?.(placement.placement_id, "glb_failed");
-            onGlbError?.(placement.placement_id);
-          }}
-        >
-          <Suspense fallback={fallbackMesh}>
-            <LoadedGlbModel
-              url={placement.glb_url}
-              placement={placement}
-              onLoaded={() =>
-                onModelStatusChange?.(placement.placement_id, "glb_loaded")
-              }
-            />
-          </Suspense>
-        </GlbErrorBoundary>
-      ) : (
-        fallbackMesh
-      )}
+      <GlbErrorBoundary
+        key={placement.glb_url}
+        onError={() => {
+          onModelStatusChange?.(placement.placement_id, "glb_failed");
+          onGlbError?.(placement.placement_id);
+        }}
+      >
+        <Suspense fallback={null}>
+          <LoadedGlbModel
+            url={placement.glb_url}
+            placement={placement}
+            onLoaded={() =>
+              onModelStatusChange?.(placement.placement_id, "glb_loaded")
+            }
+          />
+        </Suspense>
+      </GlbErrorBoundary>
 
-      {/* Subtle gold selection halo */}
       {isSelected && (
         <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.14, 0.165, 32]} />

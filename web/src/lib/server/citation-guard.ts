@@ -27,11 +27,33 @@ const PRICE_PATTERNS = [
   /cost/i,
 ];
 
+const PRICE_COMPARISON_PATTERNS = [
+  /몇\s*그릇/,
+  /(책값|가격|그\s*돈).*(설렁탕|국밥|쌀|월급|물가|요즘|지금)/,
+  /(설렁탕|국밥|쌀|월급|물가).*(몇|비교|값|가격)/,
+  /(당시|지금|요즘)\s*(물가|화폐|돈으로)/,
+];
+
+const PUBLICATION_DATE_PATTERNS = [
+  /언제\s*(나왔|발행|출판|출간|나온|나옴)/,
+  /(발행|출판|출간)\s*(일|날짜|연도|년도|시기)/,
+  /몇\s*년(도)?에\s*(나왔|발행|출판|출간)/,
+  /when\s+was\s+.+(published|released)/i,
+];
+
+const AUTHOR_QUESTION_PATTERNS = [
+  /누가\s*(썼|지었|저술|작성)/,
+  /작가/,
+  /저자/,
+  /지은이/,
+  /who\s+wrote/i,
+];
+
 const SIMPLE_AUTHOR_OR_BIBLIO_PATTERNS = [
   /누가\s*(썼|지었|저술|작성)/,
   /작가(가|는|은)?\s*(누구|뭐)/,
   /저자(가|는|은)?\s*(누구|뭐)/,
-  /언제\s*(발행|출판|출간)/,
+  /언제\s*(나왔|발행|출판|출간)/,
   /who\s+wrote/i,
 ];
 
@@ -43,6 +65,16 @@ export function isPlaceSaleVerificationQuestion(question: string): boolean {
 /** Returns true when the visitor asks about an item's price or retail cost. */
 export function isPriceVerificationQuestion(question: string): boolean {
   return PRICE_PATTERNS.some((re) => re.test(question));
+}
+
+/** Returns true when the visitor asks for cross-item/era price comparisons (e.g., book price vs seolleongtang bowls). */
+export function isPriceComparisonQuestion(question: string): boolean {
+  return PRICE_COMPARISON_PATTERNS.some((re) => re.test(question));
+}
+
+/** Returns true when the visitor asks specifically when the item was published/released. */
+export function isPublicationDateQuestion(question: string): boolean {
+  return PUBLICATION_DATE_PATTERNS.some((re) => re.test(question));
 }
 
 /** Returns true for straightforward bibliographic lookups (author, publication date). */
@@ -102,8 +134,14 @@ export function verifyAndFilterLlmSegments(params: {
   claims: readonly GroundedClaimBundle[];
   chunks: readonly MatchedRagChunk[];
   activeSourceIds: ReadonlySet<string>;
+  question?: string;
 }): VerifiedLlmResult {
-  const { output, claims, chunks, activeSourceIds } = params;
+  const { output, claims, chunks, activeSourceIds, question } = params;
+  const purePubDateQuestion = Boolean(
+    question &&
+      isPublicationDateQuestion(question) &&
+      !AUTHOR_QUESTION_PATTERNS.some((re) => re.test(question)),
+  );
 
   const claimMap = new Map<string, GroundedClaimBundle>();
   const sourceCitationMap = new Map<string, CitationRecord>();
@@ -134,6 +172,7 @@ export function verifyAndFilterLlmSegments(params: {
         archive_name: chunk.archive_name,
         title: chunk.source_title,
         year_label: chunk.year_label ?? undefined,
+        excerpt_public: chunk.content.slice(0, 180),
         locator: {
           ...chunk.locator_json,
           ...(chunk.public_url ? { url: chunk.public_url } : {}),
@@ -221,6 +260,17 @@ export function verifyAndFilterLlmSegments(params: {
 
     if (claimedId) {
       const claim = claimMap.get(claimedId)!;
+      // Reject pure author-only claim when user asked strictly when it was published
+      // and the claim statement contains no publication/year information.
+      if (
+        purePubDateQuestion &&
+        claim.claim_type === "author" &&
+        !/(발행|출간|출판|초판|\d{4}년)/.test(claim.statement_ko)
+      ) {
+        rejectedCitationsCount += verifiedCitations.length;
+        continue;
+      }
+
       const evidenceLevel: EvidenceLevel = claim.evidence_level;
       archiveAnswer.push({
         // Render server-verified canonical statement to prevent hallucinated numbers/dates/places.

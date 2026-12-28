@@ -187,30 +187,55 @@
   position: absolute;
   left: 1rem;
   bottom: 1rem;
+  max-width: calc(100% - 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.75rem;
+  background: rgba(20, 18, 15, 0.9);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+
+.world-quickbar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.75rem;
-  background: rgba(27, 25, 21, 0.88);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(8px);
+  gap: 0.42rem;
 }
 
 .world-quickbar-label {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .world-quick-chip {
-  padding: 0.3rem 0.7rem;
+  padding: 0.3rem 0.68rem;
   border-radius: 9999px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.world-quick-chip:hover {
+  border-color: var(--accent);
+}
+
+.world-quick-chip--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #14110d;
+  font-weight: 700;
+}
+
+.world-quick-chip--primary:hover {
+  background: #dfb062;
+  border-color: #dfb062;
 }
 
 .world-quick-chip.active {

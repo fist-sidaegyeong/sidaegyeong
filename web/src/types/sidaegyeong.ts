@@ -113,8 +113,30 @@ export interface CitationRecord {
   archive_name: string;
   title?: string;
   year_label?: string;
+  excerpt_public?: string;
   locator: CitationLocator;
   credit_line: string;
+}
+
+export interface EntityRelationRecord {
+  relation_id: string;
+  subject_id: string;
+  predicate: string;
+  object_id: string;
+  related_entity_id: string;
+  related_label_ko: string;
+  origin_type: OriginType;
+}
+
+export interface CuratedQaItem {
+  qa_id: string;
+  question: string;
+  answer_ko: string;
+  evidence_level: EvidenceLevel;
+  ui_badge: UiBadge;
+  place_scope_id: string | null;
+  source_ids: string[];
+  citations: CitationRecord[];
 }
 
 export interface EntityFactRecord {
@@ -197,12 +219,19 @@ export interface EntityCardResponse {
   scene_date: string;
   mapping_status: MappingStatus;
   label_ko: string;
+  summary_ko?: string | null;
+  era_valid_from?: string | null;
+  era_valid_to?: string | null;
   card_mode: "saved_card_no_llm";
   ontology_uri: string | null;
   facts: EntityFactRecord[];
   curated_notes: CuratedNoteRecord[];
+  relations?: EntityRelationRecord[];
+  recommended_qa?: CuratedQaItem[];
   media: PublicMediaRecord[];
 }
+
+export type RetrievalScope = "direct" | "era_expanded";
 
 /** Request body for POST /api/chat */
 export interface ChatRequest {
@@ -211,6 +240,7 @@ export interface ChatRequest {
   place_id?: string | null;
   scene_date: string;
   question: string;
+  retrieval_scope?: RetrievalScope;
   history?: Array<{
     role: "user" | "assistant";
     content: string;
@@ -224,6 +254,14 @@ export type ChatMode =
   | "zero_approved_chunks"
   | "degraded_llm_unavailable";
 
+export type ChatStatusReason =
+  | "grounded"
+  | "uningested_data"
+  | "retrieval_error"
+  | "insufficient_direct_evidence"
+  | "model_error"
+  | "model_restricted";
+
 export interface ChatAnswerSegment {
   text: string;
   claim_id: string | null;
@@ -235,6 +273,8 @@ export interface ChatAnswerSegment {
 /** Response body for POST /api/chat */
 export interface ChatResponse {
   mode: ChatMode;
+  status_reason?: ChatStatusReason;
+  retrieval_scope?: RetrievalScope;
   rag_used: boolean;
   llm_called: boolean;
   entity_id: string;

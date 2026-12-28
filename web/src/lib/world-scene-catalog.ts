@@ -1,0 +1,736 @@
+/**
+ * 1926-10-01 Jongno (Danseongsa Intersection) 3D World Asset Catalog.
+ * Derived directly from `world/models/*.v1.json`, GLB binary node headers, and `world/id_registry.json`.
+ *
+ * Coordinate convention:
+ * - Blender: +X=East, +Y=North, +Z=Up, rot_deg = CCW around +Z
+ * - Three.js (glTF +Y Up): +X=East, +Y=Up, +Z=South
+ * - Position mapping: [center_m[0], 0, -center_m[1]]
+ * - Rotation mapping: [0, (rot_deg * Math.PI) / 180, 0]
+ */
+
+export type Vec3Tuple = readonly [number, number, number];
+
+export type WorldAssetTier = "terrain" | "background" | "tier_1" | "tier_2";
+
+export interface WorldModelAsset {
+  id: string;
+  entity_id: string;
+  label_ko: string;
+  url: string;
+  tier: WorldAssetTier;
+  /** True for assets required before emitting `world:firstFrame` for Jongno entry. */
+  coreRequired: boolean;
+  /** Strictly honors GLB `extras.enterable` / `world/id_registry.json`; exterior-only buildings never force interior entry. */
+  enterable: boolean;
+  position: Vec3Tuple;
+  rotationYDeg: number;
+  spawnLocal?: Vec3Tuple | null;
+  focusLocal?: Vec3Tuple | null;
+  interiorCameraLocal?: Vec3Tuple;
+  interiorTargetLocal?: Vec3Tuple;
+  exteriorCameraLocal?: Vec3Tuple;
+  exteriorTargetLocal?: Vec3Tuple;
+}
+
+export interface EmbeddedItemCatalogEntry {
+  entity_id: string;
+  placement_id: string;
+  place_id: string;
+  label_ko: string;
+  localPosition: Vec3Tuple;
+}
+
+export const DRACO_DECODER_PATH = "/draco/";
+
+/** Convert Blender [x, y] meters to Three.js [x, 0, -y] meters. */
+export function blenderCenterToThree(center: readonly [number, number]): Vec3Tuple {
+  return [center[0], 0, -center[1]];
+}
+
+/** Transform a local-space point on a building into Three.js world coordinates. */
+export function localToWorldPoint(
+  asset: Pick<WorldModelAsset, "position" | "rotationYDeg">,
+  local: Vec3Tuple,
+): Vec3Tuple {
+  const rad = (asset.rotationYDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const wx = asset.position[0] + local[0] * cos + local[2] * sin;
+  const wy = asset.position[1] + local[1];
+  const wz = asset.position[2] - local[0] * sin + local[2] * cos;
+  return [wx, wy, wz];
+}
+
+export interface CameraPreset {
+  id: string;
+  label_ko: string;
+  place_id: string | null;
+  enterable: boolean;
+  position: Vec3Tuple;
+  target: Vec3Tuple;
+  minDistance: number;
+  maxDistance: number;
+}
+
+/**
+ * Base terrain & Tier 3 backgrounds (loaded at world origin [0, 0, 0],
+ * plus far-horizon GGC silhouette at Blender [-1320, 420, 0] -> Three.js [-1320, 0, -420]).
+ */
+export const WORLD_BASE_ASSETS: readonly WorldModelAsset[] = [
+  {
+    id: "world_terrain",
+    entity_id: "world_terrain",
+    label_ko: "종로 · 단성사 네거리 300m 공용 지형",
+    url: "/models/world_terrain.v1.glb",
+    tier: "terrain",
+    coreRequired: true,
+    enterable: false,
+    position: [0, 0, 0],
+    rotationYDeg: 0,
+    spawnLocal: [0, 0, 16],
+    focusLocal: [0, 2, -4],
+  },
+  {
+    id: "world_bg_se",
+    entity_id: "world_bg_se",
+    label_ko: "남동 분면 배경 (장사동·책방 주변)",
+    url: "/models/world_bg_se.v1.glb",
+    tier: "background",
+    coreRequired: true,
+    enterable: false,
+    position: [0, 0, 0],
+    rotationYDeg: 0,
+  },
+  {
+    id: "world_bg_ne",
+    entity_id: "world_bg_ne",
+    label_ko: "북동 분면 배경 (단성사 주변)",
+    url: "/models/world_bg_ne.v1.glb",
+    tier: "background",
+    coreRequired: true,
+    enterable: false,
+    position: [0, 0, 0],
+    rotationYDeg: 0,
+  },
+  {
+    id: "world_bg_nw",
+    entity_id: "world_bg_nw",
+    label_ko: "북서 분면 배경 (돈의동 한옥)",
+    url: "/models/world_bg_nw.v1.glb",
+    tier: "background",
+    coreRequired: false,
+    enterable: false,
+    position: [0, 0, 0],
+    rotationYDeg: 0,
+  },
+  {
+    id: "world_bg_sw",
+    entity_id: "world_bg_sw",
+    label_ko: "남서 분면 배경 (관수동 일대)",
+    url: "/models/world_bg_sw.v1.glb",
+    tier: "background",
+    coreRequired: false,
+    enterable: false,
+    position: [0, 0, 0],
+    rotationYDeg: 0,
+  },
+  {
+    id: "world_horizon",
+    entity_id: "world_horizon",
+    label_ko: "돈화문 · 360° 산능선 원경",
+    url: "/models/world_horizon.v1.glb",
+    tier: "background",
+    coreRequired: true,
+    enterable: false,
+    position: [0, 0, 0],
+    rotationYDeg: 0,
+  },
+  {
+    id: "zone_horizon_ggc_lod",
+    entity_id: "zone_horizon_ggc",
+    label_ko: "조선총독부 원경 실루엣",
+    url: "/models/zone_horizon_ggc_lod.v1.glb",
+    tier: "background",
+    coreRequired: false,
+    enterable: false,
+    position: [-1320, 0, -420],
+    rotationYDeg: 0,
+  },
+];
+
+/**
+ * Tier 1 enterable hero places (8 buildings, `enterable: true`) +
+ * Tier 2 exterior-only places (17 buildings, `enterable: false`).
+ */
+export const WORLD_BUILDING_ASSETS: readonly WorldModelAsset[] = [
+  // --- Tier 1 Enterable Hero Places ---
+  {
+    id: "place_bookstore",
+    entity_id: "place_bookstore",
+    label_ko: "책방 (대(태)□서림)",
+    url: "/models/place_bookstore.v1.glb",
+    tier: "tier_1",
+    coreRequired: true,
+    enterable: true,
+    position: blenderCenterToThree([76.0, -15.4]),
+    rotationYDeg: 3.0,
+    spawnLocal: [0, 0.08, -2.85],
+    focusLocal: [0, 1.75, -1.2],
+    // Inside north entrance looking directly at the central display table & 『님의 침묵』 ([0.12, 0.91, -0.52])
+    interiorCameraLocal: [-0.22, 1.56, -2.02],
+    interiorTargetLocal: [0.08, 0.96, -0.52],
+    exteriorCameraLocal: [-7.5, 3.6, -13.5],
+    exteriorTargetLocal: [0, 2.2, 0],
+  },
+  {
+    id: "place_danseongsa",
+    entity_id: "place_danseongsa",
+    label_ko: "단성사 (團成社)",
+    url: "/models/place_danseongsa.v1.glb",
+    tier: "tier_1",
+    coreRequired: true,
+    enterable: true,
+    position: blenderCenterToThree([21.0, 57.5]),
+    rotationYDeg: 4.0,
+    spawnLocal: [0, 0.34, 8.2],
+    focusLocal: [0, 4.2, 8.5],
+    interiorCameraLocal: [0, 2.3, 14.5],
+    interiorTargetLocal: [0, 3.2, 1.0],
+    exteriorCameraLocal: [-6.0, 5.0, 22.0],
+    exteriorTargetLocal: [0, 4.0, 4.0],
+  },
+  {
+    id: "place_seolleongtang",
+    entity_id: "place_seolleongtang",
+    label_ko: "설렁탕집",
+    url: "/models/place_seolleongtang.v1.glb",
+    tier: "tier_1",
+    coreRequired: false,
+    enterable: true,
+    position: blenderCenterToThree([-28.5, 45.0]),
+    rotationYDeg: 13.0,
+    spawnLocal: [5.8, 0, -0.6],
+    focusLocal: [1.2, 1.15, 0.3],
+    interiorCameraLocal: [4.2, 1.65, -0.45],
+    interiorTargetLocal: [0.6, 1.05, 0.2],
+    exteriorCameraLocal: [11.5, 3.4, 2.5],
+    exteriorTargetLocal: [0, 1.8, 0],
+  },
+  {
+    id: "place_seonsuljip",
+    entity_id: "place_seonsuljip",
+    label_ko: "선술집",
+    url: "/models/place_seonsuljip.v1.glb",
+    tier: "tier_1",
+    coreRequired: false,
+    enterable: true,
+    position: blenderCenterToThree([-32.0, 60.5]),
+    rotationYDeg: 13.0,
+    spawnLocal: [5.2, 0, -1.1],
+    focusLocal: [0.4, 1.15, -0.3],
+    interiorCameraLocal: [3.9, 1.65, -0.85],
+    interiorTargetLocal: [0.2, 1.05, -0.2],
+    exteriorCameraLocal: [11.0, 3.2, 2.0],
+    exteriorTargetLocal: [0, 1.8, 0],
+  },
+  {
+    id: "place_night_market",
+    entity_id: "place_night_market",
+    label_ko: "종로 야시장 노점",
+    url: "/models/place_night_market.v1.glb",
+    tier: "tier_1",
+    coreRequired: false,
+    enterable: true,
+    position: blenderCenterToThree([-46.0, -13.9]),
+    rotationYDeg: 3.0,
+    spawnLocal: [0, 0, 2.2],
+    focusLocal: [0, 0.55, 0.2],
+    interiorCameraLocal: [0, 1.85, 4.2],
+    interiorTargetLocal: [0, 0.85, 0],
+    exteriorCameraLocal: [0, 3.2, -9.0],
+    exteriorTargetLocal: [0, 1.0, 0],
+  },
+  {
+    id: "place_pawnshop",
+    entity_id: "place_pawnshop",
+    label_ko: "전당포",
+    url: "/models/place_pawnshop.v1.glb",
+    tier: "tier_1",
+    coreRequired: false,
+    enterable: true,
+    position: blenderCenterToThree([-29.0, -43.5]),
+    rotationYDeg: 3.0,
+    spawnLocal: [0, 0, -7.6],
+    focusLocal: [0, 1.45, -3.2],
+    interiorCameraLocal: [0, 1.75, -5.8],
+    interiorTargetLocal: [0, 1.35, -2.4],
+    exteriorCameraLocal: [4.5, 3.5, -13.0],
+    exteriorTargetLocal: [0, 1.8, 0],
+  },
+  {
+    id: "place_hanok_modest",
+    entity_id: "place_hanok_modest",
+    label_ko: "서민 한옥 (돈의동)",
+    url: "/models/place_hanok_modest.v1.glb",
+    tier: "tier_1",
+    coreRequired: false,
+    enterable: true,
+    position: blenderCenterToThree([-104.0, 76.5]),
+    rotationYDeg: 6.0,
+    spawnLocal: [6.3, 0, -0.15],
+    focusLocal: [0, 1.5, -1.6],
+    interiorCameraLocal: [4.8, 1.75, -0.2],
+    interiorTargetLocal: [0, 1.35, -1.2],
+    exteriorCameraLocal: [12.0, 3.8, 2.0],
+    exteriorTargetLocal: [0, 1.6, 0],
+  },
+  {
+    id: "place_hanok_intellectual",
+    entity_id: "place_hanok_intellectual",
+    label_ko: "지식인의 집 (한옥)",
+    url: "/models/place_hanok_intellectual.v1.glb",
+    tier: "tier_1",
+    coreRequired: false,
+    enterable: true,
+    position: blenderCenterToThree([-84.0, 74.0]),
+    rotationYDeg: 6.0,
+    spawnLocal: [2, 0, 8.3],
+    focusLocal: [5.8, 1.6, -4.6],
+    interiorCameraLocal: [2.0, 1.9, 6.2],
+    interiorTargetLocal: [3.2, 1.45, -2.0],
+    exteriorCameraLocal: [5.0, 4.2, 15.0],
+    exteriorTargetLocal: [0, 1.8, 0],
+  },
+
+  // --- Tier 2 Exterior-Only Buildings (`enterable: false`) ---
+  {
+    id: "place_myeongwolgwan",
+    entity_id: "place_myeongwolgwan",
+    label_ko: "명월관 본점 (외관)",
+    url: "/models/place_myeongwolgwan.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-54.5, 41.5]),
+    rotationYDeg: 3.0,
+    focusLocal: [11.5, 2.6, 1.8],
+    exteriorCameraLocal: [21.0, 4.2, 5.0],
+    exteriorTargetLocal: [4.0, 2.4, 0.5],
+  },
+  {
+    id: "place_yeolbinru",
+    entity_id: "place_yeolbinru",
+    label_ko: "열빈루 (외관)",
+    url: "/models/place_yeolbinru.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-58.5, 93.8]),
+    rotationYDeg: -12.0,
+    focusLocal: [9.5, 3.8, 11.5],
+    exteriorCameraLocal: [18.0, 5.0, 18.0],
+    exteriorTargetLocal: [2.0, 3.2, 2.0],
+  },
+  {
+    id: "place_gugilgwan",
+    entity_id: "place_gugilgwan",
+    label_ko: "국일관 (외관)",
+    url: "/models/place_gugilgwan.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-85.0, -138.0]),
+    rotationYDeg: 3.0,
+    focusLocal: [3.2, 3.2, -13.5],
+    exteriorCameraLocal: [6.0, 5.2, -23.0],
+    exteriorTargetLocal: [0, 3.0, -3.0],
+  },
+  {
+    id: "place_geumseongjong_shop",
+    entity_id: "place_geumseongjong_shop",
+    label_ko: "금성종 상점 (외관)",
+    url: "/models/place_geumseongjong_shop.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([35.5, -17.6]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 1.7, -5.2],
+  },
+  {
+    id: "place_police_box_se",
+    entity_id: "place_police_box_se",
+    label_ko: "종로 남동 파출소 (외관)",
+    url: "/models/place_police_box_se.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([19.0, -18.5]),
+    rotationYDeg: 3.0,
+    focusLocal: [-3.2, 1.8, -4.6],
+  },
+  {
+    id: "place_police_box_nw",
+    entity_id: "place_police_box_nw",
+    label_ko: "돈화문로 북서 파출소 (외관)",
+    url: "/models/place_police_box_nw.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-56.0, 132.0]),
+    rotationYDeg: 6.0,
+    focusLocal: [8.8, 1.8, -2.5],
+  },
+  {
+    id: "place_seongdang_clinic",
+    entity_id: "place_seongdang_clinic",
+    label_ko: "성당의원 (외관)",
+    url: "/models/place_seongdang_clinic.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([16.5, 105.0]),
+    rotationYDeg: 13.8,
+    focusLocal: [-12.4, 2.4, 0],
+  },
+  {
+    id: "place_oseong_auto",
+    entity_id: "place_oseong_auto",
+    label_ko: "오성자동차부 (외관)",
+    url: "/models/place_oseong_auto.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-62.0, 19.0]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, 6.35],
+  },
+  {
+    id: "place_gyeonggang_auto",
+    entity_id: "place_gyeonggang_auto",
+    label_ko: "경강자동차부 (외관)",
+    url: "/models/place_gyeonggang_auto.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-84.0, 17.8]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, 6.35],
+  },
+  {
+    id: "place_gyeong_auto_15",
+    entity_id: "place_gyeong_auto_15",
+    label_ko: "경□자동차부 (외관)",
+    url: "/models/place_gyeong_auto_15.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-130.0, 15.5]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, 6.35],
+  },
+  {
+    id: "place_jinheung_shop",
+    entity_id: "place_jinheung_shop",
+    label_ko: "진흥상회 (외관)",
+    url: "/models/place_jinheung_shop.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-97.0, -26.5]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, -7.6],
+  },
+  {
+    id: "place_lumber_shop",
+    entity_id: "place_lumber_shop",
+    label_ko: "목재상 (외관)",
+    url: "/models/place_lumber_shop.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([36.5, -138.0]),
+    rotationYDeg: 3.0,
+    focusLocal: [-12.5, 2, 0],
+  },
+  {
+    id: "place_unnamed_shop_02",
+    entity_id: "place_unnamed_shop_02",
+    label_ko: "종로 3정목 상점 #2 (외관)",
+    url: "/models/place_unnamed_shop_02.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([16.5, 24.5]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, 7.35],
+  },
+  {
+    id: "place_unnamed_shop_03",
+    entity_id: "place_unnamed_shop_03",
+    label_ko: "종로 3정목 상점 #3 (외관)",
+    url: "/models/place_unnamed_shop_03.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([37.5, 25.5]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, 7.35],
+  },
+  {
+    id: "place_unnamed_shop_17",
+    entity_id: "place_unnamed_shop_17",
+    label_ko: "돈화문로 상점 #17 (외관)",
+    url: "/models/place_unnamed_shop_17.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-60.0, 109.5]),
+    rotationYDeg: 6.0,
+    focusLocal: [12.6, 2, 0],
+  },
+  {
+    id: "place_unnamed_shop_21",
+    entity_id: "place_unnamed_shop_21",
+    label_ko: "남동 상점 #21 (외관)",
+    url: "/models/place_unnamed_shop_21.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([29.0, -40.0]),
+    rotationYDeg: 3.0,
+    focusLocal: [-15.6, 2, 0],
+  },
+  {
+    id: "place_unnamed_shop_28",
+    entity_id: "place_unnamed_shop_28",
+    label_ko: "남서 상점 #28 (외관)",
+    url: "/models/place_unnamed_shop_28.v1.glb",
+    tier: "tier_2",
+    coreRequired: false,
+    enterable: false,
+    position: blenderCenterToThree([-67.0, -44.0]),
+    rotationYDeg: 3.0,
+    focusLocal: [0, 2, -8.6],
+  },
+];
+
+export const ALL_WORLD_ASSETS: readonly WorldModelAsset[] = [
+  ...WORLD_BASE_ASSETS,
+  ...WORLD_BUILDING_ASSETS,
+];
+
+/**
+ * 13 verified interactive item nodes embedded inside `place_bookstore.v1.glb`.
+ * Note: Labels are display metadata only — historical cards/evidence are strictly fetched from Supabase API.
+ */
+export const BOOKSTORE_EMBEDDED_ITEMS: readonly EmbeddedItemCatalogEntry[] = [
+  {
+    entity_id: "item_book_nim",
+    placement_id: "item_book_nim__i_01",
+    place_id: "place_bookstore",
+    label_ko: "한용운 시집 『님의 침묵』 (1926년 5월)",
+    localPosition: [0.12, 0.91, -0.52],
+  },
+  {
+    entity_id: "item_book_jindallae",
+    placement_id: "item_book_jindallae__i_01",
+    place_id: "place_bookstore",
+    label_ko: "김소월 『진달래꽃』 (1925년 12월)",
+    localPosition: [-0.18, 0.91, -0.54],
+  },
+  {
+    entity_id: "item_okrumong",
+    placement_id: "item_okrumong__i_01",
+    place_id: "place_bookstore",
+    label_ko: "딱지본 『옥루몽』·『옥중화』",
+    localPosition: [-0.42, 0.91, -0.72],
+  },
+  {
+    entity_id: "item_gaebyeok_empty_slot",
+    placement_id: "item_gaebyeok_empty_slot__i_01",
+    place_id: "place_bookstore",
+    label_ko: "『개벽』 진열대 빈자리 (1926.8 폐간)",
+    localPosition: [3.0, 1.04, -1.38],
+  },
+  {
+    entity_id: "item_sinyeoseong_mag",
+    placement_id: "item_sinyeoseong_mag__i_01",
+    place_id: "place_bookstore",
+    label_ko: "『신여성』·『어린이』·『동광』 잡지",
+    localPosition: [3.0, 1.04, -1.38],
+  },
+  {
+    entity_id: "item_yorijebeop",
+    placement_id: "item_yorijebeop__i_01",
+    place_id: "place_bookstore",
+    label_ko: "『조선무쌍신식요리제법』",
+    localPosition: [2.99, 1.04, -0.2],
+  },
+  {
+    entity_id: "item_dongailbo_issue",
+    placement_id: "item_dongailbo_issue__i_01",
+    place_id: "place_bookstore",
+    label_ko: "『동아일보』·『조선일보』 1926-10-01 가판",
+    localPosition: [1.68, 0.14, -2.38],
+  },
+  {
+    entity_id: "item_book_seonjang_textbook",
+    placement_id: "item_book_seonjang_textbook__i_01",
+    place_id: "place_bookstore",
+    label_ko: "5침 선장본 & 조선어독본 권4",
+    localPosition: [-2.99, 1.04, -0.52],
+  },
+  {
+    entity_id: "item_bookstore_sign",
+    placement_id: "item_bookstore_sign__i_01",
+    place_id: "place_bookstore",
+    label_ko: "『林 書 □ 大』 가로 간판",
+    localPosition: [0, 5.68, -3.38],
+  },
+  {
+    entity_id: "item_bookstore_stand_bike",
+    placement_id: "item_bookstore_stand_bike__i_01",
+    place_id: "place_bookstore",
+    label_ko: "『님의 침묵』 입간판 & 철제 자전거",
+    localPosition: [1.92, 0, -3.92],
+  },
+  {
+    entity_id: "item_bookstore_calendar",
+    placement_id: "item_bookstore_calendar__i_01",
+    place_id: "place_bookstore",
+    label_ko: "1926 병인년 파란 월일표",
+    localPosition: [1.75, 1.56, 3.2],
+  },
+  {
+    entity_id: "item_bookstore_catalog",
+    placement_id: "item_bookstore_catalog__i_01",
+    place_id: "place_bookstore",
+    label_ko: "신구서적목록 (갱지)",
+    localPosition: [3.2, 1.48, 2.25],
+  },
+  {
+    entity_id: "item_bookstore_counter",
+    placement_id: "item_bookstore_counter__i_01",
+    place_id: "place_bookstore",
+    label_ko: "계산대 · 주판 · 장부",
+    localPosition: [1.75, 0.14, 2.25],
+  },
+];
+
+const ASSET_BY_ENTITY = new Map<string, WorldModelAsset>(
+  ALL_WORLD_ASSETS.map((a) => [a.entity_id, a]),
+);
+
+const EMBEDDED_ITEM_BY_ENTITY = new Map<string, EmbeddedItemCatalogEntry>(
+  BOOKSTORE_EMBEDDED_ITEMS.map((i) => [i.entity_id, i]),
+);
+
+export function findWorldAssetByEntityId(
+  entityId: string,
+): WorldModelAsset | undefined {
+  return ASSET_BY_ENTITY.get(entityId);
+}
+
+export function findEmbeddedItemLabel(entityId: string): string | undefined {
+  return EMBEDDED_ITEM_BY_ENTITY.get(entityId)?.label_ko;
+}
+
+/** Build the camera preset for entering an `enterable: true` building or viewing an exterior-only building. */
+export function buildBuildingCameraPreset(
+  asset: WorldModelAsset,
+  mode: "enter" | "exterior" = asset.enterable ? "enter" : "exterior",
+): CameraPreset {
+  const effectiveMode = asset.enterable ? mode : "exterior";
+
+  if (effectiveMode === "enter") {
+    const camLocal: Vec3Tuple =
+      asset.interiorCameraLocal ??
+      (asset.spawnLocal
+        ? [asset.spawnLocal[0], Math.max(1.55, asset.spawnLocal[1] + 1.5), asset.spawnLocal[2]]
+        : [0, 1.65, -2.2]);
+    const tgtLocal: Vec3Tuple = asset.interiorTargetLocal ?? asset.focusLocal ?? [0, 1.2, 0];
+    return {
+      id: `${asset.entity_id}:interior`,
+      label_ko: asset.label_ko,
+      place_id: asset.entity_id,
+      enterable: true,
+      position: localToWorldPoint(asset, camLocal),
+      target: localToWorldPoint(asset, tgtLocal),
+      minDistance: 0.45,
+      maxDistance: 12,
+    };
+  }
+
+  let extCamLocal: Vec3Tuple;
+  if (asset.exteriorCameraLocal) {
+    extCamLocal = asset.exteriorCameraLocal;
+  } else if (asset.focusLocal) {
+    const fx = asset.focusLocal[0];
+    const fz = asset.focusLocal[2];
+    const len = Math.hypot(fx, fz) || 1;
+    extCamLocal = [(fx / len) * 16, 4.2, (fz / len) * 16];
+  } else {
+    extCamLocal = [0, 4.5, -16];
+  }
+  const extTgtLocal: Vec3Tuple = asset.exteriorTargetLocal ?? [0, 2.2, 0];
+  return {
+    id: `${asset.entity_id}:exterior`,
+    label_ko: asset.label_ko,
+    place_id: asset.entity_id,
+    enterable: asset.enterable,
+    position: localToWorldPoint(asset, extCamLocal),
+    target: localToWorldPoint(asset, extTgtLocal),
+    minDistance: 3,
+    maxDistance: 95,
+  };
+}
+
+/**
+ * Default Jongno Street arrival camera after landing mirror transition:
+ * Stands on 1926 Jongno street (world_terrain.v1.glb + Tier-3 backgrounds visible)
+ * facing `place_bookstore.v1.glb` across the tramway so the visitor immediately sees
+ * the real street and bookstore and can enter with a single click.
+ */
+export const JONGNO_STREET_BOOKSTORE_PRESET: CameraPreset = {
+  id: "jongno_street_bookstore",
+  label_ko: "종로 3정목 · 책방 앞 거리",
+  place_id: null,
+  enterable: false,
+  position: [67.0, 3.6, 0.5],
+  target: [75.8, 2.1, 15.2],
+  minDistance: 2.0,
+  maxDistance: 120,
+};
+
+export const JONGNO_INTERSECTION_PRESET: CameraPreset = {
+  id: "jongno_intersection",
+  label_ko: "단성사 네거리 (종로 × 돈화문로)",
+  place_id: null,
+  enterable: false,
+  position: [0, 4.8, 18.0],
+  target: [8.0, 2.5, -24.0],
+  minDistance: 2.5,
+  maxDistance: 140,
+};
+
+export const PLACE_BOOKSTORE_ASSET = ASSET_BY_ENTITY.get("place_bookstore")!;
+
+export const PLACE_BOOKSTORE_INTERIOR_PRESET: CameraPreset =
+  buildBuildingCameraPreset(PLACE_BOOKSTORE_ASSET, "enter");
+
+/** Quick-nav waypoints for the Jongno street + enterable Tier 1 places + key Tier 2 exteriors. */
+export const QUICK_NAV_PLACES: readonly WorldModelAsset[] = [
+  ASSET_BY_ENTITY.get("place_bookstore")!,
+  ASSET_BY_ENTITY.get("place_danseongsa")!,
+  ASSET_BY_ENTITY.get("place_seolleongtang")!,
+  ASSET_BY_ENTITY.get("place_seonsuljip")!,
+  ASSET_BY_ENTITY.get("place_night_market")!,
+  ASSET_BY_ENTITY.get("place_pawnshop")!,
+  ASSET_BY_ENTITY.get("place_hanok_modest")!,
+  ASSET_BY_ENTITY.get("place_hanok_intellectual")!,
+  ASSET_BY_ENTITY.get("place_myeongwolgwan")!,
+  ASSET_BY_ENTITY.get("place_yeolbinru")!,
+  ASSET_BY_ENTITY.get("place_gugilgwan")!,
+];

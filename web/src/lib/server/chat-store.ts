@@ -77,8 +77,8 @@ export class SupabaseChatRepository
 
   async matchRagChunks(params: {
     queryEmbedding: number[];
-    entityId: string;
-    allowedEntityIds?: string[];
+    entityId: string | null;
+    allowedEntityIds?: string[] | null;
     embeddingModel?: string;
     matchThreshold: number;
     matchCount: number;
@@ -91,7 +91,12 @@ export class SupabaseChatRepository
       p_match_threshold: params.matchThreshold,
       p_match_count: params.matchCount,
       p_embedding_model: params.embeddingModel ?? "gemini-embedding-001",
-      p_allowed_entity_ids: params.allowedEntityIds ?? [params.entityId],
+      p_allowed_entity_ids:
+        params.allowedEntityIds === undefined
+          ? params.entityId
+            ? [params.entityId]
+            : null
+          : params.allowedEntityIds,
     };
     const res = await this.chatFetchImpl(url, {
       method: "POST",

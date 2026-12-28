@@ -4,6 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import type {
   ChatAnswerSegment,
   ChatResponse,
+  ChatStatusReason,
+  CuratedQaItem,
+  EntityCardResponse,
+  RetrievalScope,
   UiBadge,
 } from "../../types/sidaegyeong.ts";
 import type { SelectedWorldObject } from "../world/world-types.ts";
@@ -12,18 +16,39 @@ interface ChatTurn {
   id: string;
   role: "user" | "assistant";
   question?: string;
+  askedQuestion?: string;
   response?: ChatResponse;
+  savedQa?: CuratedQaItem;
   error?: string;
   retryQuestion?: string;
 }
 
-const DEMO_QUESTIONS = [
-  { label: "질문 A", text: "이 책은 누가 썼나요?" },
-  { label: "질문 B", text: "1926년 이 책방에서 실제로 팔았나요?" },
+const LIVE_SAMPLE_QUESTIONS = [
+  { label: "실시간 검색", text: "이 책은 언제 나왔어?" },
+  { label: "후속 검증", text: "그럼 여기서 실제로 팔았어?" },
 ] as const;
 
 function badgeLabel(badge: UiBadge): string {
   return badge === "sidaegyeong_insight" ? "시대경 Insight" : "Gemini TMI";
+}
+
+function statusReasonLabel(reason?: ChatStatusReason): string | null {
+  switch (reason) {
+    case "grounded":
+      return "실시간 검색 · 인용 검증";
+    case "uningested_data":
+      return "자료 미적재 (승인 청크 없음)";
+    case "retrieval_error":
+      return "검색 장애 (저장 카드 폴백)";
+    case "insufficient_direct_evidence":
+      return "직접 증거 부족";
+    case "model_error":
+      return "모델 장애 (저장 카드 폴백)";
+    case "model_restricted":
+      return "카드 열람 전용 (model_ok=false)";
+    default:
+      return null;
+  }
 }
 
 function SegmentBlock({ segment }: { segment: ChatAnswerSegment }) {
@@ -45,6 +70,11 @@ function SegmentBlock({ segment }: { segment: ChatAnswerSegment }) {
                 {cit.title ? ` · ${cit.title}` : ""}
                 {cit.year_label ? ` (${cit.year_label})` : ""}
               </strong>
+              {cit.excerpt_public && (
+                <blockquote className="citation-excerpt">
+                  “{cit.excerpt_public}”
+                </blockquote>
+              )}
               <span>{cit.credit_line}</span>
               <span>
                 출처 ID: <code>{cit.source_id}</code>
@@ -69,11 +99,16 @@ function SegmentBlock({ segment }: { segment: ChatAnswerSegment }) {
 
 export function EntityChatDrawer({
   selected,
+  card,
+  draft,
+  onDraftChange,
 }: {
   selected: SelectedWorldObject;
+  card: EntityCardResponse;
+  draft: string;
+  onDraftChange: (value: string) => void;
 }) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
   const inFlightRef = useRef(false);
@@ -86,14 +121,13 @@ export function EntityChatDrawer({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns, loading]);
 
-  // Cancel in-flight requests and reset stateless drawer history on placement change or unmount
+  // Cancel in-flight requests and reset stateless drawer history on placement/entity change or unmount
   useEffect(() => {
     abortRef.current?.abort();
     abortRef.current = null;
     requestIdRef.current += 1;
     inFlightRef.current = false;
     setTurns([]);
-    setInput("");
     setLoading(false);
 
     return () => {
@@ -102,11 +136,35 @@ export function EntityChatDrawer({
       requestIdRef.current += 1;
       inFlightRef.current = false;
     };
-  }, [selected.placement_id]);
+  }, [selected.entity_id, selected.placement_id]);
 
-  async function submitQuestion(rawQuestion: string, isRetry = false) {
+  /**
+   * Clicking a verified recommended Q&A renders the stored answer immediately with 0 LLM / 0 network calls.
+   */
+  function showSavedRecommendedQa(qa: CuratedQaItem) {
+    if (loading) return;
+    const now = Date.now();
+    setTurns((prev) => [
+      ...prev,
+      { id: `u_qa_${now}`, role: "user", question: qa.question },
+      {
+        id: `a_qa_${now}`,
+        role: "assistant",
+        askedQuestion: qa.question,
+        savedQa: qa,
+      },
+    ]);
+  }
+
+  async function submitQuestion(
+    rawQuestion: string,
+    options?: { isRetry?: boolean; scope?: RetrievalScope },
+  ) {
     const question = rawQuestion.trim();
     if (!question || inFlightRef.current) return;
+
+    const isRetry = options?.isRetry ?? false;
+    const scope: RetrievalScope = options?.scope ?? "direct";
 
     inFlightRef.current = true;
     const reqId = ++requestIdRef.current;
@@ -122,8 +180,18 @@ export function EntityChatDrawer({
 
     if (!isRetry) {
       const userTurnId = `u_${Date.now()}_${reqId}`;
-      setTurns((prev) => [...prev, { id: userTurnId, role: "user", question }]);
-      setInput("");
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: userTurnId,
+          role: "user",
+          question:
+            scope === "era_expanded"
+              ? `[시대·지역 확장 검색] ${question}`
+              : question,
+        },
+      ]);
+      onDraftChange("");
     }
     setLoading(true);
 
@@ -139,6 +207,7 @@ export function EntityChatDrawer({
           place_id: selected.place_id,
           scene_date: selected.scene_date,
           question,
+          retrieval_scope: scope,
           history,
         }),
       });
@@ -150,7 +219,12 @@ export function EntityChatDrawer({
         if (controller.signal.aborted || reqId !== requestIdRef.current) return;
         setTurns((prev) => [
           ...prev,
-          { id: `a_${Date.now()}_${reqId}`, role: "assistant", response: data },
+          {
+            id: `a_${Date.now()}_${reqId}`,
+            role: "assistant",
+            askedQuestion: question,
+            response: data,
+          },
         ]);
         return;
       }
@@ -197,15 +271,19 @@ export function EntityChatDrawer({
     }
   }
 
+  const recommendedQa = card.recommended_qa ?? [];
+
   return (
     <div className="chat-root">
       <div className="chat-messages">
         {turns.length === 0 && (
           <div className="inspector-state-box">
-            <strong>{selected.label_ko}</strong>에 대해 궁금한 점을 물어보세요.
-            검증된 사료 근거는 <strong>시대경 Insight</strong>로, 직접 기록이
-            없거나 일반 시대 배경은 <strong>Gemini TMI</strong>로 분리해
-            답변합니다.
+            <strong>{card.label_ko}</strong>에 대해 질문해 보세요.
+            <br />
+            추천 질문은 저장된 검수 답변을 즉시 표시(LLM 0회)하며, 직접 입력한
+            질문은 사료·장소·연결 관계를 먼저 검색한 뒤{" "}
+            <strong>시대경 Insight</strong>와 <strong>Gemini TMI</strong>로
+            분리해 답변합니다.
           </div>
         )}
 
@@ -213,6 +291,30 @@ export function EntityChatDrawer({
           turn.role === "user" ? (
             <div key={turn.id} className="chat-bubble user">
               {turn.question}
+            </div>
+          ) : turn.savedQa ? (
+            <div key={turn.id} className="chat-bubble assistant">
+              <SegmentBlock
+                segment={{
+                  text: turn.savedQa.answer_ko,
+                  claim_id: null,
+                  evidence_level: turn.savedQa.evidence_level,
+                  ui_badge: turn.savedQa.ui_badge,
+                  citations: turn.savedQa.citations,
+                }}
+              />
+              <div className="chat-meta-line">
+                <span>mode: saved_qa_no_llm</span>
+                <span>llm: no (0 calls)</span>
+                <button
+                  type="button"
+                  className="chat-inline-action"
+                  disabled={loading}
+                  onClick={() => onDraftChange(turn.savedQa!.question)}
+                >
+                  문장 고쳐서 실시간 질문하기
+                </button>
+              </div>
             </div>
           ) : turn.error ? (
             <div key={turn.id} className="chat-bubble assistant">
@@ -224,7 +326,9 @@ export function EntityChatDrawer({
                     type="button"
                     className="chat-quick-btn"
                     disabled={loading}
-                    onClick={() => void submitQuestion(turn.retryQuestion!, true)}
+                    onClick={() =>
+                      void submitQuestion(turn.retryQuestion!, { isRetry: true })
+                    }
                   >
                     같은 질문 다시 시도
                   </button>
@@ -233,6 +337,15 @@ export function EntityChatDrawer({
             </div>
           ) : turn.response ? (
             <div key={turn.id} className="chat-bubble assistant">
+              {statusReasonLabel(turn.response.status_reason) && (
+                <div className="chat-status-banner">
+                  {statusReasonLabel(turn.response.status_reason)}
+                  {turn.response.retrieval_scope === "era_expanded"
+                    ? " · 경로 A(시대 확장)"
+                    : " · 경로 B(사물·장소 직접)"}
+                </div>
+              )}
+
               {turn.response.archive_answer.map((seg, i) => (
                 <SegmentBlock key={`arc_${i}`} segment={seg} />
               ))}
@@ -244,6 +357,11 @@ export function EntityChatDrawer({
               <div className="chat-meta-line">
                 <span>mode: {turn.response.mode}</span>
                 <span>llm: {turn.response.llm_called ? "yes" : "no"}</span>
+                {turn.response.rejected_citations_count > 0 && (
+                  <span>
+                    미검증 인용 차단: {turn.response.rejected_citations_count}건
+                  </span>
+                )}
                 {turn.response.excluded_irrelevant_sources &&
                   turn.response.excluded_irrelevant_sources.length > 0 && (
                     <span>
@@ -252,22 +370,52 @@ export function EntityChatDrawer({
                     </span>
                   )}
               </div>
+
+              {turn.askedQuestion &&
+                turn.response.retrieval_scope !== "era_expanded" && (
+                  <div>
+                    <button
+                      type="button"
+                      className="chat-inline-action"
+                      disabled={loading}
+                      onClick={() =>
+                        void submitQuestion(turn.askedQuestion!, {
+                          scope: "era_expanded",
+                        })
+                      }
+                    >
+                      같은 시대·지역 확장 검색 (경로 A)로 다시 찾기 →
+                    </button>
+                  </div>
+                )}
             </div>
           ) : null,
         )}
 
         {loading && (
           <div className="chat-bubble assistant">
-            <span>사료와 지식그래프를 확인하는 중…</span>
+            <span>사료와 지식그래프를 검색해 답변을 검증하는 중…</span>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
       <div className="chat-quick-prompts">
-        {DEMO_QUESTIONS.map((q) => (
+        {recommendedQa.map((qa) => (
           <button
-            key={q.label}
+            key={qa.qa_id}
+            type="button"
+            className="chat-quick-btn saved-qa"
+            disabled={loading}
+            onClick={() => showSavedRecommendedQa(qa)}
+          >
+            <strong>추천(0 LLM):</strong> {qa.question}
+          </button>
+        ))}
+
+        {LIVE_SAMPLE_QUESTIONS.map((q) => (
+          <button
+            key={q.text}
             type="button"
             className="chat-quick-btn"
             disabled={loading}
@@ -282,16 +430,16 @@ export function EntityChatDrawer({
         className="chat-form"
         onSubmit={(e) => {
           e.preventDefault();
-          void submitQuestion(input);
+          void submitQuestion(draft);
         }}
       >
         <input
           ref={inputRef}
           type="text"
           className="chat-input"
-          placeholder="이 사물에 대해 질문하세요…"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
+          placeholder="직접 질문을 입력하세요… (예: 이 책은 언제 나왔어?)"
+          value={draft}
+          onChange={(e) => onDraftChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Escape") {
               e.stopPropagation();
@@ -303,7 +451,7 @@ export function EntityChatDrawer({
         <button
           type="submit"
           className="chat-send-btn"
-          disabled={loading || !input.trim()}
+          disabled={loading || !draft.trim()}
         >
           전송
         </button>

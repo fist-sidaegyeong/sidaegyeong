@@ -121,6 +121,20 @@ export interface DbRagChunkRow {
   is_active: boolean;
 }
 
+export interface DbRelationSummaryRow {
+  relation_id: string;
+  subject_id: string;
+  predicate: string;
+  object_id: string;
+  scene_date_from: string | null;
+  scene_date_to: string | null;
+  origin_type: OriginType;
+  confidence: number | null;
+  claim_id: string | null;
+  publish_ok: boolean;
+  revoked_at: string | null;
+}
+
 /**
  * Supports BOTH:
  * - PR #24 seed shape: `{ claim_id, statement_ko, source_id }`

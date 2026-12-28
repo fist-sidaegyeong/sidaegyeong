@@ -7,9 +7,11 @@ import {
   type CitationLocator,
   type CitationRecord,
   type CuratedNoteRecord,
+  type CuratedQaItem,
   type CutsceneManifestItem,
   type EntityCardResponse,
   type EntityFactRecord,
+  type EntityRelationRecord,
   type HealthResponse,
   type PublicMediaRecord,
   type WorldManifestResponse,
@@ -614,10 +616,13 @@ export async function handleGetEntityCard(
     }
 
     // Load live records for strict revocation re-check
-    const [card, claims, mediaRows] = await Promise.all([
+    const [card, claims, mediaRows, rawRelations] = await Promise.all([
       deps.repository.getEntityCard(entityId),
       deps.repository.getClaimsByEntityId(entityId),
       deps.repository.getMediaByEntityId(entityId),
+      deps.repository.listRelationsByEntityId
+        ? deps.repository.listRelationsByEntityId(entityId, 15)
+        : Promise.resolve([]),
     ]);
 
     const evidenceRows = await deps.repository.getEvidenceByClaimIds(
@@ -659,6 +664,7 @@ export async function handleGetEntityCard(
     const facts: EntityFactRecord[] = [];
     const curatedNotes: CuratedNoteRecord[] = [];
     const activeClaimIds = new Set<string>();
+    const modelEligibleFacts: EntityFactRecord[] = [];
 
     for (const claim of claims) {
       if (!isClaimActiveForPublicRead(claim)) continue;
@@ -693,12 +699,13 @@ export async function handleGetEntityCard(
             archive_name: src.archive_name,
             title: src.title,
             ...(src.year_label ? { year_label: src.year_label } : {}),
+            ...(ev.excerpt_public ? { excerpt_public: ev.excerpt_public } : {}),
             locator: sanitizeLocator(ev.locator_json, src.public_url),
             credit_line: src.credit_line,
           };
         });
 
-        facts.push({
+        const factRecord: EntityFactRecord = {
           claim_id: claim.claim_id,
           claim_type: claim.claim_type,
           statement_ko: claim.statement_ko,
@@ -706,8 +713,19 @@ export async function handleGetEntityCard(
           evidence_level: "verified_primary",
           ui_badge: toUiBadge("verified_primary"),
           citations,
-        });
+        };
+        facts.push(factRecord);
         activeClaimIds.add(claim.claim_id);
+
+        const isModelEligible =
+          claim.model_ok === true &&
+          primaryEvidence.every((ev) => {
+            const src = sourceMap.get(ev.source_id);
+            return Boolean(ev.model_ok && src?.model_ok && src?.use_in_rag);
+          });
+        if (isModelEligible) {
+          modelEligibleFacts.push(factRecord);
+        }
       } else if (
         claim.evidence_level === "curated_or_estimated" ||
         (claim.evidence_level === "verified_primary" &&
@@ -800,8 +818,103 @@ export async function handleGetEntityCard(
       );
     }
 
-    // Always use neutral `entity.label_ko` instead of pre-computed `card.summary_ko`
-    // so revoked source wording cannot linger in the card heading.
+    // Resolve verified active KG relations (0 LLM calls, filtered for publish_ok & non-revoked).
+    const activeRelationsRaw = rawRelations.filter(
+      (r) =>
+        r.publish_ok === true &&
+        isNotRevoked(r.revoked_at) &&
+        (!r.scene_date_from || sceneDate >= r.scene_date_from) &&
+        (!r.scene_date_to || sceneDate <= r.scene_date_to),
+    );
+    const relatedIds = Array.from(
+      new Set(
+        activeRelationsRaw.map((r) =>
+          r.subject_id === entityId ? r.object_id : r.subject_id,
+        ),
+      ),
+    );
+    const relatedEntities =
+      relatedIds.length > 0
+        ? await deps.repository.getEntitiesByIds(relatedIds)
+        : [];
+    const relatedLabelMap = new Map(
+      relatedEntities
+        .filter((e) => e.publish_ok && e.mapping_status !== "rejected")
+        .map((e) => [e.entity_id, e.label_ko]),
+    );
+    const relations: EntityRelationRecord[] = activeRelationsRaw.map((r) => {
+      const relatedId = r.subject_id === entityId ? r.object_id : r.subject_id;
+      return {
+        relation_id: r.relation_id,
+        subject_id: r.subject_id,
+        predicate: r.predicate,
+        object_id: r.object_id,
+        related_entity_id: relatedId,
+        related_label_ko: relatedLabelMap.get(relatedId) ?? relatedId,
+        origin_type: r.origin_type,
+      };
+    });
+
+    // Build pre-verified curated Q&A strictly from live, non-revoked, model_ok=true records (0 LLM calls).
+    // Place-scoped notes are pinned to `effectivePlaceId` so another place never reuses them.
+    const recommendedQa: CuratedQaItem[] = [];
+    for (const fact of modelEligibleFacts) {
+      if (fact.claim_type === "author") {
+        recommendedQa.push({
+          qa_id: `qa_${fact.claim_id}`,
+          question: "이 책은 누가 썼나요?",
+          answer_ko: fact.statement_ko,
+          evidence_level: fact.evidence_level,
+          ui_badge: fact.ui_badge,
+          place_scope_id: null,
+          source_ids: fact.citations.map((c) => c.source_id),
+          citations: fact.citations,
+        });
+      } else if (
+        fact.claim_type === "publication_date" ||
+        fact.claim_type === "published_at"
+      ) {
+        recommendedQa.push({
+          qa_id: `qa_${fact.claim_id}`,
+          question: "이 책은 언제 발행되었나요?",
+          answer_ko: fact.statement_ko,
+          evidence_level: fact.evidence_level,
+          ui_badge: fact.ui_badge,
+          place_scope_id: null,
+          source_ids: fact.citations.map((c) => c.source_id),
+          citations: fact.citations,
+        });
+      }
+    }
+    if (
+      effectivePlaceId &&
+      curatedNotes.length > 0 &&
+      !cardHasTaintedSource &&
+      modelEligibleFacts.length > 0
+    ) {
+      const firstNote = curatedNotes[0];
+      recommendedQa.push({
+        qa_id: `qa_curated_${entityId}_${effectivePlaceId}`,
+        question: "이 장소에 왜 배치되어 있나요?",
+        answer_ko: firstNote.statement_ko,
+        evidence_level: "curated_or_estimated",
+        ui_badge: "sidaegyeong_insight",
+        place_scope_id: effectivePlaceId,
+        source_ids: Array.from(
+          new Set(
+            modelEligibleFacts.flatMap((f) => f.citations.map((c) => c.source_id)),
+          ),
+        ),
+        citations: [],
+      });
+    }
+
+    // Always use neutral `entity.label_ko` for heading; only expose `summary_ko` when backing sources are untainted.
+    const safeSummaryKo =
+      card?.summary_ko && !cardHasTaintedSource && facts.length > 0
+        ? card.summary_ko
+        : null;
+
     return {
       status: 200,
       body: {
@@ -811,10 +924,15 @@ export async function handleGetEntityCard(
         scene_date: sceneDate,
         mapping_status: entity.mapping_status,
         label_ko: entity.label_ko,
+        summary_ko: safeSummaryKo,
+        era_valid_from: entity.era_valid_from,
+        era_valid_to: entity.era_valid_to,
         card_mode: "saved_card_no_llm",
         ontology_uri: entity.ontology_uri,
         facts,
         curated_notes: curatedNotes,
+        relations,
+        recommended_qa: recommendedQa,
         media,
       },
       headers: { ...NO_STORE_HEADERS },
