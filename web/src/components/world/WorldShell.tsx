@@ -134,7 +134,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
   const [diurnalPhase, setDiurnalPhase] = useState<DiurnalPhase>("day");
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>(
-    JONGNO_STREET_BOOKSTORE_PRESET,
+    JONGNO_INTERSECTION_PRESET,
   );
   const activeZone: WorldZoneId = cameraPreset.zone;
   const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
@@ -212,7 +212,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
     setSelected(null);
     setActiveCutscene(null);
     setIsMapOpen(false);
-    moveCameraTo(JONGNO_STREET_BOOKSTORE_PRESET);
+    moveCameraTo(JONGNO_INTERSECTION_PRESET);
   }, [moveCameraTo]);
 
   const handleSelectMapZone = useCallback(
