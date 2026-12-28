@@ -1,0 +1,106 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_police_box_nw",
+  "canonical_id": "place_police_box_nw",
+  "place_id": "place_police_box_nw",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 경관파출소 (#18 돈의동 북쪽 갈림길 · 세월감 목조 1층 + 현판·근무실 창·벽돌 외벽 스왑)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -8.0,
+      "maxX": 8.0,
+      "minY": -6.0,
+      "maxY": 6.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/12_shops_police_clinic_auto.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#18",
+    "center_m": [
+      -56.0,
+      132.0
+    ],
+    "rot_deg": 6.0,
+    "footprint_m": [
+      16.0,
+      12.0
+    ]
+  },
+  "included_entities": [
+    "item_police_nw_duty_window",
+    "item_police_nw_sign_lamp",
+    "place_police_box_nw"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_police_box_nw_01",
+      "filename": "place_police_box_nw.v1.glb",
+      "git_path": "world/models/place_police_box_nw.v1.glb",
+      "r2_key": "models/place_police_box_nw.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 81096,
+      "size_kb": 79.2,
+      "size_mib": 0.077,
+      "draco_compressed": true,
+      "embedded_textures": 22,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 512
+      },
+      "sha256": "7cc69c77d7486b5786e8add23d1199a6ba4f1fab1debe65ebb2cf89347156187",
+      "nodes": [
+        "item_police_nw_duty_window",
+        "item_police_nw_sign_lamp",
+        "place_police_box_nw",
+        "place_police_box_nw__body",
+        "place_police_box_nw__collider",
+        "place_police_box_nw__focus",
+        "place_police_box_nw__lamp_evening",
+        "place_police_box_nw__roof",
+        "place_police_box_nw__shutter_day",
+        "place_police_box_nw__shutter_evening",
+        "place_police_box_nw__signboard",
+        "place_police_box_nw__wall_brick"
+      ],
+      "focus_point_blender_m": [
+        8.8,
+        2.5,
+        1.8
+      ],
+      "focus_point_threejs_m": [
+        8.8,
+        1.8,
+        -2.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_seonsuljip",
+  "canonical_id": "place_seonsuljip",
+  "place_id": "place_seonsuljip",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 선술집 (S2 돈화문로 서측 · 서서 마시는 목로·의자 0개·酒종이등/장대등 + 8종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -5.1,
+      "maxX": 4.8,
+      "minY": -4.3,
+      "maxY": 4.3
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/story_places_1926.json",
+    "world/detail-plans/04_seonsuljip.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "S2",
+    "center_m": [
+      -32.0,
+      60.5
+    ],
+    "rot_deg": 13.0,
+    "footprint_m": [
+      6.4,
+      7.2
+    ]
+  },
+  "included_entities": [
+    "item_anju_cabinet",
+    "item_bindaetteok_plate",
+    "item_grilled_neobiani",
+    "item_mokro_counter",
+    "item_tavern_lantern_curtain",
+    "item_tavern_liquor_jars",
+    "item_tavern_wall_notes",
+    "item_warming_pot_cauldron",
+    "place_seonsuljip"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_seonsuljip_01",
+      "filename": "place_seonsuljip.v1.glb",
+      "git_path": "world/models/place_seonsuljip.v1.glb",
+      "r2_key": "models/place_seonsuljip.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 1415604,
+      "size_kb": 1382.4,
+      "size_mib": 1.35,
+      "triangles": 14116,
+      "draco_compressed": true,
+      "embedded_textures": 77,
+      "pbr_maps": {
+        "normal_map_materials": 24,
+        "roughness_map_materials": 26,
+        "max_texture_px": 192
+      },
+      "sha256": "efdfbdbc2113c17ec127f353e05fa1291c057a856a56885576e7a58a0c0f4710",
+      "nodes": [
+        "item_anju_cabinet",
+        "item_bindaetteok_plate__kettle",
+        "item_bindaetteok_plate",
+        "item_grilled_neobiani__brazier",
+        "item_grilled_neobiani",
+        "item_mokro_counter__coins",
+        "item_mokro_counter",
+        "item_tavern_lantern_curtain__pole_lamp",
+        "item_tavern_lantern_curtain",
+        "item_tavern_liquor_jars__bowls",
+        "item_tavern_liquor_jars",
+        "item_tavern_wall_notes",
+        "item_warming_pot_cauldron__ladle",
+        "item_warming_pot_cauldron",
+        "place_seonsuljip__body",
+        "place_seonsuljip__collider",
+        "place_seonsuljip__focus",
+        "place_seonsuljip__lamp_evening",
+        "place_seonsuljip__roof",
+        "place_seonsuljip__shutter_day",
+        "place_seonsuljip__shutter_evening",
+        "place_seonsuljip__signboard",
+        "place_seonsuljip__smoke_effect",
+        "place_seonsuljip__spawn",
+        "place_seonsuljip"
+      ],
+      "spawn_point_blender_m": [
+        5.2,
+        1.1,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        5.2,
+        0.0,
+        -1.1
+      ],
+      "focus_point_blender_m": [
+        0.4,
+        0.3,
+        1.15
+      ],
+      "focus_point_threejs_m": [
+        0.4,
+        1.15,
+        -0.3
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

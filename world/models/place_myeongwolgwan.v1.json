@@ -1,0 +1,106 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_myeongwolgwan",
+  "canonical_id": "place_myeongwolgwan",
+  "place_id": "place_myeongwolgwan",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 어요리 명월관 (#11 御料理 明月館 · 1928 양옥 신축 이전 한옥 연회 원락 + 포드 T형·인력거)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": -8.5,
+      "maxY": 8.5
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/09_shops_dining.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#11",
+    "center_m": [
+      -54.5,
+      41.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      17.0,
+      17.0
+    ]
+  },
+  "included_entities": [
+    "item_myeongwolgwan_gate_sign",
+    "item_myeongwolgwan_porch_shoes",
+    "item_myeongwolgwan_waiting_vehicle",
+    "place_myeongwolgwan"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_myeongwolgwan__i_01",
+      "filename": "place_myeongwolgwan.v1.glb",
+      "git_path": "world/models/place_myeongwolgwan.v1.glb",
+      "r2_key": "models/place_myeongwolgwan.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "size_bytes": 3743584,
+      "size_kb": 3655.8,
+      "size_mib": 3.57,
+      "triangles": 10388,
+      "draco_compressed": true,
+      "embedded_textures": 23,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 1024
+      },
+      "sha256": "8bae108dbcf53692a06a279fd410505bf2446c9deec4d04bbde2d7d3d8443bf3",
+      "nodes": [
+        "item_myeongwolgwan_gate_sign__i_01",
+        "item_myeongwolgwan_porch_shoes__i_01",
+        "item_myeongwolgwan_waiting_vehicle__i_01",
+        "place_myeongwolgwan__body",
+        "place_myeongwolgwan__collider",
+        "place_myeongwolgwan__focus",
+        "place_myeongwolgwan__gate_day",
+        "place_myeongwolgwan__gate_evening",
+        "place_myeongwolgwan__lamp_evening",
+        "place_myeongwolgwan__roof",
+        "place_myeongwolgwan__signboard",
+        "place_myeongwolgwan"
+      ],
+      "focus_point_blender_m": [
+        11.5,
+        -1.8,
+        2.6
+      ],
+      "focus_point_threejs_m": [
+        11.5,
+        2.6,
+        1.8
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

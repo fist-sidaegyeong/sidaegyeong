@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_unnamed_shop_28",
+  "canonical_id": "place_unnamed_shop_28",
+  "place_id": "place_unnamed_shop_28",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 관수동 이면골목 무표기 상점 (#28 · 전당포 체급 1층 골목 상점 + 덧문·바구니 선반)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -7.0,
+      "maxY": 7.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/13_shops_general_lumber.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#28",
+    "center_m": [
+      -67.0,
+      -44.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      22.0,
+      14.0
+    ]
+  },
+  "included_entities": [
+    "item_shop28_alley_shutters",
+    "item_shop28_goods_shelf",
+    "place_unnamed_shop_28"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_unnamed_shop_28_01",
+      "filename": "place_unnamed_shop_28.v1.glb",
+      "git_path": "world/models/place_unnamed_shop_28.v1.glb",
+      "r2_key": "models/place_unnamed_shop_28.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 69612,
+      "size_kb": 68.0,
+      "size_mib": 0.066,
+      "draco_compressed": true,
+      "embedded_textures": 21,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 512
+      },
+      "sha256": "b22bcc2d5fcee7168e6d7a40c29d9f1556baefb7c304655736f936a78291afaa",
+      "nodes": [
+        "item_shop28_alley_shutters",
+        "item_shop28_goods_shelf",
+        "place_unnamed_shop_28",
+        "place_unnamed_shop_28__body",
+        "place_unnamed_shop_28__collider",
+        "place_unnamed_shop_28__focus",
+        "place_unnamed_shop_28__lamp_evening",
+        "place_unnamed_shop_28__roof",
+        "place_unnamed_shop_28__shutter_day",
+        "place_unnamed_shop_28__shutter_evening",
+        "place_unnamed_shop_28__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        8.6,
+        2
+      ],
+      "focus_point_threejs_m": [
+        0,
+        2,
+        -8.6
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

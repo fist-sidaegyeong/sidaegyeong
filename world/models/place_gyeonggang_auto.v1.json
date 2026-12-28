@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_gyeonggang_auto",
+  "canonical_id": "place_gyeonggang_auto",
+  "place_id": "place_gyeonggang_auto",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 경강자동차부 (#13 종로 북변 · 반개방 빈 차고 + 예비 살대 바퀴·공구함·전화기)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -9.0,
+      "maxX": 9.0,
+      "minY": -4.75,
+      "maxY": 4.75
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/12_shops_police_clinic_auto.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#13",
+    "center_m": [
+      -84.0,
+      17.8
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      18.0,
+      9.5
+    ]
+  },
+  "included_entities": [
+    "item_gyeonggang_garage_tools",
+    "item_gyeonggang_sign_notice",
+    "place_gyeonggang_auto"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_gyeonggang_auto_01",
+      "filename": "place_gyeonggang_auto.v1.glb",
+      "git_path": "world/models/place_gyeonggang_auto.v1.glb",
+      "r2_key": "models/place_gyeonggang_auto.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 84172,
+      "size_kb": 82.2,
+      "size_mib": 0.08,
+      "draco_compressed": true,
+      "embedded_textures": 23,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 512
+      },
+      "sha256": "df10a5f146b82220d2700c52bb3dc12568bff77f2db70c07d6c89cc12d7e6eaf",
+      "nodes": [
+        "item_gyeonggang_garage_tools",
+        "item_gyeonggang_sign_notice",
+        "place_gyeonggang_auto",
+        "place_gyeonggang_auto__body",
+        "place_gyeonggang_auto__collider",
+        "place_gyeonggang_auto__focus",
+        "place_gyeonggang_auto__lamp_evening",
+        "place_gyeonggang_auto__roof",
+        "place_gyeonggang_auto__shutter_day",
+        "place_gyeonggang_auto__shutter_evening",
+        "place_gyeonggang_auto__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        -6.35,
+        2
+      ],
+      "focus_point_threejs_m": [
+        0,
+        2,
+        6.35
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_night_market",
+  "canonical_id": "place_night_market",
+  "place_id": "place_night_market",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 종로 야시장 (종로 남측 인도 순수 왕골 돗자리 좌판 + 카바이드 가스등 띠 · 5종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -16.0,
+      "maxX": 16.0,
+      "minY": -1.4,
+      "maxY": 1.4
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/roads_water_1927.json",
+    "world/detail-plans/05_street_nightmarket.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "night_market_west_ribbon",
+    "center_m": [
+      -46.0,
+      -13.9
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      32.0,
+      2.8
+    ]
+  },
+  "included_entities": [
+    "item_nightmarket_books_toys",
+    "item_nightmarket_brassware",
+    "item_nightmarket_gas_lamp",
+    "item_nightmarket_mat_stall",
+    "item_street_yeot_vendor",
+    "place_night_market"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_night_market__i_01",
+      "filename": "place_night_market.v1.glb",
+      "git_path": "world/models/place_night_market.v1.glb",
+      "r2_key": "models/place_night_market.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 605716,
+      "size_kb": 591.5,
+      "size_mib": 0.578,
+      "triangles": 18672,
+      "draco_compressed": true,
+      "embedded_textures": 21,
+      "pbr_maps": {
+        "normal_map_materials": 9,
+        "roughness_map_materials": 9,
+        "max_texture_px": 1024
+      },
+      "sha256": "9804661c00afb4208d026d11681588412a5b1659b757d7cc0575be854a656ec0",
+      "nodes": [
+        "item_nightmarket_books_toys__i_01__p_books",
+        "item_nightmarket_books_toys__i_01__p_mat",
+        "item_nightmarket_books_toys__i_01__p_toys",
+        "item_nightmarket_books_toys__i_01",
+        "item_nightmarket_brassware__i_01__p_basins",
+        "item_nightmarket_brassware__i_01__p_bowls",
+        "item_nightmarket_brassware__i_01__p_mat",
+        "item_nightmarket_brassware__i_01",
+        "item_nightmarket_gas_lamp__i_01__p_flame",
+        "item_nightmarket_gas_lamp__i_01__p_glass",
+        "item_nightmarket_gas_lamp__i_01__p_tank",
+        "item_nightmarket_gas_lamp__i_01",
+        "item_nightmarket_mat_stall__i_01__p_crate",
+        "item_nightmarket_mat_stall__i_01__p_goods",
+        "item_nightmarket_mat_stall__i_01__p_mat",
+        "item_nightmarket_mat_stall__i_01",
+        "item_street_yeot_vendor__i_01__p_satgat",
+        "item_street_yeot_vendor__i_01__p_tray",
+        "item_street_yeot_vendor__i_01__p_yeot_shears",
+        "item_street_yeot_vendor__i_01",
+        "place_night_market__collider",
+        "place_night_market__curb",
+        "place_night_market__day_withdrawn",
+        "place_night_market__focus",
+        "place_night_market__lamp_evening",
+        "place_night_market__spawn",
+        "place_night_market__stall_evening",
+        "place_night_market"
+      ],
+      "spawn_point_blender_m": [
+        0.0,
+        -2.2,
+        0.0
+      ],
+      "spawn_point_threejs_m": [
+        0.0,
+        0.0,
+        2.2
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        -0.2,
+        0.55
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        0.55,
+        0.2
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
