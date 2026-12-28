@@ -1,0 +1,104 @@
+{
+  "meta": {
+    "title": "1926 단성사 네거리 배치도 — 확정 이야기 장소 5곳",
+    "bounds_m": {
+      "minX": -150,
+      "maxX": 150,
+      "minY": -150,
+      "maxY": 150
+    },
+    "coordinate_system": "origin (0,0) = 종로 × 돈화문로 교차점 중심, +X = 동(East), +Y = 북(North), 단위 = 미터(m)",
+    "base_refs": [
+      "roads_water_1927.json",
+      "shops_1924.json (1924년 실존 가게 31곳 전원 유지, 삭제 없음)"
+    ],
+    "status": "confirmed_layout_2026_12_28"
+  },
+  "story_places": [
+    {
+      "id": "S1",
+      "name": "설렁탕집",
+      "placement_type": "user_specified",
+      "evidence_status": "inferred",
+      "center_m": [
+        -28.5,
+        45.0
+      ],
+      "size_m": [
+        11.0,
+        13.0
+      ],
+      "rot_deg": 13.0,
+      "street_relation": "돈화문로 서편, 단성사(#1) 정면 길 건너편 남쪽 (S2 선술집과 나란히)",
+      "historical_basis": "1926년 설렁탕 10~15전·목로 걸상(사료_총합본 3_장면배치_1926.csv). 1927 지도상 #9·#10 북쪽, #11 명월관 동쪽 샛골목 사이의 빈 도로변 필지에 실제 가게 삭제 없이 배치."
+    },
+    {
+      "id": "S2",
+      "name": "선술집",
+      "placement_type": "user_specified",
+      "evidence_status": "inferred",
+      "center_m": [
+        -32.0,
+        60.5
+      ],
+      "size_m": [
+        11.0,
+        13.0
+      ],
+      "rot_deg": 13.0,
+      "street_relation": "돈화문로 서편, 단성사(#1) 정면 길 건너편 북쪽 (S1 설렁탕집 바로 옆 나란히)",
+      "historical_basis": "1926년 시대일보 선술집 직공·주모 기사(CNTS-00067917797). 단성사 앞 인파·노동자·인력거꾼이 길 건너 바로 들를 수 있는 위치."
+    },
+    {
+      "id": "S3",
+      "name": "전당포 (典當舖)",
+      "placement_type": "recommended_confirmed",
+      "evidence_status": "inferred",
+      "center_m": [
+        -29.0,
+        -43.5
+      ],
+      "size_m": [
+        15.0,
+        12.5
+      ],
+      "rot_deg": 3.0,
+      "street_relation": "남서(관수동) 종로 남변 한성양복점(#26)·지신양화점(#27) 바로 뒤 첫·둘째 이면골목 사이",
+      "historical_basis": "1926년 시대일보·매일신보·중외일보 전당포 기사(무산자·생활난·종로서 관내 전당포). 대로변 화려한 상점가 바로 한 겹 뒤편, 남쪽 대로에서 한 골목 안쪽으로 들어가는 도심 뒷골목 입지(특정 지번 미확인 → 추정)."
+    },
+    {
+      "id": "S4",
+      "name": "형편이 빠듯한 민가",
+      "placement_type": "user_adjusted_confirmed",
+      "evidence_status": "inferred",
+      "center_m": [
+        -104.0,
+        76.5
+      ],
+      "size_m": [
+        12.0,
+        10.5
+      ],
+      "rot_deg": 6.0,
+      "street_relation": "북서(돈의동) 지식인 집(S5) 바로 서쪽 옆, 꺾인 안골목 안쪽",
+      "historical_basis": "사료_총합본 3_장면배치_1926.csv(야간경관 논문: 밝은 대로변 vs 어두운 뒷골목, 석유램프·우물/수도 추정). 지식인 집(S5, 18×15m 마당 있는 도시형 한옥)과 같은 돈의동 안골목에 나란히 맞대어 두어, 한 골목 안에서 주거 규모·불빛·생활환경의 대비가 바로 드러나도록 배치."
+    },
+    {
+      "id": "S5",
+      "name": "지식인 집",
+      "placement_type": "recommended_confirmed",
+      "evidence_status": "inferred",
+      "center_m": [
+        -84.0,
+        74.0
+      ],
+      "size_m": [
+        18.0,
+        15.0
+      ],
+      "rot_deg": 6.0,
+      "street_relation": "북서(돈의동) 꺾인 안골목에 면한 넓은 도심 한옥 블록",
+      "historical_basis": "사료_총합본 3_장면배치_1926.csv(돈화문로 한옥 논문: 단성사 북쪽·돈화문로 일대 도시형 한옥). 종로2가 책방가(박문서관·영창서관·중앙서림)와 단성사 모두 가까우면서 대로 소음에서 한 걸음 물러난 조용한 안골목."
+    }
+  ]
+}
