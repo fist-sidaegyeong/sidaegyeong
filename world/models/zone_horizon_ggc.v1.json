@@ -1,0 +1,114 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "zone_horizon_ggc",
+  "canonical_id": "zone_horizon_ggc",
+  "place_id": "zone_horizon_ggc",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "조선총독부 신청사 (1926-10-01 대낙성식 · 근경 앞마당 + 원경 LOD)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [0, 0, 0],
+    "transforms_applied": true
+  },
+  "required_extras": {
+    "entity_id": "zone_horizon_ggc",
+    "place_id": "zone_horizon_ggc",
+    "era_variant": "1926-10-01",
+    "interactive": true,
+    "placement_id_hero": "zone_horizon_ggc__main",
+    "placement_id_lod": "zone_horizon_ggc__horizon"
+  },
+  "variants": {
+    "hero_plaza": {
+      "placement_id": "zone_horizon_ggc__main",
+      "filename": "zone_horizon_ggc.v1.glb",
+      "git_path": "world/models/zone_horizon_ggc.v1.glb",
+      "r2_key": "models/zone_horizon_ggc.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "teleport_closeup_plaza",
+      "size_bytes": 480180,
+      "size_kb": 468.9,
+      "size_mib": 0.458,
+      "triangles": 76472,
+      "draco_compressed": true,
+      "embedded_textures": 5,
+      "max_texture_px": 256,
+      "sha256": "b6a34f25c160cc512fd3ad2343f365b7c3f794cbd1302e470ef6e474727347b9",
+      "nodes": [
+        "zone_horizon_ggc",
+        "zone_horizon_ggc__body",
+        "zone_horizon_ggc__roof",
+        "zone_horizon_ggc__plaza",
+        "zone_horizon_ggc__event_arch",
+        "zone_horizon_ggc__crowd",
+        "zone_horizon_ggc__lamp_evening",
+        "zone_horizon_ggc__collider",
+        "zone_horizon_ggc__focus",
+        "zone_horizon_ggc__spawn"
+      ],
+      "walkable_bounds_blender_m": {
+        "x_min": -24.0,
+        "x_max": 24.0,
+        "y_min": -56.0,
+        "y_max": -39.0,
+        "eye_height_z": 1.65
+      },
+      "walkable_bounds_threejs_m": {
+        "x_min": -24.0,
+        "x_max": 24.0,
+        "z_min": 39.0,
+        "z_max": 56.0,
+        "eye_height_y": 1.65
+      },
+      "spawn_point_blender_m": [0.0, -54.5, 0.0],
+      "spawn_point_threejs_m": [0.0, 0.0, 54.5],
+      "focus_point_blender_m": [0.0, -26.0, 22.0],
+      "focus_point_threejs_m": [0.0, 22.0, 26.0]
+    },
+    "horizon_lod": {
+      "placement_id": "zone_horizon_ggc__horizon",
+      "filename": "zone_horizon_ggc_lod.v1.glb",
+      "git_path": "world/models/zone_horizon_ggc_lod.v1.glb",
+      "r2_key": "models/zone_horizon_ggc_lod.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "far_horizon_silhouette",
+      "horizon_placement_m": [-1320.0, 420.0, 0.0],
+      "size_bytes": 70324,
+      "size_kb": 68.7,
+      "size_mib": 0.067,
+      "triangles": 722,
+      "draco_compressed": true,
+      "embedded_textures": 0,
+      "sha256": "c45f1242a4357c3d1309c653a652f60b36b61361796266806aa3afee19bea6f6",
+      "nodes": [
+        "zone_horizon_ggc",
+        "zone_horizon_ggc__body",
+        "zone_horizon_ggc__roof",
+        "zone_horizon_ggc__lamp_evening",
+        "zone_horizon_ggc__collider",
+        "zone_horizon_ggc__focus"
+      ]
+    }
+  },
+  "linked_cutscene": {
+    "media_id": "media_cutscene_zone_horizon_ggc_v1",
+    "handoff_doc": "world/cutscenes/zone_horizon_ggc_handoff.md",
+    "trigger_flow": [
+      "1. 단성사 네거리에서 원경 zone_horizon_ggc__horizon 클릭 -> 앞마당 씬(zone_horizon_ggc__main)의 __spawn으로 순간이동",
+      "2. 앞마당 보행 구획(X [-24, 24], Three.js Z [39, 56]) 내에서 본관(__body/__roof/__collider) 클릭 -> 컷신 media_cutscene_zone_horizon_ggc_v1 재생"
+    ]
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
