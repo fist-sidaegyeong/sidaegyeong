@@ -9,6 +9,7 @@
  * - Rotation mapping: [0, (rot_deg * Math.PI) / 180, 0]
  */
 
+import type { CutsceneManifestItem } from "../types/sidaegyeong.ts";
 import { withAssetVersion } from "./world-asset-versions.ts";
 
 export type Vec3Tuple = readonly [number, number, number];
@@ -1084,6 +1085,20 @@ export const GGC_PLAZA_PRESET: CameraPreset = {
   minDistance: 12.0,
   maxDistance: 58.0,
   ...GROUNDED_GGC_PLAZA_CAMERA_BOUNDS,
+};
+
+/** 3D position on the central facade of `zone_horizon_ggc.v1.glb` for the floating yellow cutscene play button. */
+export const GGC_PLAY_BUTTON_POSITION: Vec3Tuple = [0, 14.5, 26.5];
+
+/** Static bundled cutscene video path served directly from `web/public/videos/`. */
+export const GGC_CUTSCENE_VIDEO_URL = "/videos/zone_horizon_ggc.v1.mp4";
+
+/** Built-in cutscene item triggered from the floating play button on the Joseon Government-General building. */
+export const LOCAL_GGC_CUTSCENE: CutsceneManifestItem = {
+  cutscene_id: "media_cutscene_zone_horizon_ggc_v1",
+  trigger_entity_id: "zone_horizon_ggc",
+  title_ko: "그 터의 백 년 (경복궁 광화문 · 조선총독부 청사)",
+  url: GGC_CUTSCENE_VIDEO_URL,
 };
 
 export interface HistoricalMapLandmark {

@@ -1,6 +1,6 @@
 "use client";
 
-import { OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { ACESFilmicToneMapping, Vector3 } from "three";
@@ -9,6 +9,7 @@ import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
 import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
+  GGC_PLAY_BUTTON_POSITION,
   JONGNO_VISIBLE_BASE_ASSETS,
   PLACE_BOOKSTORE_ASSET,
   WORLD_BUILDING_ASSETS,
@@ -56,6 +57,7 @@ interface WorldCanvasProps {
   onSelectEmbeddedItem: (selection: ResolvedGlbSelection) => void;
   onEnterPlace: (asset: WorldModelAsset) => void;
   onFocusExterior: (asset: WorldModelAsset) => void;
+  onPlayGgcCutscene?: () => void;
   onAssetStatusChange: (
     assetId: string,
     status: WorldAssetLoadStatus,
@@ -495,6 +497,7 @@ export function WorldCanvas({
   onSelectEmbeddedItem,
   onEnterPlace,
   onFocusExterior,
+  onPlayGgcCutscene,
   onAssetStatusChange,
   onEmbeddedPlacements,
   onModelStatusChange,
@@ -645,6 +648,42 @@ export function WorldCanvas({
             onEnterPlace={onEnterPlace}
             onFocusExterior={onFocusExterior}
           />
+          {!isModalOpen && onPlayGgcCutscene && (
+            <Html
+              position={[
+                GGC_PLAY_BUTTON_POSITION[0],
+                GGC_PLAY_BUTTON_POSITION[1],
+                GGC_PLAY_BUTTON_POSITION[2],
+              ]}
+              center
+              zIndexRange={[18, 0]}
+            >
+              <button
+                type="button"
+                className="ggc-play-hotspot"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPlayGgcCutscene();
+                }}
+                aria-label="조선총독부 컷신 재생 (그 터의 백 년)"
+                title="조선총독부 컷신 재생"
+              >
+                <span className="ggc-play-pulse" aria-hidden="true" />
+                <span className="ggc-play-circle" aria-hidden="true">
+                  <svg
+                    width="28"
+                    height="28"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.6-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14Z" />
+                  </svg>
+                </span>
+                <span className="ggc-play-label">컷신 재생</span>
+              </button>
+            </Html>
+          )}
           {!isDay && (
             <pointLight
               position={[0, 14, 38]}

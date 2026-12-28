@@ -29,11 +29,26 @@ export function CutsceneOverlay({ cutscene, onClose }: CutsceneOverlayProps) {
   if (!cutscene) return null;
 
   return (
-    <div className="cutscene-backdrop" role="dialog" aria-modal="true">
+    <div
+      className="cutscene-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={cutscene.title_ko}
+      onWheel={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <div className="cutscene-modal">
         <div className="cutscene-header">
           <div>
-            <span className="cutscene-tag">1926 컷신</span>
+            <div className="cutscene-tag-row">
+              <span className="cutscene-tag">1926 컷신</span>
+              <span className="cutscene-ai-note">AI로 재현한 영상 · 무음</span>
+            </div>
             <h2>{cutscene.title_ko}</h2>
           </div>
           <button
@@ -41,7 +56,7 @@ export function CutsceneOverlay({ cutscene, onClose }: CutsceneOverlayProps) {
             className="cutscene-close-btn"
             onClick={onClose}
           >
-            닫기 (Esc) ✕
+            닫기 (Esc)
           </button>
         </div>
         {videoError ? (
@@ -59,7 +74,7 @@ export function CutsceneOverlay({ cutscene, onClose }: CutsceneOverlayProps) {
             muted
             playsInline
             controls
-            preload="metadata"
+            preload="auto"
             onEnded={onClose}
             onError={() => setVideoError(true)}
           />
