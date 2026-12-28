@@ -1,0 +1,385 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { PILOT_BOOK_MANIFEST_FIXTURE } from "../../fixtures/item-book-nim.ts";
+import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
+import {
+  DEFAULT_SCENE_DATE,
+  type CutsceneManifestItem,
+  type WorldManifestResponse,
+  type WorldPlacementItem,
+} from "../../types/sidaegyeong.ts";
+import { CutsceneOverlay } from "./CutsceneOverlay.tsx";
+import type { PlacementModelStatus } from "./PlacementMesh.tsx";
+import type { SelectedWorldObject } from "./world-types.ts";
+
+const WorldCanvas = dynamic(
+  () => import("./WorldCanvas.tsx").then((mod) => mod.WorldCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="world-canvas-loading">3D 경성 서점 공간을 불러오는 중…</div>
+    ),
+  },
+);
+
+interface WorldShellProps {
+  renderSidePanel?: (
+    selected: SelectedWorldObject | null,
+    onClose: () => void,
+  ) => React.ReactNode;
+}
+
+/**
+ * Matches a cutscene ONLY when:
+ * 1) `cutscene.trigger_entity_id === placement.entity_id`, AND
+ * 2) the placement explicitly declares `trigger_event` in `interaction_functions`.
+ * Never attaches cutscenes to books or guesses by name.
+ */
+function findMatchingCutscene(
+  placement: WorldPlacementItem,
+  cutscenes: readonly CutsceneManifestItem[],
+): CutsceneManifestItem | null {
+  if (!placement.interaction_functions?.includes("trigger_event")) {
+    return null;
+  }
+  return (
+    cutscenes.find(
+      (c) =>
+        c.trigger_entity_id !== null &&
+        c.trigger_entity_id === placement.entity_id,
+    ) ?? null
+  );
+}
+
+export function WorldShell({ renderSidePanel }: WorldShellProps) {
+  const searchParams = useSearchParams();
+  const focusParam = searchParams.get("focus");
+
+  const [manifest, setManifest] = useState<WorldManifestResponse | null>(null);
+  const [status, setStatus] = useState<"loading" | "live" | "preview" | "error">(
+    "loading",
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [selected, setSelected] = useState<SelectedWorldObject | null>(null);
+  const [activeCutscene, setActiveCutscene] =
+    useState<CutsceneManifestItem | null>(null);
+  const [modelStatuses, setModelStatuses] = useState<
+    Record<string, PlacementModelStatus>
+  >({});
+
+  // Consume `?focus=` at most ONCE per URL value after manifest loads.
+  // Closing the panel or selecting another copy never re-opens the initial focus target.
+  const consumedFocusRef = useRef<string | null>(null);
+  // Allow at most 1 automatic manifest re-fetch per placement if a signed GLB URL expires.
+  const refreshedGlbIdsRef = useRef<Set<string>>(new Set());
+
+  const loadManifest = useCallback(async (signal?: AbortSignal) => {
+    setStatus((prev) => (prev === "live" ? "live" : "loading"));
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/world/manifest", {
+        cache: "no-store",
+        signal,
+      });
+      if (signal?.aborted) return;
+
+      if (res.ok) {
+        const data = (await res.json()) as WorldManifestResponse;
+        setManifest(data);
+        setStatus("live");
+        return;
+      }
+
+      const errData = (await res.json().catch(() => null)) as
+        | { detail?: string }
+        | null;
+      setManifest(null);
+      setErrorMessage(
+        errData?.detail ??
+          (res.status === 503
+            ? "실제 월드 DB가 아직 연결되지 않았습니다 (HTTP 503)."
+            : `월드 매니페스트 로드 실패 (HTTP ${res.status})`),
+      );
+      setStatus("error");
+    } catch {
+      if (signal?.aborted) return;
+      setManifest(null);
+      setErrorMessage("네트워크 오류로 월드 매니페스트를 불러오지 못했습니다.");
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadManifest(controller.signal);
+    return () => controller.abort();
+  }, [loadManifest]);
+
+  // One-time `?focus=` consumption per distinct focusParam value
+  useEffect(() => {
+    if (!manifest || !focusParam) return;
+    if (consumedFocusRef.current === focusParam) return;
+
+    consumedFocusRef.current = focusParam;
+
+    const match =
+      manifest.placements.find(
+        (p) => p.interactive && p.placement_id === focusParam,
+      ) ??
+      manifest.placements.find(
+        (p) => p.interactive && p.entity_id === focusParam,
+      );
+    if (!match) return;
+
+    setSelected({
+      entity_id: match.entity_id,
+      placement_id: match.placement_id,
+      place_id: match.place_id,
+      label_ko: match.label_ko,
+      scene_date: match.scene_date,
+      display_role: match.display_role,
+      clicked_node_name: match.placement_id,
+      resolved_via: "extras_parent_walk",
+    });
+  }, [manifest, focusParam]);
+
+  const handleModelStatusChange = useCallback(
+    (placementId: string, nextStatus: PlacementModelStatus) => {
+      setModelStatuses((prev) =>
+        prev[placementId] === nextStatus
+          ? prev
+          : { ...prev, [placementId]: nextStatus },
+      );
+    },
+    [],
+  );
+
+  const handleGlbError = useCallback(
+    (placementId: string) => {
+      if (status !== "live") return;
+      if (refreshedGlbIdsRef.current.has(placementId)) return;
+      refreshedGlbIdsRef.current.add(placementId);
+      void loadManifest();
+    },
+    [status, loadManifest],
+  );
+
+  const handleSelect = useCallback(
+    (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => {
+      const cutscenes = manifest?.cutscenes ?? [];
+      const matchedCutscene = findMatchingCutscene(placement, cutscenes);
+      if (matchedCutscene) {
+        setActiveCutscene(matchedCutscene);
+        return;
+      }
+
+      setSelected({
+        entity_id: placement.entity_id,
+        placement_id: placement.placement_id,
+        place_id: placement.place_id,
+        label_ko: placement.label_ko,
+        scene_date: placement.scene_date,
+        display_role: placement.display_role,
+        clicked_node_name: selection.clicked_node_name,
+        resolved_via: selection.resolved_via,
+      });
+    },
+    [manifest],
+  );
+
+  const placements = manifest?.placements ?? [];
+  const cutscenes = manifest?.cutscenes ?? [];
+  const hasGlbFailure = Object.values(modelStatuses).includes("glb_failed");
+  const hasRealGlbLoaded = Object.values(modelStatuses).includes("glb_loaded");
+
+  return (
+    <div className="world-layout">
+      <header className="world-topbar">
+        <div className="world-topbar-left">
+          <Link href="/" className="world-back-link">
+            ← 시대경
+          </Link>
+          <span className="world-scene-pill">
+            {manifest?.scene_date ?? DEFAULT_SCENE_DATE} · 경성 단성사 네거리 · 책방
+          </span>
+          {status === "preview" && (
+            <span className="world-preview-badge">
+              예시 모드 (실제 DB 미연결)
+            </span>
+          )}
+          {status === "live" && hasGlbFailure && (
+            <span className="world-preview-badge">
+              GLB 로드 실패 · 대체 모형 표시 중
+            </span>
+          )}
+          {status === "live" && !hasGlbFailure && hasRealGlbLoaded && (
+            <span className="world-count-badge">GLB 로드됨</span>
+          )}
+        </div>
+
+        <div className="world-topbar-right">
+          {cutscenes.length > 0 && (
+            <button
+              type="button"
+              className="world-cutscene-btn"
+              onClick={() => setActiveCutscene(cutscenes[0])}
+            >
+              ▶ {cutscenes[0].title_ko}
+            </button>
+          )}
+          <span className="world-count-badge">
+            배치 사물 {placements.length}개
+          </span>
+        </div>
+      </header>
+
+      <div className="world-stage">
+        <div className="world-canvas-wrap">
+          {status === "error" ? (
+            <div className="world-error-state" style={{ flexDirection: "column", gap: "0.75rem", padding: "1.5rem", textAlign: "center" }}>
+              <p>{errorMessage ?? "월드 데이터를 불러오지 못했습니다."}</p>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "center" }}>
+                <button
+                  type="button"
+                  className="world-cutscene-btn"
+                  onClick={() => void loadManifest()}
+                >
+                  다시 시도
+                </button>
+                <button
+                  type="button"
+                  className="world-quick-chip"
+                  onClick={() => {
+                    setManifest(PILOT_BOOK_MANIFEST_FIXTURE);
+                    setStatus("preview");
+                    setErrorMessage(null);
+                  }}
+                >
+                  로컬 예시 모드로 보기
+                </button>
+              </div>
+            </div>
+          ) : (
+            <WorldCanvas
+              placements={placements}
+              selectedPlacementId={selected?.placement_id ?? null}
+              onSelect={handleSelect}
+              onModelStatusChange={handleModelStatusChange}
+              onGlbError={handleGlbError}
+            />
+          )}
+
+          {/* Bottom quick-select bar for accessibility & demo reliability */}
+          {placements.length > 0 && (
+            <div className="world-quickbar" aria-label="전시 사물 빠른 선택">
+              <span className="world-quickbar-label">사물 선택:</span>
+              {placements
+                .filter((p) => p.interactive)
+                .map((p) => (
+                  <button
+                    key={p.placement_id}
+                    type="button"
+                    className={`world-quick-chip ${
+                      selected?.placement_id === p.placement_id ? "active" : ""
+                    }`}
+                    onClick={() =>
+                      handleSelect(
+                        {
+                          entity_id: p.entity_id,
+                          placement_id: p.placement_id,
+                          place_id: p.place_id,
+                          era_variant: p.era_variant,
+                          interactive: p.interactive,
+                          clicked_node_name: `${p.placement_id}__p_cover`,
+                          resolved_via: "extras_parent_walk",
+                        },
+                        p,
+                      )
+                    }
+                  >
+                    {p.label_ko} ({p.placement_id})
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="world-sidepanel" aria-label="선택된 사물 정보">
+          {renderSidePanel ? (
+            renderSidePanel(selected, () => setSelected(null))
+          ) : selected ? (
+            <div className="world-inspector-stub">
+              <div className="world-inspector-header">
+                <div>
+                  <span className="world-tag">선택된 사물</span>
+                  <h2>{selected.label_ko}</h2>
+                </div>
+                <button
+                  type="button"
+                  className="world-close-btn"
+                  onClick={() => setSelected(null)}
+                >
+                  ✕
+                </button>
+              </div>
+              <dl className="world-meta-grid">
+                <div>
+                  <dt>entity_id</dt>
+                  <dd>
+                    <code>{selected.entity_id}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>placement_id</dt>
+                  <dd>
+                    <code>{selected.placement_id}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>clicked_node</dt>
+                  <dd>
+                    <code>{selected.clicked_node_name}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>resolved_via</dt>
+                  <dd>
+                    <code>{selected.resolved_via}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>place_id</dt>
+                  <dd>
+                    <code>{selected.place_id ?? "public_street"}</code>
+                  </dd>
+                </div>
+              </dl>
+              <p className="world-stub-note">
+                PR 8에서 이 패널에 저장된 사료 카드(<code>GET /api/entities/[id]</code>
+                )와 AI 질문 서랍(<code>POST /api/chat</code>)이 연결됩니다.
+              </p>
+            </div>
+          ) : (
+            <div className="world-empty-panel">
+              <h2>사물을 클릭해 탐색하세요</h2>
+              <p>
+                3D 공간의 책(표지·책등·페이지 어느 부분이든)을 클릭하면 상위
+                노드에서 <code>entity_id</code>와 <code>placement_id</code>를
+                식별합니다.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      <CutsceneOverlay
+        cutscene={activeCutscene}
+        onClose={() => setActiveCutscene(null)}
+      />
+    </div>
+  );
+}
