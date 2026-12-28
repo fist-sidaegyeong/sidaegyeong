@@ -65,6 +65,10 @@ interface WorldCanvasProps {
     status: PlacementModelStatus,
   ) => void;
   onGlbError?: (placementId: string) => void;
+  onCameraSettled?: (
+    pos: [number, number, number],
+    target: [number, number, number],
+  ) => void;
   sceneReady?: boolean;
   onFirstFrameVerified?: (info: VerifiedFirstFrameInfo) => void;
   onRenderLost?: (reason: string) => void;
@@ -157,10 +161,15 @@ function CameraController({
   preset,
   nonce,
   isModalOpen,
+  onCameraSettled,
 }: {
   preset: CameraPreset;
   nonce: number;
   isModalOpen: boolean;
+  onCameraSettled?: (
+    pos: [number, number, number],
+    target: [number, number, number],
+  ) => void;
 }) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -168,6 +177,23 @@ function CameraController({
   const initializedRef = useRef(false);
   const desiredPosRef = useRef(new Vector3(...preset.position));
   const desiredTargetRef = useRef(new Vector3(...preset.target));
+
+  const reportCamera = () => {
+    if (!onCameraSettled) return;
+    const t = controlsRef.current?.target ?? desiredTargetRef.current;
+    onCameraSettled(
+      [
+        Number(camera.position.x.toFixed(3)),
+        Number(camera.position.y.toFixed(3)),
+        Number(camera.position.z.toFixed(3)),
+      ],
+      [
+        Number(t.x.toFixed(3)),
+        Number(t.y.toFixed(3)),
+        Number(t.z.toFixed(3)),
+      ],
+    );
+  };
 
   useEffect(() => {
     desiredPosRef.current.set(
@@ -191,11 +217,18 @@ function CameraController({
         camera.lookAt(desiredTargetRef.current);
       }
       animatingRef.current = false;
+      reportCamera();
       return;
     }
 
     animatingRef.current = true;
   }, [preset, nonce, camera]);
+
+  // Snapshot current camera position on modal open/close transitions so exact restoration can be verified.
+  useEffect(() => {
+    reportCamera();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
@@ -214,6 +247,7 @@ function CameraController({
       controls.target.copy(desiredTargetRef.current);
       controls.update();
       animatingRef.current = false;
+      reportCamera();
     }
   });
 
@@ -232,6 +266,9 @@ function CameraController({
       maxPolarAngle={Math.PI / 2 - 0.03}
       onStart={() => {
         animatingRef.current = false;
+      }}
+      onEnd={() => {
+        reportCamera();
       }}
     />
   );
@@ -256,6 +293,7 @@ export function WorldCanvas({
   onEmbeddedPlacements,
   onModelStatusChange,
   onGlbError,
+  onCameraSettled,
   sceneReady = false,
   onFirstFrameVerified,
   onRenderLost,
@@ -379,6 +417,7 @@ export function WorldCanvas({
         preset={cameraPreset}
         nonce={cameraPresetNonce}
         isModalOpen={isModalOpen}
+        onCameraSettled={onCameraSettled}
       />
 
       <FirstFrameReporter

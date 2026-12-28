@@ -62,8 +62,10 @@
 }
 
 .world-layout--embedded .world-quickbar {
-  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-  right: 11rem;
+  bottom: max(5.2rem, calc(4.4vh + 56px));
+  left: 1.25rem;
+  right: auto;
+  max-width: calc(100% - 2.5rem);
 }
 
 .world-scene-pill {

@@ -25,8 +25,8 @@ interface ChatTurn {
 }
 
 const LIVE_SAMPLE_QUESTIONS = [
-  { label: "실시간 검색", text: "이 책은 언제 나왔어?" },
-  { label: "후속 검증", text: "그럼 여기서 실제로 팔았어?" },
+  "이 책은 언제 나왔어?",
+  "이 책방에서 실제로 팔았나요?",
 ] as const;
 
 function badgeLabel(badge: UiBadge): string {
@@ -36,17 +36,17 @@ function badgeLabel(badge: UiBadge): string {
 function statusReasonLabel(reason?: ChatStatusReason): string | null {
   switch (reason) {
     case "grounded":
-      return "실시간 검색 · 인용 검증";
+      return "사료 근거 확인";
     case "uningested_data":
-      return "자료 미적재 (승인 청크 없음)";
+      return "연결 사료 준비 중";
     case "retrieval_error":
-      return "검색 장애 (저장 카드 폴백)";
+      return "사료 검색이 지연되어 검수된 기록으로 안내합니다";
     case "insufficient_direct_evidence":
-      return "직접 증거 부족";
+      return "직접 기록 미확인";
     case "model_error":
-      return "모델 장애 (저장 카드 폴백)";
+      return "해설 생성이 지연되어 검수된 기록으로 안내합니다";
     case "model_restricted":
-      return "카드 열람 전용 (model_ok=false)";
+      return "소장처 안내에 따라 검수된 기록만 표시합니다";
     default:
       return null;
   }
@@ -77,8 +77,9 @@ function SegmentBlock({
               <button
                 type="button"
                 className="hanji-cit-jump-btn"
+                data-source-id={cit.source_id}
                 onClick={() => onInspectCitation(cit)}
-                title={`${cit.archive_name} (${cit.source_id}) 사료 면에서 보기`}
+                title={`${cit.archive_name} 사료 면에서 보기`}
               >
                 [{idx + 1}] {cit.archive_name}
                 {cit.title ? ` · ${cit.title}` : ""} 보기
@@ -355,12 +356,11 @@ export function EntityChatDrawer({
       <div ref={messagesContainerRef} className="hanji-chat-messages">
         {turns.length === 0 && (
           <div className="hanji-state-note">
-            <strong>{card.label_ko} · 실시간 사료 질문</strong>
+            <strong>무엇이 궁금하신가요?</strong>
             <span>
-              추천 질문은 저장된 검수 답변을 즉시 표시(LLM 0회)하며, 직접 입력한
-              질문은 사료·장소·관계를 먼저 검색한 뒤{" "}
-              <strong>시대경 Insight</strong>와 <strong>Gemini TMI</strong>로
-              분리해 답변합니다.
+              아래 질문을 고르거나 직접 물어보세요. 확인된 사료 기록은{" "}
+              <strong>시대경 Insight</strong>로, 일반적인 시대 배경은{" "}
+              <strong>Gemini TMI</strong>로 나누어 안내합니다.
             </span>
           </div>
         )}
@@ -377,6 +377,8 @@ export function EntityChatDrawer({
             <div
               key={turn.id}
               className="hanji-chat-turn hanji-chat-turn--assistant"
+              data-mode="saved_qa"
+              data-llm-called="false"
             >
               <SegmentBlock
                 segment={{
@@ -389,14 +391,14 @@ export function EntityChatDrawer({
                 onInspectCitation={handleInspectCitation}
               />
               <div className="hanji-chat-meta">
-                <span>저장 검수 답변 · LLM 0회</span>
+                <span>검수된 안내</span>
                 <button
                   type="button"
                   className="hanji-inline-btn"
                   disabled={loading}
                   onClick={() => onDraftChange(turn.savedQa!.question)}
                 >
-                  문장 고쳐서 묻기
+                  질문 이어가기
                 </button>
               </div>
             </div>
@@ -404,8 +406,9 @@ export function EntityChatDrawer({
             <div
               key={turn.id}
               className="hanji-chat-turn hanji-chat-turn--assistant"
+              data-mode="error"
             >
-              <span className="hanji-stamp hanji-stamp--neutral">오류</span>
+              <span className="hanji-stamp hanji-stamp--neutral">안내</span>
               <p>{turn.error}</p>
               {turn.retryQuestion && (
                 <div>
@@ -428,13 +431,23 @@ export function EntityChatDrawer({
             <div
               key={turn.id}
               className="hanji-chat-turn hanji-chat-turn--assistant"
+              data-mode={turn.response.mode}
+              data-llm-called={String(turn.response.llm_called)}
+              data-status-reason={turn.response.status_reason ?? ""}
+              data-retrieval-scope={turn.response.retrieval_scope ?? "direct"}
+              data-rejected-citations={String(
+                turn.response.rejected_citations_count,
+              )}
+              data-excluded-sources={String(
+                turn.response.excluded_irrelevant_sources?.length ?? 0,
+              )}
             >
               {statusReasonLabel(turn.response.status_reason) && (
                 <div className="hanji-chat-status">
                   {statusReasonLabel(turn.response.status_reason)}
                   {turn.response.retrieval_scope === "era_expanded"
-                    ? " · 경로 A(시대 확장)"
-                    : " · 경로 B(사물·장소 직접)"}
+                    ? " · 1926년 경성 전체 사료로 확장"
+                    : ""}
                 </div>
               )}
 
@@ -454,26 +467,9 @@ export function EntityChatDrawer({
                 />
               ))}
 
-              <div className="hanji-chat-meta">
-                <span>mode: {turn.response.mode}</span>
-                <span>llm: {turn.response.llm_called ? "yes" : "no"}</span>
-                {turn.response.rejected_citations_count > 0 && (
-                  <span>
-                    미검증 인용 차단: {turn.response.rejected_citations_count}건
-                  </span>
-                )}
-                {turn.response.excluded_irrelevant_sources &&
-                  turn.response.excluded_irrelevant_sources.length > 0 && (
-                    <span>
-                      무관 출처 제외:{" "}
-                      {turn.response.excluded_irrelevant_sources.length}건
-                    </span>
-                  )}
-              </div>
-
               {turn.askedQuestion &&
                 turn.response.retrieval_scope !== "era_expanded" && (
-                  <div>
+                  <div className="hanji-chat-meta">
                     <button
                       type="button"
                       className="hanji-inline-btn"
@@ -484,7 +480,7 @@ export function EntityChatDrawer({
                         })
                       }
                     >
-                      같은 시대·지역 확장 검색 (경로 A)로 다시 찾기 →
+                      1926년 경성 전체 사료에서 더 찾아보기 →
                     </button>
                   </div>
                 )}
@@ -498,8 +494,8 @@ export function EntityChatDrawer({
             role="status"
           >
             <span>
-              사료와 지식그래프를 검색해 답변을 검증하는 중… (기다리는 동안
-              해설·사료 책갈피를 보실 수 있습니다)
+              관련 사료를 찾아 답변을 정리하는 중… (기다리는 동안 해설·사료
+              책갈피를 보실 수 있습니다)
             </span>
           </div>
         )}
@@ -512,22 +508,25 @@ export function EntityChatDrawer({
             key={qa.qa_id}
             type="button"
             className="hanji-suggestion-btn hanji-suggestion-btn--saved"
+            data-qa-kind="saved"
+            data-qa-id={qa.qa_id}
             disabled={loading}
             onClick={() => showSavedRecommendedQa(qa)}
           >
-            <strong>추천(0 LLM):</strong> {qa.question}
+            {qa.question}
           </button>
         ))}
 
-        {LIVE_SAMPLE_QUESTIONS.map((q) => (
+        {LIVE_SAMPLE_QUESTIONS.map((qText) => (
           <button
-            key={q.text}
+            key={qText}
             type="button"
             className="hanji-suggestion-btn"
+            data-qa-kind="live"
             disabled={loading}
-            onClick={() => void submitQuestion(q.text)}
+            onClick={() => void submitQuestion(qText)}
           >
-            <strong>{q.label}:</strong> {q.text}
+            {qText}
           </button>
         ))}
       </div>

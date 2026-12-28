@@ -548,7 +548,22 @@ export async function handleGetEntityCard(
   const now = deps.now ? deps.now() : new Date();
 
   try {
-    const entity = await deps.repository.getEntityById(entityId);
+    // Stage 1: Fetch entity, optional placement, card, claims, media, and relations in a single parallel roundtrip.
+    // All 404/403/400 validation guards below execute before any downstream data is used.
+    const [entity, placement, card, claims, mediaRows, rawRelations] =
+      await Promise.all([
+        deps.repository.getEntityById(entityId),
+        placementId !== null
+          ? deps.repository.getPlacementById(placementId)
+          : Promise.resolve(null),
+        deps.repository.getEntityCard(entityId),
+        deps.repository.getClaimsByEntityId(entityId),
+        deps.repository.getMediaByEntityId(entityId),
+        deps.repository.listRelationsByEntityId
+          ? deps.repository.listRelationsByEntityId(entityId, 15)
+          : Promise.resolve([]),
+      ]);
+
     if (!entity) {
       return errorResponse(404, "ENTITY_NOT_FOUND", `Entity '${entityId}' not found.`);
     }
@@ -571,7 +586,6 @@ export async function handleGetEntityCard(
 
     let effectivePlaceId: string | null = requestedPlaceId;
     if (placementId !== null) {
-      const placement = await deps.repository.getPlacementById(placementId);
       if (!placement) {
         return errorResponse(
           404,
@@ -615,19 +629,28 @@ export async function handleGetEntityCard(
       effectivePlaceId = placement.place_id;
     }
 
-    // Load live records for strict revocation re-check
-    const [card, claims, mediaRows, rawRelations] = await Promise.all([
-      deps.repository.getEntityCard(entityId),
-      deps.repository.getClaimsByEntityId(entityId),
-      deps.repository.getMediaByEntityId(entityId),
-      deps.repository.listRelationsByEntityId
-        ? deps.repository.listRelationsByEntityId(entityId, 15)
+    const activeRelationsRaw = rawRelations.filter(
+      (r) =>
+        r.publish_ok === true &&
+        isNotRevoked(r.revoked_at) &&
+        (!r.scene_date_from || sceneDate >= r.scene_date_from) &&
+        (!r.scene_date_to || sceneDate <= r.scene_date_to),
+    );
+    const relatedIds = Array.from(
+      new Set(
+        activeRelationsRaw.map((r) =>
+          r.subject_id === entityId ? r.object_id : r.subject_id,
+        ),
+      ),
+    );
+
+    // Stage 2: Fetch claim evidence and related entity labels in parallel.
+    const [evidenceRows, relatedEntities] = await Promise.all([
+      deps.repository.getEvidenceByClaimIds(claims.map((c) => c.claim_id)),
+      relatedIds.length > 0
+        ? deps.repository.getEntitiesByIds(relatedIds)
         : Promise.resolve([]),
     ]);
-
-    const evidenceRows = await deps.repository.getEvidenceByClaimIds(
-      claims.map((c) => c.claim_id),
-    );
 
     const allSourceIds = new Set<string>(extractReferencedCardSourceIds(card));
     for (const ev of evidenceRows) allSourceIds.add(ev.source_id);
@@ -818,25 +841,7 @@ export async function handleGetEntityCard(
       );
     }
 
-    // Resolve verified active KG relations (0 LLM calls, filtered for publish_ok & non-revoked).
-    const activeRelationsRaw = rawRelations.filter(
-      (r) =>
-        r.publish_ok === true &&
-        isNotRevoked(r.revoked_at) &&
-        (!r.scene_date_from || sceneDate >= r.scene_date_from) &&
-        (!r.scene_date_to || sceneDate <= r.scene_date_to),
-    );
-    const relatedIds = Array.from(
-      new Set(
-        activeRelationsRaw.map((r) =>
-          r.subject_id === entityId ? r.object_id : r.subject_id,
-        ),
-      ),
-    );
-    const relatedEntities =
-      relatedIds.length > 0
-        ? await deps.repository.getEntitiesByIds(relatedIds)
-        : [];
+    // Resolve verified active KG relations using Stage 2 parallel-loaded entity labels (0 extra roundtrips).
     const relatedLabelMap = new Map(
       relatedEntities
         .filter((e) => e.publish_ok && e.mapping_status !== "rejected")

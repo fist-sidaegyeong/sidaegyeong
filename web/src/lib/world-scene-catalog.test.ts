@@ -8,8 +8,8 @@ import {
 } from "./world-scene-catalog.ts";
 
 describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
-  it("lists all 32 scene GLBs (1 terrain + 6 backgrounds + 8 enterable Tier 1 + 17 exterior Tier 2)", () => {
-    assert.equal(ALL_WORLD_ASSETS.length, 32);
+  it("lists all 44 scene GLBs (1 terrain + 6 backgrounds + 8 enterable Tier 1 + 29 exterior Tier 2)", () => {
+    assert.equal(ALL_WORLD_ASSETS.length, 44);
 
     const terrain = ALL_WORLD_ASSETS.filter((a) => a.tier === "terrain");
     const backgrounds = ALL_WORLD_ASSETS.filter((a) => a.tier === "background");
@@ -19,11 +19,31 @@ describe("world-scene-catalog (1926 Jongno real GLB registry)", () => {
     assert.equal(terrain.length, 1);
     assert.equal(backgrounds.length, 6);
     assert.equal(tier1.length, 8);
-    assert.equal(tier2.length, 17);
+    assert.equal(tier2.length, 29);
 
     // Every Tier 1 building is enterable; every Tier 2 building is strictly exterior-only.
     assert.equal(tier1.every((b) => b.enterable === true), true);
     assert.equal(tier2.every((b) => b.enterable === false), true);
+
+    // Verify all 12 PR #45-46 Tier-2 additions are registered
+    for (const id of [
+      "place_boksu_dye",
+      "place_hanseong_tailor",
+      "place_jeongok_goods",
+      "place_jisin_shoes",
+      "place_samsan_shoes",
+      "place_yusin_goods",
+      "place_dongyang_dyeing",
+      "place_gwangmunsa_print",
+      "place_gyeongseong_soap",
+      "place_heungmundang_print",
+      "place_jongno_credit_union",
+      "place_jungang_print",
+    ]) {
+      const found = tier2.find((b) => b.entity_id === id);
+      assert.ok(found, `Missing PR #45-46 model: ${id}`);
+      assert.equal(found.enterable, false);
+    }
   });
 
   it("maps Blender coordinates [bx, by] to Three.js [bx, 0, -by] matching handoff specs", () => {
