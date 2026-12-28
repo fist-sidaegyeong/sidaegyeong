@@ -62,6 +62,36 @@ const PREVIEW_CUT_TIME: Record<string, number> = {
 
 const TICK_INDICES = Array.from({ length: 60 }, (_, idx) => idx);
 
+/**
+ * Original hand-brushed organic white circle SVG evoking traditional ink-brush
+ * circular framing without copying any third-party vector asset.
+ */
+function BrushCircleSvg({ isMirror }: { isMirror: boolean }) {
+  return (
+    <svg
+      className={`mirror-brush-svg ${isMirror ? "is-mirror" : "is-opening"}`}
+      viewBox="0 0 240 240"
+      aria-hidden="true"
+    >
+      <path
+        d="M 118 16 C 176 14, 224 58, 225 119 C 226 179, 180 225, 119 224 C 58 223, 14 176, 16 117 C 18 61, 61 20, 114 17"
+        fill="none"
+        stroke="rgba(255, 250, 240, 0.94)"
+        strokeWidth={isMirror ? "2.1" : "3.1"}
+        strokeLinecap="round"
+      />
+      <path
+        d="M 126 19 C 181 22, 221 67, 220 123 C 219 178, 174 221, 117 220 C 62 219, 20 174, 21 118 C 22 68, 60 27, 108 20"
+        fill="none"
+        stroke="rgba(255, 250, 240, 0.45)"
+        strokeWidth={isMirror ? "0.95" : "1.35"}
+        strokeLinecap="round"
+        strokeDasharray="190 12 240 16"
+      />
+    </svg>
+  );
+}
+
 function ClockTickSvg({
   rotationDeg,
   visible,
@@ -83,8 +113,8 @@ function ClockTickSvg({
       >
         {TICK_INDICES.map((i) => {
           const isMajor = i % 5 === 0;
-          const y1 = 4;
-          const y2 = isMajor ? 12.5 : 8.5;
+          const y1 = 3.5;
+          const y2 = isMajor ? 11.5 : 7.5;
           return (
             <line
               key={i}
@@ -92,8 +122,8 @@ function ClockTickSvg({
               y1={y1}
               x2="100"
               y2={y2}
-              stroke="rgba(255, 250, 240, 0.82)"
-              strokeWidth={isMajor ? 1.25 : 0.75}
+              stroke="rgba(255, 250, 240, 0.78)"
+              strokeWidth={isMajor ? 1.15 : 0.65}
               strokeLinecap="round"
               transform={`rotate(${i * 6} 100 100)`}
             />
@@ -101,6 +131,20 @@ function ClockTickSvg({
         })}
       </g>
     </svg>
+  );
+}
+
+function RakkojaeBrandHeader({ subCaption }: { subCaption: string }) {
+  return (
+    <header className="rk-brand-header">
+      <div className="rk-brand-en">SIDAEGYEONG</div>
+      <div className="rk-brand-en-sub">SEOUL TO GYEONGSEONG</div>
+      <div className="rk-brand-ko-stack">
+        <span className="rk-brand-ko">시대경</span>
+        <span className="rk-brand-ko-sub">{subCaption}</span>
+      </div>
+      <div className="rk-brand-hairline" aria-hidden="true" />
+    </header>
   );
 }
 
@@ -484,11 +528,14 @@ export function LandingMirrorExperience() {
         ? "종로를 준비하고 있습니다"
         : "종로로 들어갑니다";
 
-  // Compute mirror diameter scale smoothly across 01 -> 01b -> 02..08 -> 08_expand
-  const mirrorClassName = [
-    "mirror-ring-frame",
-    `mirror-state--${frame.ringScaleState}`,
-  ].join(" ");
+  const isRewindStage =
+    frame.cut !== "01" && frame.cut !== "09" && frame.ringScaleState !== "hidden";
+
+  const showCenterHanja =
+    frame.cut !== "01b" &&
+    frame.cut !== "08_expand" &&
+    frame.cut !== "09" &&
+    (frame.cut === "01" ? frame.showOpeningTitle : true);
 
   const ringProgressStyle = {
     "--ring-progress": String(frame.ringTransitionProgress),
@@ -575,7 +622,7 @@ export function LandingMirrorExperience() {
           }`}
           aria-label="시대경 서울에서 경성으로 도입 화면"
         >
-          {/* Outer panorama background */}
+          {/* Outer full-bleed panorama backdrop */}
           <div className="outer-backdrop" aria-hidden="true">
             <img
               src={PHOTO_SRC["2026"]}
@@ -592,49 +639,50 @@ export function LandingMirrorExperience() {
               }`}
             />
             <div className="outer-dim" />
+            <div className="outer-scrim-left" />
             <div className="outer-vignette" />
           </div>
 
-          {/* Persistent corner chrome: Korean 시대경 anchored top-left from 01 */}
-          <header className="landing-corner-top">
-            <span className="corner-brand-ko">시대경</span>
-            <span
-              className={`corner-route-ko ${
-                frame.showTopRightLabel ? "is-visible" : ""
-              }`}
-              aria-hidden={!frame.showTopRightLabel}
-            >
-              서울에서 경성으로
-            </span>
-          </header>
+          {/* Top-Left Rakkojae-style Brand Header (Korean 시대경 anchored from 01) */}
+          <RakkojaeBrandHeader
+            subCaption={
+              frame.cut === "01" ? "백 년 전 서울로" : "서울에서 경성으로"
+            }
+          />
 
-          {/* Central Mirror Stage (01 -> 08_expand) */}
-          {frame.ringScaleState !== "hidden" && (
-            <section
-              className={`mirror-stage ${
-                frame.cut === "01" ? "is-opening" : "is-rewind"
+          {/* Monumental Translucent Year Backdrop behind Central Hanja (02-08) */}
+          {isRewindStage && (
+            <div
+              className={`era-backdrop-year ${
+                frame.yearLabel ? "is-visible" : ""
               }`}
-              aria-label={
-                frame.cut === "01"
-                  ? "시대경, 백 년 전 서울로"
-                  : frame.yearLabel
-                    ? `${frame.yearLabel}${frame.yearSuffix ?? ""} ${frame.cityLabel ?? ""}`
-                    : "시간 역행 전환"
-              }
+              aria-hidden="true"
             >
-              <div className={mirrorClassName} style={ringProgressStyle}>
-                {/* 60-tick counter-clockwise ring */}
+              <span className="era-backdrop-num">{frame.yearLabel ?? ""}</span>
+            </div>
+          )}
+
+          {/* Right-Anchored Large Mirror Portal (expands from 01 emblem -> large right mirror -> viewport) */}
+          {frame.ringScaleState !== "hidden" && (
+            <div
+              className={`mirror-portal-anchor ${
+                frame.cut === "01" ? "is-opening" : "is-right-mirror"
+              }`}
+            >
+              <div
+                className={`mirror-ring-frame mirror-state--${frame.ringScaleState}`}
+                style={ringProgressStyle}
+              >
                 <ClockTickSvg
                   rotationDeg={frame.tickRotationDeg}
                   visible={frame.showTicks}
                 />
 
-                {/* Double white ring & 12 o'clock vermilion diamond */}
-                <div className="mirror-double-ring" aria-hidden="true">
-                  <span className="mirror-diamond" />
-                </div>
+                <BrushCircleSvg isMirror={frame.cut !== "01"} />
 
-                {/* Circular lens showing era photos with 0.32s image-only crossfade */}
+                <span className="mirror-diamond" aria-hidden="true" />
+
+                {/* Inner circular lens showing era photos with 0.32s image-only crossfade */}
                 <div className="mirror-lens" aria-hidden="true">
                   {frame.prevInnerPhoto && (
                     <img
@@ -659,39 +707,61 @@ export function LandingMirrorExperience() {
                 </div>
               </div>
 
-              {/* 01 Opening Hanja title (Rakkojae proportion below ring) + Korean subtitle */}
-              <div
-                className={`opening-title-block ${
-                  frame.showOpeningTitle ? "is-visible" : ""
-                }`}
-                aria-hidden={!frame.showOpeningTitle}
-              >
-                <h1 className="opening-hanja" aria-label="시대경">
-                  時代鏡
-                </h1>
-                <p className="opening-subtitle">백 년 전 서울로</p>
-              </div>
+              {/* 01 Opening Hanja directly below hand-brushed circle (Rakkojae 樂古齋 placement) */}
+              {frame.cut === "01" && (
+                <div
+                  className={`opening-emblem-caption ${
+                    frame.showOpeningTitle ? "is-visible" : ""
+                  }`}
+                >
+                  <h1 className="brush-hanja brush-hanja--opening" aria-label="시대경">
+                    時代鏡
+                  </h1>
+                  <p className="opening-en-sub">Sidaegyeong Seoul</p>
+                  <p className="opening-ko-sub">백 년 전 서울로</p>
+                </div>
+              )}
+            </div>
+          )}
 
-              {/* Single external year text node for 02-08 (never baked into image) */}
+          {/* Central Foreground Brush Calligraphy 時代鏡 + Crisp Year Readout during Rewind (02-08) */}
+          {isRewindStage && (
+            <section
+              className={`center-calligraphy-stage ${
+                showCenterHanja ? "is-visible" : ""
+              }`}
+              aria-label={
+                frame.yearLabel
+                  ? `시대경 ${frame.yearLabel}${frame.yearSuffix ?? ""} ${frame.cityLabel ?? ""}`
+                  : "시대경 시간 역행"
+              }
+            >
+              <h1 className="brush-hanja brush-hanja--center" aria-label="시대경">
+                時代鏡
+              </h1>
+
               <div
-                className={`rewind-year-block ${
+                className={`rewind-era-readout ${
                   frame.yearLabel ? "is-visible" : ""
                 }`}
                 aria-live="off"
                 aria-hidden={!frame.yearLabel}
               >
-                <div className="rewind-year-row">
-                  <span className="rewind-red-dot" aria-hidden="true" />
-                  <span className="rewind-year-value">
-                    {frame.yearLabel ?? ""}
-                    {frame.yearSuffix && (
-                      <span className="rewind-year-suffix">
-                        {frame.yearSuffix}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                <p className="rewind-city-label">{frame.cityLabel ?? ""}</p>
+                <span className="rewind-red-dot" aria-hidden="true" />
+                <span className="rewind-year-num">
+                  {frame.yearLabel ?? ""}
+                  {frame.yearSuffix && (
+                    <span className="rewind-year-suffix">{frame.yearSuffix}</span>
+                  )}
+                </span>
+                {frame.cityLabel && (
+                  <>
+                    <span className="rewind-era-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="rewind-city-label">{frame.cityLabel}</span>
+                  </>
+                )}
               </div>
             </section>
           )}
@@ -712,7 +782,7 @@ export function LandingMirrorExperience() {
                 <div className="resident-error-actions">
                   <button
                     type="button"
-                    className="resident-retry-btn"
+                    className="rk-outline-btn"
                     onClick={handleRetryWorld}
                     disabled={session.retryInFlight}
                   >
@@ -722,17 +792,6 @@ export function LandingMirrorExperience() {
               )}
             </section>
           )}
-
-          {/* Bottom-right Photo Credits button */}
-          <footer className="landing-corner-bottom">
-            <button
-              type="button"
-              className="corner-credits-btn"
-              onClick={() => setCreditsOpen(true)}
-            >
-              사진 출처
-            </button>
-          </footer>
         </main>
       )}
 
@@ -749,15 +808,11 @@ export function LandingMirrorExperience() {
               className="outer-photo outer-photo--mono is-visible"
             />
             <div className="outer-dim outer-dim--deep" />
+            <div className="outer-scrim-left" />
             <div className="outer-vignette" />
           </div>
 
-          <header className="landing-corner-top">
-            <span className="corner-brand-ko">종로</span>
-            <span className="corner-route-ko is-visible">
-              1926년 경성 산책
-            </span>
-          </header>
+          <RakkojaeBrandHeader subCaption="1926년 경성 종로" />
 
           <div className="after-walk-center">
             <h1 className="after-walk-title">다음 산책</h1>
@@ -772,23 +827,13 @@ export function LandingMirrorExperience() {
             <p className="after-walk-note">준비 중</p>
             <button
               type="button"
-              className="after-walk-return-btn"
+              className="rk-outline-btn"
               disabled={session.awaitingReleaseAfterComplete}
               onClick={handleReturnToJongno}
             >
               종로로 돌아가기
             </button>
           </div>
-
-          <footer className="landing-corner-bottom">
-            <button
-              type="button"
-              className="corner-credits-btn"
-              onClick={() => setCreditsOpen(true)}
-            >
-              사진 출처
-            </button>
-          </footer>
         </section>
       )}
 
