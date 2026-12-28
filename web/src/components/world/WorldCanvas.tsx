@@ -1,10 +1,19 @@
 "use client";
 
 import { OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
+import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
 import type { WorldPlacementItem } from "../../types/sidaegyeong.ts";
 import { PlacementMesh, type PlacementModelStatus } from "./PlacementMesh.tsx";
+
+export interface VerifiedFirstFrameInfo {
+  canvasWidth: number;
+  canvasHeight: number;
+  frameCount: number;
+  cameraValid: boolean;
+}
 
 interface WorldCanvasProps {
   placements: WorldPlacementItem[];
@@ -15,6 +24,93 @@ interface WorldCanvasProps {
     status: PlacementModelStatus,
   ) => void;
   onGlbError?: (placementId: string) => void;
+  /** True once manifest and required placement assets have settled for the start spawn. */
+  sceneReady?: boolean;
+  onFirstFrameVerified?: (info: VerifiedFirstFrameInfo) => void;
+  onRenderLost?: (reason: string) => void;
+}
+
+function FirstFrameReporter({
+  sceneReady,
+  onFirstFrameVerified,
+  onRenderLost,
+}: {
+  sceneReady: boolean;
+  onFirstFrameVerified?: (info: VerifiedFirstFrameInfo) => void;
+  onRenderLost?: (reason: string) => void;
+}) {
+  const { gl } = useThree();
+  const frameCountRef = useRef(0);
+  const emittedRef = useRef(false);
+  const contextLostRef = useRef(false);
+
+  useEffect(() => {
+    if (!sceneReady) {
+      frameCountRef.current = 0;
+      emittedRef.current = false;
+    }
+  }, [sceneReady]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const handleContextLost = () => {
+      contextLostRef.current = true;
+      frameCountRef.current = 0;
+      emittedRef.current = false;
+      onRenderLost?.("webglcontextlost");
+    };
+    const handleContextRestored = () => {
+      contextLostRef.current = false;
+      frameCountRef.current = 0;
+      emittedRef.current = false;
+    };
+
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+    };
+  }, [gl, onRenderLost]);
+
+  useFrame(({ gl: renderer, camera, scene }) => {
+    if (
+      !sceneReady ||
+      emittedRef.current ||
+      contextLostRef.current ||
+      !onFirstFrameVerified
+    ) {
+      return;
+    }
+
+    const canvas = renderer.domElement;
+    const hasCanvasSize =
+      canvas.width > 0 &&
+      canvas.height > 0 &&
+      canvas.clientWidth > 0 &&
+      canvas.clientHeight > 0;
+    const cameraValid = Boolean(
+      camera && (camera as { isCamera?: boolean }).isCamera,
+    );
+    const hasSceneContent = scene.children.length > 0;
+
+    if (!hasCanvasSize || !cameraValid || !hasSceneContent) {
+      return;
+    }
+
+    frameCountRef.current += 1;
+    if (frameCountRef.current >= MIN_VERIFIED_FRAMES) {
+      emittedRef.current = true;
+      onFirstFrameVerified({
+        canvasWidth: canvas.clientWidth,
+        canvasHeight: canvas.clientHeight,
+        frameCount: frameCountRef.current,
+        cameraValid: true,
+      });
+    }
+  });
+
+  return null;
 }
 
 function BookstoreEnvironment() {
@@ -56,6 +152,9 @@ export function WorldCanvas({
   onSelect,
   onModelStatusChange,
   onGlbError,
+  sceneReady = false,
+  onFirstFrameVerified,
+  onRenderLost,
 }: WorldCanvasProps) {
   return (
     <Canvas
@@ -98,6 +197,12 @@ export function WorldCanvas({
         minDistance={0.55}
         maxDistance={4.2}
         maxPolarAngle={Math.PI / 2 - 0.06}
+      />
+
+      <FirstFrameReporter
+        sceneReady={sceneReady}
+        onFirstFrameVerified={onFirstFrameVerified}
+        onRenderLost={onRenderLost}
       />
     </Canvas>
   );

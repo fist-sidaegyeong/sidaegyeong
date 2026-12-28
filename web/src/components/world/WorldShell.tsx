@@ -7,6 +7,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { PILOT_BOOK_MANIFEST_FIXTURE } from "../../fixtures/item-book-nim.ts";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import {
+  JONGNO_SPAWN_ID,
+  resolveExpectedOrigin,
+  type IncomingWorldMessage,
+  type OutgoingParentMessage,
+} from "../../lib/world-bridge.ts";
+import {
   DEFAULT_SCENE_DATE,
   type CutsceneManifestItem,
   type WorldManifestResponse,
@@ -14,6 +20,7 @@ import {
 } from "../../types/sidaegyeong.ts";
 import { CutsceneOverlay } from "./CutsceneOverlay.tsx";
 import type { PlacementModelStatus } from "./PlacementMesh.tsx";
+import type { VerifiedFirstFrameInfo } from "./WorldCanvas.tsx";
 import type { SelectedWorldObject } from "./world-types.ts";
 
 const WorldCanvas = dynamic(
@@ -58,6 +65,10 @@ function findMatchingCutscene(
 export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const searchParams = useSearchParams();
   const focusParam = searchParams.get("focus");
+  const isEmbedded = searchParams.get("embed") === "1";
+  const attemptId = searchParams.get("attemptId") ?? "";
+  const spawnId = searchParams.get("spawnId") ?? JONGNO_SPAWN_ID;
+  const parentOriginParam = searchParams.get("parentOrigin") ?? "";
 
   const [manifest, setManifest] = useState<WorldManifestResponse | null>(null);
   const [status, setStatus] = useState<"loading" | "live" | "preview" | "error">(
@@ -70,12 +81,76 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const [modelStatuses, setModelStatuses] = useState<
     Record<string, PlacementModelStatus>
   >({});
+  const [parentEntered, setParentEntered] = useState(!isEmbedded);
 
   // Consume `?focus=` at most ONCE per URL value after manifest loads.
   // Closing the panel or selecting another copy never re-opens the initial focus target.
   const consumedFocusRef = useRef<string | null>(null);
   // Allow at most 1 automatic manifest re-fetch per placement if a signed GLB URL expires.
   const refreshedGlbIdsRef = useRef<Set<string>>(new Set());
+  const firstControlSentRef = useRef(false);
+
+  const postToParent = useCallback(
+    (message: IncomingWorldMessage) => {
+      if (!isEmbedded || !attemptId || typeof window === "undefined") return;
+      if (!window.parent || window.parent === window) return;
+      const targetOrigin = resolveExpectedOrigin(
+        parentOriginParam || window.location.origin,
+        window.location.origin,
+      );
+      window.parent.postMessage(message, targetOrigin);
+    },
+    [isEmbedded, attemptId, parentOriginParam],
+  );
+
+  // Listen for parent lifecycle signals (entered / resume / pause)
+  useEffect(() => {
+    if (!isEmbedded || !attemptId) return;
+    const expectedOrigin = resolveExpectedOrigin(
+      parentOriginParam || window.location.origin,
+      window.location.origin,
+    );
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== expectedOrigin || event.source !== window.parent) {
+        return;
+      }
+      const data = event.data as OutgoingParentMessage | null;
+      if (!data || typeof data !== "object" || data.attemptId !== attemptId) {
+        return;
+      }
+      if (data.type === "parent:entered" || data.type === "parent:resume") {
+        setParentEntered(true);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [isEmbedded, attemptId, parentOriginParam]);
+
+  // Record first user control strictly after world entry is exposed
+  useEffect(() => {
+    if (!isEmbedded || !parentEntered || firstControlSentRef.current) return;
+    const notifyFirstControl = (controlType: "pointer" | "keyboard") => {
+      if (firstControlSentRef.current) return;
+      firstControlSentRef.current = true;
+      postToParent({
+        type: "world:firstControl",
+        attemptId,
+        spawnId,
+        controlType,
+        timestamp: Date.now(),
+      });
+    };
+    const onPointerDown = () => notifyFirstControl("pointer");
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.repeat) notifyFirstControl("keyboard");
+    };
+    window.addEventListener("pointerdown", onPointerDown, { once: true });
+    window.addEventListener("keydown", onKeyDown, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isEmbedded, parentEntered, attemptId, spawnId, postToParent]);
 
   const loadManifest = useCallback(async (signal?: AbortSignal) => {
     setStatus((prev) => (prev === "live" ? "live" : "loading"));
@@ -208,13 +283,72 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   const hasGlbFailure = Object.values(modelStatuses).includes("glb_failed");
   const hasRealGlbLoaded = Object.values(modelStatuses).includes("glb_loaded");
 
+  // Scene is ready to verify first painted frame only after manifest loads AND
+  // every placement with a GLB URL has finished loading (or settled cleanly).
+  const sceneReady =
+    (status === "live" || status === "preview") &&
+    manifest !== null &&
+    placements.every((p) => {
+      if (!p.glb_url) return true;
+      const st = modelStatuses[p.placement_id];
+      return st !== undefined && st !== "loading";
+    });
+
+  useEffect(() => {
+    if (!isEmbedded || status !== "error" || !errorMessage) return;
+    postToParent({
+      type: "world:error",
+      attemptId,
+      spawnId,
+      detail: errorMessage,
+      timestamp: Date.now(),
+    });
+  }, [isEmbedded, status, errorMessage, attemptId, spawnId, postToParent]);
+
+  const handleFirstFrameVerified = useCallback(
+    (info: VerifiedFirstFrameInfo) => {
+      if (!isEmbedded || !manifest) return;
+      postToParent({
+        type: "world:firstFrame",
+        attemptId,
+        spawnId,
+        sceneId: manifest.scene_id,
+        mode: status === "live" ? "live" : "preview",
+        canvasWidth: info.canvasWidth,
+        canvasHeight: info.canvasHeight,
+        frameCount: info.frameCount,
+        cameraValid: info.cameraValid,
+        timestamp: Date.now(),
+      });
+    },
+    [isEmbedded, manifest, status, attemptId, spawnId, postToParent],
+  );
+
+  const handleRenderLost = useCallback(
+    (reason: string) => {
+      if (!isEmbedded) return;
+      postToParent({
+        type: "world:renderLost",
+        attemptId,
+        spawnId,
+        reason,
+        timestamp: Date.now(),
+      });
+    },
+    [isEmbedded, attemptId, spawnId, postToParent],
+  );
+
   return (
-    <div className="world-layout">
+    <div className={`world-layout ${isEmbedded ? "world-layout--embedded" : ""}`}>
       <header className="world-topbar">
         <div className="world-topbar-left">
-          <Link href="/" className="world-back-link">
-            ← 시대경
-          </Link>
+          {isEmbedded ? (
+            <span className="world-district-brand">종로</span>
+          ) : (
+            <Link href="/" className="world-back-link">
+              ← 시대경
+            </Link>
+          )}
           <span className="world-scene-pill">
             {manifest?.scene_date ?? DEFAULT_SCENE_DATE} · 경성 단성사 네거리 · 책방
           </span>
@@ -242,6 +376,30 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
             >
               ▶ {cutscenes[0].title_ko}
             </button>
+          )}
+          {isEmbedded ? (
+            <button
+              type="button"
+              className="world-credits-btn"
+              onClick={() =>
+                postToParent({
+                  type: "world:openCredits",
+                  attemptId,
+                  spawnId,
+                })
+              }
+            >
+              사진 출처
+            </button>
+          ) : (
+            <a
+              href="/CREDITS.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="world-credits-btn"
+            >
+              사진 출처
+            </a>
           )}
           <span className="world-count-badge">
             배치 사물 {placements.length}개
@@ -282,6 +440,9 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
               onSelect={handleSelect}
               onModelStatusChange={handleModelStatusChange}
               onGlbError={handleGlbError}
+              sceneReady={sceneReady}
+              onFirstFrameVerified={handleFirstFrameVerified}
+              onRenderLost={handleRenderLost}
             />
           )}
 
