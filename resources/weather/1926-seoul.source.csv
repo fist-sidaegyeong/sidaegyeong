@@ -1,0 +1,2 @@
+﻿resources 기준 상대경로,자료명,연도,출처기관,공식 URL,이용조건,이용조건 링크,출처 표기,변형 여부,연도 구분,용도,확인일(KST)
+weather/1926-seoul.csv,"지상(종관, ASOS) 일자료 조회서비스, 서울(108), 1926년 365일",1926,기상청 (공공데이터포털),https://www.data.go.kr/data/15059093/openapi.do,공공누리 제1유형(출처표시),https://www.kogl.or.kr/info/licenseType1.do,"기상청, 지상(종관, ASOS) 일자료 조회서비스(15059093), 공공데이터포털, 공공누리 제1유형, https://www.data.go.kr/data/15059093/openapi.do",받은 자료에서 서울 1926년 줄만 고름. 값은 그대로,통계 기간,자료 열람,2026-12-28
