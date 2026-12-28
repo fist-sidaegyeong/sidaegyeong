@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>HSO OWL 2 Ontology & Knowledge Graph Visualizer</title>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; display: flex; height: 100vh; overflow: hidden; }
+  #sidebar { width: 320px; background: #1e293b; border-right: 1px solid #334155; padding: 18px; overflow-y: auto; }
+  h1 { font-size: 16px; margin: 0 0 8px; color: #38bdf8; }
+  .sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { font-size: 11px; padding: 4px 8px; border-radius: 999px; cursor: pointer; border: 1px solid transparent; }
+  .chip.active { border-color: #fff; }
+  #search { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; margin-bottom: 12px; }
+  #details { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.5; }
+  #canvas-wrap { flex: 1; position: relative; }
+  svg { width: 100%; height: 100%; cursor: grab; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; }
+  .card b { font-size: 18px; color: #38bdf8; display: block; }
+  .card span { font-size: 11px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h1>HSO OWL 2 온톨로지 시각화</h1>
+  <div class="sub">Historical Space Ontology Core (W3C OWL 2 RL + SHACL + GeoSPARQL + PROV-O)</div>
+  <div class="stat">
+    <div class="card"><b id="n-cnt">0</b><span>OWL Classes</span></div>
+    <div class="card"><b id="e-cnt">0</b><span>Relations / Axioms</span></div>
+  </div>
+  <input id="search" type="text" placeholder="클래스/속성 검색 (예: Building, Source)..." />
+  <div class="legend" id="legend"></div>
+  <div id="details">노드를 클릭하면 클래스 정의, 상위/하위 관계 및 연결된 ObjectProperty 공리가 표시됩니다.</div>
+</div>
+<div id="canvas-wrap"><svg id="svg"></svg></div>
+<script>
+const DATA = {"tbox": {"nodes": [{"id": "HistoricalEntity", "label_ko": "역사 개체", "label_en": "Historical Entity", "inferred": false, "group": "core"}, {"id": "SpatialEntity", "label_ko": "공간 개체", "label_en": "Spatial Entity", "inferred": false, "group": "spatial"}, {"id": "BuiltStructure", "label_ko": "인공 구조물", "label_en": "Built Structure", "inferred": false, "group": "spatial"}, {"id": "ArchitecturalPart", "label_ko": "건축 구성요소", "label_en": "Architectural Part", "inferred": false, "group": "arch"}, {"id": "MaterialObject", "label_ko": "물리 객체/소품", "label_en": "Material Object", "inferred": false, "group": "object"}, {"id": "SocialActor", "label_ko": "사회 행위자/인물", "label_en": "Social Actor", "inferred": false, "group": "actor"}, {"id": "ActivityOrEvent", "label_ko": "행위 및 사건", "label_en": "Activity or Event", "inferred": false, "group": "actor"}, {"id": "EnvironmentalState", "label_ko": "환경 상태", "label_en": "Environmental State", "inferred": false, "group": "env"}, {"id": "HistoricalSource", "label_ko": "역사 사료", "label_en": "Historical Source", "inferred": false, "group": "meta"}, {"id": "EvidenceClaim", "label_ko": "고증 진술", "label_en": "Evidence Claim", "inferred": false, "group": "meta"}, {"id": "ExclusionConstraint", "label_ko": "배제/금지 제약", "label_en": "Exclusion Constraint", "inferred": false, "group": "meta"}, {"id": "EvidenceGap", "label_ko": "사료 공백/결호", "label_en": "Evidence Gap", "inferred": false, "group": "meta"}, {"id": "GeneralizationRule", "label_ko": "일반화 규칙", "label_en": "Generalization Rule", "inferred": false, "group": "meta"}, {"id": "SceneContext", "label_ko": "장면 평가 컨텍스트", "label_en": "Scene Context", "inferred": false, "group": "meta"}, {"id": "ArchitecturalArchetype", "label_ko": "건축 유형 원형", "label_en": "Architectural Archetype", "inferred": false, "group": "arch"}, {"id": "InteractionFunction", "label_ko": "객체 상호작용 기능", "label_en": "Interaction Function", "inferred": false, "group": "object"}, {"id": "TemporalValidity", "label_ko": "시간 유효 구간", "label_en": "Temporal Validity Interval", "inferred": false, "group": "core"}, {"id": "GeometryFootprint", "label_ko": "공간 기하 풋프린트", "label_en": "Geometry Footprint", "inferred": false, "group": "core"}, {"id": "MacroRegion", "label_ko": "거시 지역/도시", "label_en": "Macro Region", "inferred": false, "group": "spatial"}, {"id": "District", "label_ko": "지구/동네", "label_en": "District / Neighborhood", "inferred": false, "group": "spatial"}, {"id": "TargetBlock", "label_ko": "대상 평가 블록", "label_en": "Target Evaluation Block", "inferred": false, "group": "spatial"}, {"id": "HorizonLandmark", "label_ko": "지평선 랜드마크", "label_en": "Horizon Landmark", "inferred": false, "group": "spatial"}, {"id": "NaturalFeature", "label_ko": "자연 지형", "label_en": "Natural Feature", "inferred": false, "group": "spatial"}, {"id": "Waterway", "label_ko": "수로/개천", "label_en": "Waterway / Stream", "inferred": false, "group": "spatial"}, {"id": "Road", "label_ko": "도로", "label_en": "Road / Street", "inferred": false, "group": "spatial"}, {"id": "Alley", "label_ko": "골목", "label_en": "Alley", "inferred": false, "group": "spatial"}, {"id": "Bridge", "label_ko": "교량", "label_en": "Bridge", "inferred": false, "group": "spatial"}, {"id": "TransitTrack", "label_ko": "궤도/선로", "label_en": "Transit Track", "inferred": false, "group": "spatial"}, {"id": "UtilityPole", "label_ko": "전신주/가선", "label_en": "Utility Infrastructure", "inferred": false, "group": "spatial"}, {"id": "Building", "label_ko": "건축물", "label_en": "Building", "inferred": false, "group": "spatial"}, {"id": "EnterableBuilding", "label_ko": "진입 가능 건축물", "label_en": "Enterable Building", "inferred": false, "group": "spatial"}, {"id": "ExteriorOnlyBuilding", "label_ko": "외부 관찰 건축물", "label_en": "Exterior-Only Building", "inferred": false, "group": "spatial"}, {"id": "OpenAirZone", "label_ko": "노천 활동 공간(야시장 등)", "label_en": "Open-Air Activity Zone", "inferred": false, "group": "spatial"}, {"id": "InteriorSpace", "label_ko": "내부 공간/실", "label_en": "Interior Space", "inferred": false, "group": "spatial"}, {"id": "Roof", "label_ko": "지붕", "label_en": "Roof", "inferred": false, "group": "arch"}, {"id": "Wall", "label_ko": "벽체", "label_en": "Wall", "inferred": false, "group": "arch"}, {"id": "Window", "label_ko": "창문", "label_en": "Window", "inferred": false, "group": "arch"}, {"id": "Entrance", "label_ko": "출입구", "label_en": "Entrance", "inferred": false, "group": "arch"}, {"id": "Signboard", "label_ko": "간판", "label_en": "Signboard", "inferred": false, "group": "arch"}, {"id": "StructuralFrame", "label_ko": "골조", "label_en": "Structural Frame", "inferred": false, "group": "arch"}, {"id": "InteriorFixture", "label_ko": "내부 고정 설비", "label_en": "Interior Fixture", "inferred": false, "group": "arch"}, {"id": "Furniture", "label_ko": "가구", "label_en": "Furniture", "inferred": false, "group": "object"}, {"id": "Publication", "label_ko": "서적/신문/잡지/전단", "label_en": "Publication", "inferred": false, "group": "object"}, {"id": "FoodAndUtensil", "label_ko": "음식 및 식기", "label_en": "Food & Utensil", "inferred": false, "group": "object"}, {"id": "EverydayItem", "label_ko": "생활용품", "label_en": "Everyday Item", "inferred": false, "group": "object"}, {"id": "Equipment", "label_ko": "설비/조리기구", "label_en": "Equipment / Fixture", "inferred": false, "group": "core"}, {"id": "Vehicle", "label_ko": "교통수단/탈것", "label_en": "Vehicle", "inferred": false, "group": "object"}, {"id": "AbsentObjectSlot", "label_ko": "의도적 빈자리(발매금지 등)", "label_en": "Intentional Absent Slot", "inferred": false, "group": "object"}, {"id": "DemographicGroup", "label_ko": "인구/계층 집단", "label_en": "Demographic Group", "inferred": false, "group": "actor"}, {"id": "CharacterRole", "label_ko": "인물 역할", "label_en": "Character Role", "inferred": false, "group": "actor"}, {"id": "CostumeNorm", "label_ko": "복식 규범", "label_en": "Costume Norm", "inferred": false, "group": "actor"}, {"id": "HistoricalEvent", "label_ko": "역사 사건", "label_en": "Historical Event", "inferred": false, "group": "actor"}, {"id": "DailyBehavior", "label_ko": "일상 행동", "label_en": "Daily Behavior", "inferred": false, "group": "actor"}, {"id": "MovementPattern", "label_ko": "이동/동선 패턴", "label_en": "Movement Pattern", "inferred": false, "group": "actor"}, {"id": "RegulatoryRule", "label_ko": "제도/교통/검열 규칙", "label_en": "Regulatory Rule", "inferred": false, "group": "actor"}, {"id": "WeatherObservation", "label_ko": "기상 관측", "label_en": "Weather Observation", "inferred": false, "group": "env"}, {"id": "LightingProfile", "label_ko": "조도/조명 프로파일", "label_en": "Lighting Profile", "inferred": false, "group": "env"}, {"id": "SurfaceProfile", "label_ko": "노면/지표 프로파일", "label_en": "Surface Profile", "inferred": false, "group": "env"}, {"id": "MapSource", "label_ko": "고지도", "label_en": "Historical Map", "inferred": false, "group": "meta"}, {"id": "PhotoSource", "label_ko": "고사진/유리건판", "label_en": "Historical Photograph", "inferred": false, "group": "meta"}, {"id": "NewspaperSource", "label_ko": "신문 사료", "label_en": "Newspaper Source", "inferred": false, "group": "meta"}, {"id": "StatisticalSource", "label_ko": "통계 사료", "label_en": "Statistical Source", "inferred": false, "group": "meta"}, {"id": "LiterarySource", "label_ko": "문학/잡지 사료", "label_en": "Literary / Magazine Source", "inferred": false, "group": "meta"}, {"id": "ArtifactSource", "label_ko": "박물관 유물 사료", "label_en": "Museum Artifact Record", "inferred": false, "group": "meta"}, {"id": "CuratedRuleSource", "label_ko": "고증 연구/정리 문서", "label_en": "Curated Research Study", "inferred": false, "group": "meta"}, {"id": "EpistemicStatus", "label_ko": "고증 확신 등급", "label_en": "Epistemic Status", "inferred": false, "group": "meta"}, {"id": "DateSemantics", "label_ko": "연도 근거 의미", "label_en": "Date Semantics", "inferred": false, "group": "meta"}, {"id": "LicensePolicy", "label_ko": "이용조건/라이선스", "label_en": "License Policy", "inferred": false, "group": "meta"}, {"id": "RequiresDisclosureEntity", "label_ko": "추정 표기 의무 개체", "label_en": "Entity Requiring Estimation Disclosure", "inferred": true, "group": "meta"}, {"id": "UnverifiedDateSource", "label_ko": "연도 미상 사료", "label_en": "Unverified Date Source", "inferred": true, "group": "meta"}, {"id": "DerivativeProhibitedSource", "label_ko": "3D 가공/변형 금지 사료", "label_en": "Derivative Prohibited Source", "inferred": true, "group": "meta"}, {"id": "WalkableElement", "label_ko": "보행 가능 블록 내 요소", "label_en": "Walkable Block Element", "inferred": false, "group": "spatial"}], "edges": [{"source": "SpatialEntity", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "BuiltStructure", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "ArchitecturalPart", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "MaterialObject", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "SocialActor", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "ActivityOrEvent", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "EnvironmentalState", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "MacroRegion", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "District", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "TargetBlock", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "HorizonLandmark", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "NaturalFeature", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "Waterway", "target": "NaturalFeature", "label": "subClassOf", "kind": "subclass"}, {"source": "Road", "target": "BuiltStructure", "label": "subClassOf", "kind": "subclass"}, {"source": "Alley", "target": "Road", "label": "subClassOf", "kind": "subclass"}, {"source": "Bridge", "target": "BuiltStructure", "label": "subClassOf", "kind": "subclass"}, {"source": "TransitTrack", "target": "BuiltStructure", "label": "subClassOf", "kind": "subclass"}, {"source": "UtilityPole", "target": "BuiltStructure", "label": "subClassOf", "kind": "subclass"}, {"source": "Building", "target": "BuiltStructure", "label": "subClassOf", "kind": "subclass"}, {"source": "EnterableBuilding", "target": "Building", "label": "subClassOf", "kind": "subclass"}, {"source": "ExteriorOnlyBuilding", "target": "Building", "label": "subClassOf", "kind": "subclass"}, {"source": "OpenAirZone", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "InteriorSpace", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "Roof", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "Wall", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "Window", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "Entrance", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "Signboard", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "StructuralFrame", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "InteriorFixture", "target": "ArchitecturalPart", "label": "subClassOf", "kind": "subclass"}, {"source": "Furniture", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "Publication", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "FoodAndUtensil", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "EverydayItem", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "Equipment", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "Vehicle", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "AbsentObjectSlot", "target": "MaterialObject", "label": "subClassOf", "kind": "subclass"}, {"source": "DemographicGroup", "target": "SocialActor", "label": "subClassOf", "kind": "subclass"}, {"source": "CharacterRole", "target": "SocialActor", "label": "subClassOf", "kind": "subclass"}, {"source": "CostumeNorm", "target": "HistoricalEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "HistoricalEvent", "target": "ActivityOrEvent", "label": "subClassOf", "kind": "subclass"}, {"source": "DailyBehavior", "target": "ActivityOrEvent", "label": "subClassOf", "kind": "subclass"}, {"source": "MovementPattern", "target": "ActivityOrEvent", "label": "subClassOf", "kind": "subclass"}, {"source": "RegulatoryRule", "target": "ActivityOrEvent", "label": "subClassOf", "kind": "subclass"}, {"source": "WeatherObservation", "target": "EnvironmentalState", "label": "subClassOf", "kind": "subclass"}, {"source": "LightingProfile", "target": "EnvironmentalState", "label": "subClassOf", "kind": "subclass"}, {"source": "SurfaceProfile", "target": "EnvironmentalState", "label": "subClassOf", "kind": "subclass"}, {"source": "MapSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "PhotoSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "NewspaperSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "StatisticalSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "LiterarySource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "ArtifactSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "CuratedRuleSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "UnverifiedDateSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "DerivativeProhibitedSource", "target": "HistoricalSource", "label": "subClassOf", "kind": "subclass"}, {"source": "WalkableElement", "target": "SpatialEntity", "label": "subClassOf", "kind": "subclass"}, {"source": "SpatialEntity", "target": "SpatialEntity", "label": "spatiallyContains [T]", "kind": "objprop"}, {"source": "SpatialEntity", "target": "SpatialEntity", "label": "spatiallyWithin [T]", "kind": "objprop"}, {"source": "SpatialEntity", "target": "SpatialEntity", "label": "adjacentTo [S]", "kind": "objprop"}, {"source": "SpatialEntity", "target": "SpatialEntity", "label": "intersectsWith [S]", "kind": "objprop"}, {"source": "HistoricalEntity", "target": "SpatialEntity", "label": "locatedIn", "kind": "objprop"}, {"source": "HistoricalEntity", "target": "TemporalValidity", "label": "hasTemporalExtent", "kind": "objprop"}, {"source": "SpatialEntity", "target": "GeometryFootprint", "label": "hasFootprint", "kind": "objprop"}, {"source": "Building", "target": "Road", "label": "facesRoad", "kind": "objprop"}, {"source": "Bridge", "target": "Waterway", "label": "spansWaterway", "kind": "objprop"}, {"source": "Road", "target": "TransitTrack", "label": "carriesTrack", "kind": "objprop"}, {"source": "EnterableBuilding", "target": "InteriorSpace", "label": "hasInteriorSpace", "kind": "objprop"}, {"source": "SpatialEntity", "target": "MaterialObject", "label": "containsObject", "kind": "objprop"}, {"source": "SocialActor", "target": "CostumeNorm", "label": "wearsCostume", "kind": "objprop"}, {"source": "SocialActor", "target": "ActivityOrEvent", "label": "performsBehavior", "kind": "objprop"}, {"source": "GeneralizationRule", "target": "ArchitecturalArchetype", "label": "governsArchetype", "kind": "objprop"}, {"source": "BuiltStructure", "target": "ArchitecturalArchetype", "label": "hasArchetype", "kind": "objprop"}, {"source": "HistoricalSource", "target": "DateSemantics", "label": "hasDateSemantics [F]", "kind": "objprop"}, {"source": "HistoricalSource", "target": "LicensePolicy", "label": "hasLicensePolicy [F]", "kind": "objprop"}, {"source": "ExclusionConstraint", "target": "SpatialEntity", "label": "appliesToSpace", "kind": "objprop"}, {"source": "HistoricalEntity", "target": "InteractionFunction", "label": "hasInteraction", "kind": "objprop"}, {"source": "MaterialObject", "target": "SocialActor", "label": "usedByActor", "kind": "objprop"}]}, "abox": {}};
+const COLORS = {
+  core: '#94a3b8', spatial: '#38bdf8', arch: '#fb923c',
+  object: '#a78bfa', actor: '#34d399', env: '#facc15', meta: '#f472b6'
+};
+const GROUP_LABELS = {
+  core: '코어', spatial: '공간·지리', arch: '건축요소',
+  object: '객체·기능', actor: '인물·행위', env: '환경', meta: '사료·고증·제약'
+};
+const nodes = DATA.tbox.nodes;
+const edges = DATA.tbox.edges;
+document.getElementById('n-cnt').textContent = nodes.length;
+document.getElementById('e-cnt').textContent = edges.length;
+
+// Group radial layout
+const groups = Object.keys(GROUP_LABELS);
+const byGroup = {};
+groups.forEach(g => byGroup[g] = []);
+nodes.forEach(n => (byGroup[n.group] || byGroup.core).push(n));
+
+const cx = 620, cy = 420;
+const pos = {};
+groups.forEach((g, gi) => {
+  const arr = byGroup[g];
+  const angleBase = (gi / groups.length) * Math.PI * 2 - Math.PI / 2;
+  const ringR = g === 'core' ? 0 : 280;
+  const gcx = cx + Math.cos(angleBase) * ringR;
+  const gcy = cy + Math.sin(angleBase) * ringR;
+  arr.forEach((n, i) => {
+    const a = (i / Math.max(arr.length, 1)) * Math.PI * 2;
+    const r = arr.length === 1 ? 0 : 55 + Math.min(arr.length * 6, 85);
+    pos[n.id] = { x: gcx + Math.cos(a) * r, y: gcy + Math.sin(a) * r };
+  });
+});
+
+const svg = document.getElementById('svg');
+let activeGroup = null;
+let selectedId = null;
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const visible = new Set(nodes.filter(n => {
+    if (activeGroup && n.group !== activeGroup) return false;
+    if (q && !(n.id.toLowerCase().includes(q) || n.label_ko.toLowerCase().includes(q))) return false;
+    return true;
+  }).map(n => n.id));
+
+  let html = '<defs><marker id="arr" viewBox="0 0 10 10" refX="18" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>';
+  edges.forEach(e => {
+    if (!visible.has(e.source) || !visible.has(e.target)) return;
+    const p1 = pos[e.source], p2 = pos[e.target];
+    const hi = selectedId && (e.source === selectedId || e.target === selectedId);
+    const stroke = e.kind === 'subclass' ? (hi ? '#38bdf8' : '#334155') : (hi ? '#f472b6' : '#475569');
+    const dash = e.kind === 'objprop' ? 'stroke-dasharray="4,3"' : '';
+    html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${hi ? 2 : 1}" ${dash} marker-end="url(#arr)" />`;
+    if (hi && e.kind === 'objprop') {
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      html += `<text x="${mx}" y="${my}" fill="#f9a8d4" font-size="10" text-anchor="middle">${e.label}</text>`;
+    }
+  });
+  nodes.forEach(n => {
+    if (!visible.has(n.id)) return;
+    const p = pos[n.id];
+    const col = COLORS[n.group] || '#94a3b8';
+    const isSel = selectedId === n.id;
+    const r = n.inferred ? 13 : 10;
+    const stroke = isSel ? '#ffffff' : (n.inferred ? '#facc15' : '#0f172a');
+    html += `<g data-id="${n.id}" style="cursor:pointer">
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="${stroke}" stroke-width="${isSel ? 3 : 1.5}" />
+      <text x="${p.x}" y="${p.y + r + 12}" fill="#e2e8f0" font-size="10" text-anchor="middle">${n.id}</text>
+    </g>`;
+  });
+  svg.innerHTML = html;
+  svg.querySelectorAll('g[data-id]').forEach(el => {
+    el.addEventListener('click', () => selectNode(el.getAttribute('data-id')));
+  });
+}
+
+function selectNode(id) {
+  selectedId = id;
+  const n = nodes.find(x => x.id === id);
+  const parents = edges.filter(e => e.kind === 'subclass' && e.source === id).map(e => e.target);
+  const children = edges.filter(e => e.kind === 'subclass' && e.target === id).map(e => e.source);
+  const outProps = edges.filter(e => e.kind === 'objprop' && e.source === id).map(e => `${e.label} → ${e.target}`);
+  const inProps = edges.filter(e => e.kind === 'objprop' && e.target === id).map(e => `${e.source} → ${e.label}`);
+  document.getElementById('details').innerHTML = `
+    <div style="color:${COLORS[n.group]};font-weight:700;font-size:14px">${n.id}</div>
+    <div style="color:#94a3b8;margin-bottom:8px">${n.label_ko} / ${n.label_en} ${n.inferred ? '⭐ OWL 2 추론 클래스' : ''}</div>
+    <b>상위 클래스:</b> ${parents.join(', ') || 'Top/External'}<br/>
+    <b>하위 클래스:</b> ${children.join(', ') || '없음'}<br/>
+    <b>발신 관계:</b><br/>${outProps.map(x => '• ' + x).join('<br/>') || '없음'}<br/>
+    <b>수신 관계:</b><br/>${inProps.map(x => '• ' + x).join('<br/>') || '없음'}
+  `;
+  render();
+}
+
+const legend = document.getElementById('legend');
+groups.forEach(g => {
+  const btn = document.createElement('span');
+  btn.className = 'chip';
+  btn.style.background = COLORS[g] + '33';
+  btn.style.color = COLORS[g];
+  btn.textContent = GROUP_LABELS[g] + ' (' + byGroup[g].length + ')';
+  btn.onclick = () => {
+    activeGroup = activeGroup === g ? null : g;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    if (activeGroup) btn.classList.add('active');
+    render();
+  };
+  legend.appendChild(btn);
+});
+document.getElementById('search').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

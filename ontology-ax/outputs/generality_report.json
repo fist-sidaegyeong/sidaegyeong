@@ -1,0 +1,128 @@
+{
+  "same_ontology_and_pipeline": true,
+  "code_or_rule_modifications": 0,
+  "all_scenarios_verified": true,
+  "scenario_count": 4,
+  "comparisons": [
+    {
+      "scenario": "A. 단성사 네거리 150×150m (1920년대 중반 · 북촌 조선인 번화가)",
+      "shift_axis": "기준 시연 공간",
+      "space_id": "danseongsa_150m_block",
+      "era": "1920년대 중반 (1926 기준 일반화 모형)",
+      "cultural_context": "colonial_korean_commercial_bukchon",
+      "traffic_side": "left",
+      "signboard_direction": "RTL",
+      "lighting_profile": "전반적 저조도(어두운 종로·골목) + 극장(단성사) 및 상점 전등 국부 대비; 남촌보다 어두움",
+      "total_footprints": 14,
+      "enterable_count": 7,
+      "evidence_gap_defaults": [
+        "unknown_lot_donhwamun_west",
+        "unknown_lot_jongno_east"
+      ],
+      "placed_objects": 32,
+      "interactive_info_cards": 34,
+      "active_exclusions": 15,
+      "building_labels": [
+        "종로 큰길가 책방 (영창서관 유형)",
+        "단성사 (1918년 신축 건물)",
+        "골목 한옥 B: 미국 유학파 지식인의 집",
+        "골목 한옥 A: 빠듯한 살림 집",
+        "수은동 큰길가 전당포",
+        "종로 남쪽 골목 설렁탕집",
+        "골목 선술집",
+        "명월관 본점 대문 (1928년 신축 이전)",
+        "단성사 앞 순사 파출소",
+        "돈화문로 서측 미상 필지 B (지도상 존재 확인·업종 사료 공백)",
+        "종로 북측 미상 필지 A (지도상 존재 확인·업종 사료 공백)",
+        "창덕궁 돈화문 & 북악산",
+        "조선총독부 새 청사 (1926-10-01 준공, 드론뷰 지평선)",
+        "종로 남쪽 길 야시장"
+      ],
+      "verification_passed": true,
+      "w3c_shacl_conforms": true
+    },
+    {
+      "scenario": "B. 본정·조선은행 앞 150×150m (1920년대 중반 · 남촌 일본인 상업가)",
+      "shift_axis": "공간·권역 전환 (북촌 → 남촌)",
+      "space_id": "bonjeong_150m_block",
+      "era": "1920년대 중반 (1926 기준 일반화 모형)",
+      "cultural_context": "colonial_japanese_commercial_namchon",
+      "traffic_side": "left",
+      "signboard_direction": "RTL",
+      "lighting_profile": "고조도 상업가(밝은 가로등·대형 유리 쇼윈도 야간 조명)",
+      "total_footprints": 3,
+      "enterable_count": 1,
+      "evidence_gap_defaults": [
+        "unknown_lot_bonjeong_01"
+      ],
+      "placed_objects": 1,
+      "interactive_info_cards": 1,
+      "active_exclusions": 7,
+      "building_labels": [
+        "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "조선은행 본점 (석조 르네상스 양식)",
+        "본정통 미상 필지 (지도상 확인·업종 공백)"
+      ],
+      "verification_passed": true,
+      "w3c_shacl_conforms": true
+    },
+    {
+      "scenario": "C. 한양 운종가 육의전 150×150m (조선 후기 · 18세기 말 도성 시전가)",
+      "shift_axis": "시대·제도 전환 (1920년대 근대 → 조선 후기)",
+      "space_id": "yukuijeon_1790_block",
+      "era": "조선 후기 (18세기 말 한양 일반화 모형)",
+      "cultural_context": "late_joseon_hanyang_sijeon",
+      "traffic_side": "unregulated",
+      "signboard_direction": "TTB",
+      "lighting_profile": "자연광 및 청사초롱·기름등잔 (전기 가로등·전등 전면 부재)",
+      "total_footprints": 1,
+      "enterable_count": 1,
+      "evidence_gap_defaults": [],
+      "placed_objects": 2,
+      "interactive_info_cards": 2,
+      "active_exclusions": 1,
+      "building_labels": [
+        "육의전 시전 행랑 (선전·면포전)"
+      ],
+      "verification_passed": true,
+      "w3c_shacl_conforms": true
+    },
+    {
+      "scenario": "D. 단성사 네거리 150×150m (1920년대 후반 · 1929년 불연속 장벽 이후)",
+      "shift_axis": "시대 전환 (1928 명월관 양옥·1927 라디오·1928 버스 해금 검증)",
+      "space_id": "danseongsa_150m_block",
+      "era": "1920년대 후반 (1929 기준 일반화 모형)",
+      "cultural_context": "colonial_korean_commercial_bukchon",
+      "traffic_side": "left",
+      "signboard_direction": "RTL",
+      "lighting_profile": "전반적 저조도(어두운 종로·골목) + 극장(단성사) 및 상점 전등 국부 대비; 남촌보다 어두움",
+      "total_footprints": 14,
+      "enterable_count": 7,
+      "evidence_gap_defaults": [
+        "unknown_lot_donhwamun_west",
+        "unknown_lot_jongno_east"
+      ],
+      "placed_objects": 30,
+      "interactive_info_cards": 32,
+      "active_exclusions": 9,
+      "building_labels": [
+        "종로 큰길가 책방 (영창서관 유형)",
+        "단성사 (1918년 신축 건물)",
+        "골목 한옥 B: 미국 유학파 지식인의 집",
+        "골목 한옥 A: 빠듯한 살림 집",
+        "수은동 큰길가 전당포",
+        "종로 남쪽 골목 설렁탕집",
+        "골목 선술집",
+        "명월관 본점 2층 양옥 (1928년 1월 신축)",
+        "단성사 앞 순사 파출소",
+        "돈화문로 서측 미상 필지 B (지도상 존재 확인·업종 사료 공백)",
+        "종로 북측 미상 필지 A (지도상 존재 확인·업종 사료 공백)",
+        "창덕궁 돈화문 & 북악산",
+        "조선총독부 새 청사 (1926-10-01 준공, 드론뷰 지평선)",
+        "종로 남쪽 길 야시장"
+      ],
+      "verification_passed": true,
+      "w3c_shacl_conforms": true
+    }
+  ]
+}

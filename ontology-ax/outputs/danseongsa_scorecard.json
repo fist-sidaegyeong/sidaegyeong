@@ -1,0 +1,84 @@
+{
+  "space_id": "danseongsa_150m_block",
+  "era": "1920년대 중반 (1926 기준 일반화 모형)",
+  "score": "10/10",
+  "pass_rate_pct": 100.0,
+  "checks": [
+    {
+      "criterion": "지도 기반 핵심 인프라 배치 (종로 33m·돈화문로 19m·북편 전차복선·북영천·파자교)",
+      "passed": true
+    },
+    {
+      "criterion": "통행·간판 규범 (좌측통행 + 간판 우→좌 RTL)",
+      "passed": true
+    },
+    {
+      "criterion": "1918년 단성사 배치 및 1934년 신축 단성사 자동 배제",
+      "passed": true
+    },
+    {
+      "criterion": "1926년 명월관 대문 배치 및 1928년 2층 양옥 자동 배제",
+      "passed": true
+    },
+    {
+      "criterion": "보행 150m 블록 vs 원경 랜드마크(돈화문·총독부 horizon_only) 분리",
+      "passed": true
+    },
+    {
+      "criterion": "사료 공백 미상 필지 자동 일반화 디폴트 채움 및 추정 표기 배지 부여",
+      "passed": true
+    },
+    {
+      "criterion": "『개벽』 폐간 의도적 빈자리(AbsentObjectSlot) 및 Function API 정보 카드 바인딩",
+      "passed": true
+    },
+    {
+      "criterion": "시대착오 객체 자동 배제 (1927 라디오·1928 버스·11월 별건곤·12월 백팔번뇌)",
+      "passed": true
+    },
+    {
+      "criterion": "W3C OWL 2 RL + SHACL 고증 검증 및 12번 통합 검증 100% 통과",
+      "passed": true
+    },
+    {
+      "criterion": "사용자 커스텀 세팅 (내부 출입 제한 + 미상 필지 업종 오버라이드 + 건물 세팅별 객체 범위 차단)",
+      "passed": true
+    }
+  ],
+  "default_summary": {
+    "total_footprints": 14,
+    "enterable_count": 7,
+    "evidence_gap_defaults": [
+      "unknown_lot_donhwamun_west",
+      "unknown_lot_jongno_east"
+    ],
+    "placed_objects": 32,
+    "interactive_info_cards": 34,
+    "active_exclusions": 15
+  },
+  "custom_override_summary": {
+    "enterable_ids": [
+      "bookstore_jongno",
+      "danseongsa_1918",
+      "hanok_intellectual",
+      "unknown_lot_jongno_east"
+    ],
+    "overridden_lot_objects": [
+      "빈대떡·파전과 탁주 주전자",
+      "설렁탕집 배달 자전거",
+      "가마솥과 부뚜막",
+      "석쇠 너비아니와 약주·막걸리 사발",
+      "깍두기 접시·파·고춧가루·소금",
+      "수육 접시와 소주 한 잔 (추가 선택 가능 요리)",
+      "뚝배기와 설렁탕 (검붉고 거친 질그릇)",
+      "벽에 바른 1월 바랜 신문 (도부조합 다툼 기사)"
+    ],
+    "rejected_out_of_scope_overrides": [
+      {
+        "building_id": "bookstore_jongno",
+        "object_id": "obj_ttukbaegi",
+        "reason": "건물 세팅 범위 이탈: '뚝배기와 설렁탕 (검붉고 거친 질그릇)'(허용 업종=['seolleongtang_house', 'seonsuljip'])은 'bookstore' 건물 세팅에 배치 불가"
+      }
+    ]
+  }
+}
