@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "title": "1924 가게 + 1927 길·물길 배치도 (단성사 네거리 사방 150m)",
+    "bounds_m": { "minX": -150, "maxX": 150, "minY": -150, "maxY": 150 },
+    "coordinate_system": "origin (0,0) = 종로 × 돈화문로 교차점 중심, +X = 동(East), +Y = 북(North), 단위 = 미터(m)",
+    "sources": [
+      "1924년 경성시가지도 (시대경_사진사료.zip / 028_경성시가지도_1924년.jpg) — 가게 도로 방향 및 배열 순서",
+      "1927년 경성시가도 (서울역사아카이브 서253, H-TRNS-67483-785, 1:7,500, 공공누리 제1유형) — 길·물길·필지/건물 크기",
+      "『京城都市計画資料調査書』(경성부, 1927, 일본국회도서관) — 도로 실측 폭"
+    ],
+    "out_of_bounds_1924_shops": {
+      "west_of_minus_150m": ["中央書林", "八珍屋", "警官派出所(파고다공원 옆)", "東亞婦人商會", "□州自動車部"],
+      "east_of_plus_150m": ["□□商店(훈정동 서측)", "郵便所(훈정동 서측)"]
+    }
+  },
+  "buildings": [
+    { "id": 1, "name": "단성사 (團成社)", "category": "극장", "quadrant": "NE", "street": "돈화문로 동편 / 개천 서편", "order": "북동 블록 본관", "center_m": [21.0, 57.5], "size_m": [21.5, 13.5], "rot_deg": 4.0, "size_status": "confirmed_1927_footprint" },
+    { "id": 2, "name": "일반 상점 (무표기 서측)", "category": "일반 상점", "quadrant": "NE", "street": "종로 3정목 북변 (단성사 앞)", "order": "서→동 1", "center_m": [16.5, 24.5], "size_m": [16.0, 11.5], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 3, "name": "일반 상점 (무표기 동측)", "category": "일반 상점", "quadrant": "NE", "street": "종로 3정목 북변 (단성사 앞)", "order": "서→동 2", "center_m": [37.5, 25.5], "size_m": [19.0, 11.5], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 4, "name": "경성석감제조소 (京城石鹼製造所)", "category": "제조소(비누)", "quadrant": "NE", "street": "동쪽 개천 동편 (단성사 맞은편)", "order": "개천 동편", "center_m": [71.0, 56.0], "size_m": [15.5, 20.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" },
+    { "id": 5, "name": "흥문당인쇄소 (興文堂印刷所)", "category": "인쇄소", "quadrant": "NE", "street": "종로 3정목 북변 (개천 동쪽)", "order": "서→동 3", "center_m": [106.0, 30.0], "size_m": [22.0, 12.5], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 6, "name": "삼산화점 (三山靴店)", "category": "양화점(구두)", "quadrant": "NE", "street": "돈화문로 동편 북쪽", "order": "남→북 1", "center_m": [17.0, 90.0], "size_m": [24.0, 12.0], "rot_deg": 13.8, "size_status": "inferred_1927_block" },
+    { "id": 7, "name": "□성당의원 (□誠堂醫院)", "category": "의원", "quadrant": "NE", "street": "돈화문로 동편 북쪽", "order": "남→북 2", "center_m": [16.5, 105.0], "size_m": [22.0, 12.0], "rot_deg": 13.8, "size_status": "inferred_1927_block" },
+    { "id": 8, "name": "광문사인쇄소 (廣文社印刷所)", "category": "인쇄소", "quadrant": "NE", "street": "돈화문로 동편 북쪽", "order": "남→북 3", "center_m": [12.0, 131.0], "size_m": [16.0, 13.0], "rot_deg": 13.8, "size_status": "inferred_1927_block" },
+    { "id": 9, "name": "정옥양품점 (正屋洋品店)", "category": "양품점", "quadrant": "NW", "street": "종로 3정목 북변 (북서 코너)", "order": "동→서 1", "center_m": [-21.5, 22.0], "size_m": [11.5, 12.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 10, "name": "복수염료점 (福壽染料店)", "category": "염료점", "quadrant": "NW", "street": "종로 3정목 북변", "order": "동→서 2", "center_m": [-33.5, 21.5], "size_m": [11.5, 12.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 11, "name": "어요리 명월관 (御料理 明月館)", "category": "요리집", "quadrant": "NW", "street": "돈의동 샛골목 서편 (종로 북변 안쪽)", "order": "동→서 3", "center_m": [-54.0, 39.0], "size_m": [18.0, 20.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" },
+    { "id": 12, "name": "오성자동차부 (五星自動車部)", "category": "자동차부", "quadrant": "NW", "street": "종로 3정목 북변", "order": "동→서 4", "center_m": [-62.0, 19.5], "size_m": [16.0, 11.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 13, "name": "경강자동차부 (京江自動車部)", "category": "자동차부", "quadrant": "NW", "street": "종로 3정목 북변", "order": "동→서 5", "center_m": [-84.0, 18.5], "size_m": [18.0, 11.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 14, "name": "종로금융조합 (鍾路金融組合)", "category": "금융조합", "quadrant": "NW", "street": "종로 3정목 북변", "order": "동→서 6", "center_m": [-109.0, 17.0], "size_m": [18.0, 11.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 15, "name": "경□자동차부 (京□自動車部)", "category": "자동차부", "quadrant": "NW", "street": "종로 3정목 북변", "order": "동→서 7", "center_m": [-130.0, 16.0], "size_m": [17.0, 11.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 16, "name": "지나요리 열빈루 (支那料理 悅賓樓)", "category": "중국요리집", "quadrant": "NW", "street": "돈의동 샛골목 서편 북쪽", "order": "남→북 1", "center_m": [-59.0, 91.0], "size_m": [24.0, 13.0], "rot_deg": 6.0, "size_status": "inferred_1927_block" },
+    { "id": 17, "name": "일반 상점 (글자 흐림 3자)", "category": "일반 상점", "quadrant": "NW", "street": "돈의동 샛골목 서편 북쪽", "order": "남→북 2", "center_m": [-60.0, 108.0], "size_m": [24.0, 13.0], "rot_deg": 6.0, "size_status": "inferred_1927_block" },
+    { "id": 18, "name": "경관파출소 (警官派出所)", "category": "파출소", "quadrant": "NW", "street": "돈의동 북쪽 갈림길 모퉁이", "order": "남→북 3", "center_m": [-56.0, 132.0], "size_m": [16.0, 12.0], "rot_deg": 6.0, "size_status": "inferred_1927_block" },
+    { "id": 19, "name": "경관파출소 (警官派出所)", "category": "파출소", "quadrant": "SE", "street": "네거리 남동 코너", "order": "서→동 1", "center_m": [18.0, -17.5], "size_m": [11.5, 10.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 20, "name": "일반 상점 (金□□商店)", "category": "일반 상점", "quadrant": "SE", "street": "종로 3정목 남변", "order": "서→동 2", "center_m": [35.5, -16.5], "size_m": [19.0, 10.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 21, "name": "일반 상점 (□□□三□洋行)", "category": "일반 상점", "quadrant": "SE", "street": "남쪽 대로 동편", "order": "북→남 2", "center_m": [29.0, -40.0], "size_m": [28.0, 15.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" },
+    { "id": 22, "name": "일반 상점 (□□材木店)", "category": "일반 상점", "quadrant": "SE", "street": "남쪽 대로 동편 (남쪽 길 건너)", "order": "북→남 3", "center_m": [34.0, -138.0], "size_m": [26.0, 15.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" },
+    { "id": 23, "name": "대(태)□서림 (大/太□書林)", "category": "책방(서림)", "quadrant": "SE", "street": "종로 3정목 남변 (장사동 블록)", "order": "북→남 1", "center_m": [76.0, -14.0], "size_m": [32.0, 11.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 24, "name": "동양염직 주식회사 (東洋染織)", "category": "염직 회사", "quadrant": "SE", "street": "장사동 안쪽 블록", "order": "북→남 2", "center_m": [72.5, -48.0], "size_m": [38.0, 26.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" },
+    { "id": 25, "name": "중앙인쇄소 (中央印刷所)", "category": "인쇄소", "quadrant": "SE", "street": "장사동 안쪽 블록", "order": "북→남 3", "center_m": [72.5, -106.0], "size_m": [38.0, 20.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" },
+    { "id": 26, "name": "한성양복점 (漢城洋服店)", "category": "양복점", "quadrant": "SW", "street": "종로 3정목 남변", "order": "동→서 1", "center_m": [-21.0, -22.5], "size_m": [18.0, 12.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 27, "name": "지신양화점 (知信洋靴店)", "category": "양화점(구두)", "quadrant": "SW", "street": "종로 3정목 남변", "order": "동→서 2", "center_m": [-45.0, -23.5], "size_m": [20.0, 12.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 28, "name": "일반 상점 (글자 흐림, 이면)", "category": "일반 상점", "quadrant": "SW", "street": "관수동 첫 이면골목 남쪽", "order": "동→서 3 (이면)", "center_m": [-67.0, -44.0], "size_m": [22.0, 14.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 29, "name": "진흥상점 (鎭興商店)", "category": "일반 상점", "quadrant": "SW", "street": "종로 3정목 남변", "order": "동→서 4", "center_m": [-97.0, -26.5], "size_m": [18.0, 12.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 30, "name": "양품유신상회 (洋品維新商會)", "category": "양품점", "quadrant": "SW", "street": "종로 3정목 남변", "order": "동→서 5", "center_m": [-120.0, -27.5], "size_m": [20.0, 12.0], "rot_deg": 3.0, "size_status": "inferred_1927_parcel" },
+    { "id": 31, "name": "요리 국일관 (料理 國一館)", "category": "요리집", "quadrant": "SW", "street": "관수동 남쪽 이면길 건너", "order": "진흥상점 남쪽", "center_m": [-85.0, -138.0], "size_m": [22.0, 15.0], "rot_deg": 3.0, "size_status": "inferred_1927_block" }
+  ]
+}
