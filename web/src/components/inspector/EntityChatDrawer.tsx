@@ -1,10 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import {
-  PILOT_CHAT_Q_AUTHOR_FIXTURE,
-  PILOT_CHAT_Q_SOLD_FIXTURE,
-} from "../../fixtures/item-book-nim.ts";
+import React, { useEffect, useRef, useState } from "react";
 import type {
   ChatAnswerSegment,
   ChatResponse,
@@ -17,8 +13,8 @@ interface ChatTurn {
   role: "user" | "assistant";
   question?: string;
   response?: ChatResponse;
-  previewFallback?: boolean;
   error?: string;
+  retryQuestion?: string;
 }
 
 const DEMO_QUESTIONS = [
@@ -80,37 +76,49 @@ export function EntityChatDrawer({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Reset stateless drawer history when switching to another object/placement
+  const inFlightRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Cancel in-flight requests and reset stateless drawer history on placement change or unmount
   useEffect(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    requestIdRef.current += 1;
+    inFlightRef.current = false;
     setTurns([]);
     setInput("");
     setLoading(false);
+
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      requestIdRef.current += 1;
+      inFlightRef.current = false;
+    };
   }, [selected.placement_id]);
 
-  async function submitQuestion(rawQuestion: string) {
+  async function submitQuestion(rawQuestion: string, isRetry = false) {
     const question = rawQuestion.trim();
-    if (!question || loading) return;
+    if (!question || inFlightRef.current) return;
 
-    const userTurnId = `u_${Date.now()}`;
+    inFlightRef.current = true;
+    const reqId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    // Send only user turns in history (aligned with server-side anti-injection guard)
     const history = turns
-      .filter((t) => t.role === "user" || t.response)
+      .filter((t) => t.role === "user" && t.question)
       .slice(-6)
-      .map((t) =>
-        t.role === "user"
-          ? { role: "user" as const, content: t.question ?? "" }
-          : {
-              role: "assistant" as const,
-              content: [
-                ...(t.response?.archive_answer ?? []),
-                ...(t.response?.general_context ?? []),
-              ]
-                .map((s) => s.text)
-                .join(" "),
-            },
-      );
+      .map((t) => ({ role: "user" as const, content: t.question! }));
 
-    setTurns((prev) => [...prev, { id: userTurnId, role: "user", question }]);
-    setInput("");
+    if (!isRetry) {
+      const userTurnId = `u_${Date.now()}_${reqId}`;
+      setTurns((prev) => [...prev, { id: userTurnId, role: "user", question }]);
+      setInput("");
+    }
     setLoading(true);
 
     try {
@@ -118,6 +126,7 @@ export function EntityChatDrawer({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
+        signal: controller.signal,
         body: JSON.stringify({
           entity_id: selected.entity_id,
           placement_id: selected.placement_id,
@@ -128,53 +137,56 @@ export function EntityChatDrawer({
         }),
       });
 
+      if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+
       if (res.ok) {
         const data = (await res.json()) as ChatResponse;
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
         setTurns((prev) => [
           ...prev,
-          { id: `a_${Date.now()}`, role: "assistant", response: data },
-        ]);
-        return;
-      }
-
-      if (res.status === 503 && selected.entity_id === "item_book_nim") {
-        const isSaleQ = /팔았|판매|실제로/.test(question);
-        setTurns((prev) => [
-          ...prev,
-          {
-            id: `a_${Date.now()}`,
-            role: "assistant",
-            response: isSaleQ
-              ? PILOT_CHAT_Q_SOLD_FIXTURE
-              : PILOT_CHAT_Q_AUTHOR_FIXTURE,
-            previewFallback: true,
-          },
+          { id: `a_${Date.now()}_${reqId}`, role: "assistant", response: data },
         ]);
         return;
       }
 
       const errData = (await res.json().catch(() => null)) as
-        | { detail?: string }
+        | { detail?: string; error?: string }
         | null;
+      if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+
+      const errorText =
+        res.status === 403
+          ? "승인 대기 중이거나 철회되어 답변할 수 없는 사료입니다."
+          : res.status === 503
+            ? errData?.detail ??
+              "현재 AI 답변 서비스 또는 사료 DB에 연결할 수 없습니다 (HTTP 503). 잠시 후 다시 시도해 주세요."
+            : errData?.detail ?? `질문 처리 실패 (HTTP ${res.status})`;
+
       setTurns((prev) => [
         ...prev,
         {
-          id: `a_${Date.now()}`,
+          id: `a_${Date.now()}_${reqId}`,
           role: "assistant",
-          error: errData?.detail ?? `질문 처리 실패 (HTTP ${res.status})`,
+          error: errorText,
+          retryQuestion: res.status === 403 ? undefined : question,
         },
       ]);
     } catch {
+      if (controller.signal.aborted || reqId !== requestIdRef.current) return;
       setTurns((prev) => [
         ...prev,
         {
-          id: `a_${Date.now()}`,
+          id: `a_${Date.now()}_${reqId}`,
           role: "assistant",
           error: "네트워크 오류로 응답을 받지 못했습니다.",
+          retryQuestion: question,
         },
       ]);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        inFlightRef.current = false;
+        setLoading(false);
+      }
     }
   }
 
@@ -199,15 +211,21 @@ export function EntityChatDrawer({
             <div key={turn.id} className="chat-bubble assistant">
               <span className="badge-pill neutral">오류</span>
               <p>{turn.error}</p>
+              {turn.retryQuestion && (
+                <div>
+                  <button
+                    type="button"
+                    className="chat-quick-btn"
+                    disabled={loading}
+                    onClick={() => void submitQuestion(turn.retryQuestion!, true)}
+                  >
+                    같은 질문 다시 시도
+                  </button>
+                </div>
+              )}
             </div>
           ) : turn.response ? (
             <div key={turn.id} className="chat-bubble assistant">
-              {turn.previewFallback && (
-                <span className="badge-pill neutral">
-                  오프라인 파일럿 미리보기 (DB 미연결)
-                </span>
-              )}
-
               {turn.response.archive_answer.map((seg, i) => (
                 <SegmentBlock key={`arc_${i}`} segment={seg} />
               ))}
@@ -245,7 +263,7 @@ export function EntityChatDrawer({
             type="button"
             className="chat-quick-btn"
             disabled={loading}
-            onClick={() => submitQuestion(q.text)}
+            onClick={() => void submitQuestion(q.text)}
           >
             <strong>{q.label}:</strong> {q.text}
           </button>

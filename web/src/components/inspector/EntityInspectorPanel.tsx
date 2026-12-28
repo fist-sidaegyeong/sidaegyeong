@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { PILOT_BOOK_CARD_FIXTURE } from "../../fixtures/item-book-nim.ts";
+import React, { useEffect, useRef, useState } from "react";
 import type { EntityCardResponse } from "../../types/sidaegyeong.ts";
 import type { SelectedWorldObject } from "../world/world-types.ts";
 import { EntityChatDrawer } from "./EntityChatDrawer.tsx";
@@ -19,19 +18,27 @@ export function EntityInspectorPanel({
   const [activeTab, setActiveTab] = useState<"card" | "chat">("card");
   const [card, setCard] = useState<EntityCardResponse | null>(null);
   const [status, setStatus] = useState<
-    "idle" | "loading" | "live" | "preview" | "forbidden" | "error"
+    "idle" | "loading" | "live" | "forbidden" | "error"
   >("idle");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
+
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!selected) {
+      requestIdRef.current += 1;
       setCard(null);
       setStatus("idle");
+      setErrorDetail(null);
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
+    const reqId = ++requestIdRef.current;
+
     setActiveTab("card");
+    setCard(null);
     setStatus("loading");
     setErrorDetail(null);
 
@@ -44,12 +51,13 @@ export function EntityInspectorPanel({
       try {
         const res = await fetch(
           `/api/entities/${encodeURIComponent(target.entity_id)}?${qs.toString()}`,
-          { cache: "no-store" },
+          { cache: "no-store", signal: controller.signal },
         );
-        if (cancelled) return;
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
 
         if (res.ok) {
           const data = (await res.json()) as EntityCardResponse;
+          if (controller.signal.aborted || reqId !== requestIdRef.current) return;
           setCard(data);
           setStatus("live");
           return;
@@ -61,35 +69,31 @@ export function EntityInspectorPanel({
           return;
         }
 
-        if (res.status === 503 && target.entity_id === "item_book_nim") {
-          setCard(PILOT_BOOK_CARD_FIXTURE);
-          setStatus("preview");
-          return;
-        }
-
         const errData = (await res.json().catch(() => null)) as
           | { detail?: string }
           | null;
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
         setCard(null);
-        setErrorDetail(errData?.detail ?? `카드 로드 실패 (HTTP ${res.status})`);
+        setErrorDetail(
+          errData?.detail ??
+            (res.status === 503
+              ? "사료 DB에 연결할 수 없어 카드를 불러오지 못했습니다 (HTTP 503)."
+              : `카드 로드 실패 (HTTP ${res.status})`),
+        );
         setStatus("error");
       } catch {
-        if (cancelled) return;
-        if (target.entity_id === "item_book_nim") {
-          setCard(PILOT_BOOK_CARD_FIXTURE);
-          setStatus("preview");
-        } else {
-          setErrorDetail("네트워크 오류로 사료 카드를 불러오지 못했습니다.");
-          setStatus("error");
-        }
+        if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        setCard(null);
+        setErrorDetail("네트워크 오류로 사료 카드를 불러오지 못했습니다.");
+        setStatus("error");
       }
     }
 
     void loadCard(selected);
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [selected]);
+  }, [selected, retryNonce]);
 
   if (!selected) {
     return (
@@ -131,11 +135,11 @@ export function EntityInspectorPanel({
             <code>{selected.entity_id}</code>
           </span>
           <span>
+            배치: <code>{selected.placement_id}</code>
+          </span>
+          <span>
             클릭 노드: <code>{selected.clicked_node_name}</code>
           </span>
-          {status === "preview" && (
-            <span className="badge-pill neutral">오프라인 파일럿 카드</span>
-          )}
         </div>
 
         <div className="inspector-tabs" role="tablist">
@@ -153,6 +157,7 @@ export function EntityInspectorPanel({
             role="tab"
             aria-selected={activeTab === "chat"}
             className={`inspector-tab ${activeTab === "chat" ? "active" : ""}`}
+            disabled={status === "forbidden"}
             onClick={() => setActiveTab("chat")}
           >
             AI 질문하기
@@ -160,7 +165,7 @@ export function EntityInspectorPanel({
         </div>
       </div>
 
-      {activeTab === "chat" ? (
+      {activeTab === "chat" && status !== "forbidden" ? (
         <EntityChatDrawer selected={selected} />
       ) : (
         <div className="inspector-body">
@@ -172,17 +177,26 @@ export function EntityInspectorPanel({
 
           {status === "forbidden" && (
             <div className="inspector-state-box">
-              승인 대기 중이거나 회수(revoked)되어 공개할 수 없는 사료입니다.
+              승인 대기 중이거나 철회(revoked)되어 공개할 수 없는 사료입니다.
             </div>
           )}
 
           {status === "error" && (
-            <div className="inspector-state-box">
-              {errorDetail ?? "사료 카드를 불러오지 못했습니다."}
+            <div className="inspector-state-box" style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+              <span>{errorDetail ?? "사료 카드를 불러오지 못했습니다."}</span>
+              <div>
+                <button
+                  type="button"
+                  className="chat-quick-btn"
+                  onClick={() => setRetryNonce((n) => n + 1)}
+                >
+                  다시 시도
+                </button>
+              </div>
             </div>
           )}
 
-          {(status === "live" || status === "preview") && card && (
+          {status === "live" && card && (
             <>
               <section className="inspector-section">
                 <h3 className="inspector-section-title">검증된 사료 사실</h3>
