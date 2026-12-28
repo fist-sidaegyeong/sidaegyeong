@@ -82,6 +82,14 @@ interface WorldCanvasProps {
   onRenderLost?: (reason: string) => void;
 }
 
+function DiurnalRendererSync({ exposure }: { exposure: number }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    gl.toneMappingExposure = exposure;
+  }, [gl, exposure]);
+  return null;
+}
+
 function FirstFrameReporter({
   sceneReady,
   onFirstFrameVerified,
@@ -523,9 +531,10 @@ export function WorldCanvas({
     [],
   );
 
-  const skyColor = isDay ? "#c9d7e3" : "#151a26";
-  const fogNear = isDay ? 140 : 75;
-  const fogFar = isDay ? 680 : 340;
+  const skyColor = isDay ? "#c9d7e3" : "#2c3a56";
+  const fogNear = isDay ? 140 : 115;
+  const fogFar = isDay ? 680 : 520;
+  const exposure = isDay ? 1.04 : 1.18;
 
   return (
     <Canvas
@@ -535,7 +544,7 @@ export function WorldCanvas({
         antialias: true,
         powerPreference: "high-performance",
         toneMapping: ACESFilmicToneMapping,
-        toneMappingExposure: isDay ? 1.04 : 0.92,
+        toneMappingExposure: exposure,
       }}
       camera={{
         position: [
@@ -549,18 +558,26 @@ export function WorldCanvas({
       }}
       style={{ width: "100%", height: "100%", background: skyColor }}
     >
+      <DiurnalRendererSync exposure={exposure} />
       <color attach="background" args={[skyColor]} />
       <fog attach="fog" args={[skyColor, fogNear, fogFar]} />
 
-      {/* 1926-10-01 clear early-autumn afternoon vs warm 19:30 evening lighting */}
+      {/* 1926-10-01 clear early-autumn afternoon vs luminous twilight & warm gaslit 19:30 evening */}
       <hemisphereLight
-        args={[isDay ? "#eef5ff" : "#3a4c78", isDay ? "#7d6b56" : "#1c1814", isDay ? 0.95 : 0.42]}
+        args={[
+          isDay ? "#eef5ff" : "#92b0e8",
+          isDay ? "#7d6b56" : "#6d5843",
+          isDay ? 0.95 : 1.15,
+        ]}
       />
-      <ambientLight intensity={isDay ? 0.38 : 0.22} color={isDay ? "#fff7ea" : "#b8c6e0"} />
+      <ambientLight
+        intensity={isDay ? 0.38 : 0.62}
+        color={isDay ? "#fff7ea" : "#dde6f5"}
+      />
       <directionalLight
         position={isDay ? [85, 115, 65] : [-40, 60, -30]}
-        intensity={isDay ? 1.85 : 0.45}
-        color={isDay ? "#fff0d6" : "#9ab2dc"}
+        intensity={isDay ? 1.85 : 1.15}
+        color={isDay ? "#fff0d6" : "#c8dbf8"}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -571,16 +588,73 @@ export function WorldCanvas({
         shadow-camera-top={130}
         shadow-camera-bottom={-130}
       />
-
-      {/* Bookstore interior illumination (Jongno zone only) */}
-      {activeZone === "jongno" && (
-        <pointLight
-          position={[bookstoreLightPos[0], bookstoreLightPos[1], bookstoreLightPos[2]]}
-          intensity={isDay ? 2.4 : 4.2}
-          distance={11}
-          decay={1.6}
-          color="#ffe2b4"
+      {!isDay && (
+        <directionalLight
+          position={[60, 45, 50]}
+          intensity={0.42}
+          color="#ffcf94"
         />
+      )}
+
+      {/* Bookstore interior illumination & warm evening street/plaza gaslight pools (Jongno zone only) */}
+      {activeZone === "jongno" && (
+        <>
+          <pointLight
+            position={[
+              bookstoreLightPos[0],
+              bookstoreLightPos[1],
+              bookstoreLightPos[2],
+            ]}
+            intensity={isDay ? 2.4 : 5.5}
+            distance={isDay ? 11 : 13}
+            decay={isDay ? 1.6 : 1.4}
+            color="#ffe2b4"
+          />
+          {!isDay && (
+            <>
+              {/* Central Jongno intersection & bookstore frontage warm streetlamp glow */}
+              <pointLight
+                position={[24, 9.5, 4]}
+                intensity={9.0}
+                distance={85}
+                decay={1.35}
+                color="#ffd396"
+              />
+              {/* Jongno Night Market carbide gas lamps illuminating all 4 stalls & crowd */}
+              <pointLight
+                position={[-46, 5.2, 13.9]}
+                intensity={14.0}
+                distance={58}
+                decay={1.35}
+                color="#ffdf9e"
+              />
+              {/* Danseongsa front plaza & 〈Arirang〉 premiere marquee glow */}
+              <pointLight
+                position={[21, 7.5, -42]}
+                intensity={14.0}
+                distance={65}
+                decay={1.35}
+                color="#ffd99c"
+              />
+              {/* Danseongsa interior cinema ambient so 1F/2F audience & police dais read clearly */}
+              <pointLight
+                position={[21, 5.5, -57.5]}
+                intensity={8.5}
+                distance={30}
+                decay={1.4}
+                color="#ffe2b0"
+              />
+              {/* Donhwamun-ro west dining street (Seolleongtang, Seonsuljip, Myeongwolgwan) */}
+              <pointLight
+                position={[-36, 7.5, -50]}
+                intensity={11.0}
+                distance={68}
+                decay={1.35}
+                color="#ffd191"
+              />
+            </>
+          )}
+        </>
       )}
 
       {activeZone === "jongno" ? (
@@ -691,9 +765,9 @@ export function WorldCanvas({
           {!isDay && (
             <pointLight
               position={[0, 14, 38]}
-              intensity={6.5}
-              distance={95}
-              decay={1.4}
+              intensity={10.5}
+              distance={110}
+              decay={1.3}
               color="#ffdca0"
             />
           )}
