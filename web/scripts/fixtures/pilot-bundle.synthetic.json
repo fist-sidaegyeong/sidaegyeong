@@ -1,0 +1,357 @@
+{
+  "batch_id": "batch_synthetic_local_001",
+  "graph_version": "HSO-Blueprint-3.0",
+  "scene_id": "seoul_danseongsa_1926_10_01",
+  "scene_date": "1926-10-01",
+  "entities": [
+    {
+      "entity_id": "place_bookstore",
+      "kind": "place",
+      "label_ko": "책방 (가상 시험 표본)",
+      "label_en": "Synthetic Bookstore",
+      "mapping_status": "confirmed",
+      "evidence_tier": "curated_only",
+      "publish_ok": true
+    },
+    {
+      "entity_id": "item_book_nim",
+      "kind": "item",
+      "category": "Publication",
+      "label_ko": "한용운 시집 『님의 침묵』 (합성 시험)",
+      "label_en": "The Silence of Love (synthetic)",
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "pr5_uri": "https://w3id.org/hso/resource/object/obj_nimui_chimmuk",
+      "era_valid_from": "1926-05-20",
+      "publish_ok": true
+    },
+    {
+      "entity_id": "item_street_wood_pole",
+      "kind": "item",
+      "category": "Equipment",
+      "label_ko": "목제 전신주 (합성 시험)",
+      "mapping_status": "pending_review",
+      "evidence_tier": "curated_only",
+      "publish_ok": true
+    }
+  ],
+  "rag_sources": [
+    {
+      "source_id": "src_emuseum_ps0100202500100000100000",
+      "title": "님의 침묵 (합성 서지 레코드)",
+      "archive_name": "대한민국역사박물관",
+      "catalog_id": "PS0100202500100000100000",
+      "public_url": "https://www.emuseum.go.kr/detail?relicId=PS0100202500100000100000",
+      "year_label": "1926",
+      "license_type": "public_biblio_noncommercial_edu",
+      "rights_basis": "합성 테스트: 공개 서지 메타 교육용 비상업 허용",
+      "credit_line": "대한민국역사박물관 소장품 정보 (합성 시험 데이터)",
+      "asset_type": "biblio",
+      "source_origin": "emuseum",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true,
+      "use_in_rag": true,
+      "regions": [
+        {
+          "page": 1,
+          "zone": "z01",
+          "chunk_type": "biblio_caption",
+          "field": "작가",
+          "entity_ids": ["item_book_nim"],
+          "claim_ids": ["cl_nim_author_01"],
+          "content": "작가: 한용운. 발행연도: 1926년. 이 레코드는 로컬 CLI 청킹과 권한 게이트 검증을 위한 합성 시험 본문입니다."
+        }
+      ]
+    },
+    {
+      "source_id": "src_biblio_only_sample",
+      "title": "서지 공개 전용·모델 미전송 시험 표본",
+      "archive_name": "테스트 아카이브",
+      "catalog_id": "TEST-BIBLIO-ONLY-001",
+      "public_url": "https://example.org/records/TEST-BIBLIO-ONLY-001",
+      "year_label": "1926",
+      "license_type": "display_only_no_ai",
+      "rights_basis": "화면 표출만 허용, 모델 전송 및 임베딩 불허",
+      "credit_line": "테스트 아카이브 (서지 표출 전용)",
+      "asset_type": "biblio",
+      "source_origin": "d1",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": false,
+      "use_in_rag": true,
+      "regions": [
+        {
+          "page": 1,
+          "zone": "z01",
+          "entity_ids": ["item_book_nim"],
+          "content": "이 본문은 model_ok=false이므로 절대 청크되거나 임베딩되어서는 안 됩니다."
+        }
+      ]
+    },
+    {
+      "source_id": "src_model_no_rag_sample",
+      "title": "모델 허용·RAG 미허용 시험 표본",
+      "archive_name": "테스트 아카이브",
+      "catalog_id": "TEST-NO-RAG-001",
+      "year_label": "1926",
+      "license_type": "public_biblio_noncommercial_edu",
+      "rights_basis": "단건 직접 인용만 허용, 벡터 색인 제외",
+      "credit_line": "테스트 아카이브 (비색인)",
+      "asset_type": "text",
+      "source_origin": "d1",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true,
+      "use_in_rag": false,
+      "regions": [
+        {
+          "page": 1,
+          "zone": "z01",
+          "entity_ids": ["item_book_nim"],
+          "content": "이 본문은 use_in_rag=false이므로 벡터 청크로 분할되면 안 됩니다."
+        }
+      ]
+    },
+    {
+      "source_id": "src_missing_perms_sample",
+      "title": "권한 필드 누락 시험 표본",
+      "archive_name": "테스트 아카이브",
+      "catalog_id": "TEST-MISSING-PERMS-001",
+      "credit_line": "테스트 아카이브",
+      "asset_type": "text",
+      "source_origin": "d1",
+      "regions": [
+        {
+          "page": 1,
+          "zone": "z01",
+          "content": "권한 필드가 누락된 자료는 fail-closed 원칙으로 차단되어야 합니다."
+        }
+      ]
+    },
+    {
+      "source_id": "src_pending_sample",
+      "title": "검수 대기 시험 표본",
+      "archive_name": "테스트 아카이브",
+      "catalog_id": "TEST-PENDING-001",
+      "license_type": "unverified",
+      "credit_line": "미검수 표본",
+      "asset_type": "text",
+      "source_origin": "d1",
+      "review_status": "pending_review",
+      "publish_ok": false,
+      "model_ok": false,
+      "use_in_rag": false
+    },
+    {
+      "source_id": "src_revoked_sample",
+      "title": "철회 상태 시험 표본",
+      "archive_name": "테스트 아카이브",
+      "catalog_id": "TEST-REVOKED-001",
+      "license_type": "revoked",
+      "credit_line": "철회 표본",
+      "asset_type": "text",
+      "source_origin": "d1",
+      "review_status": "approved",
+      "publish_ok": false,
+      "model_ok": false,
+      "use_in_rag": false,
+      "revoked_at": "2026-12-28T00:00:00.000Z",
+      "revoked_reason": "synthetic_revocation_fixture"
+    },
+    {
+      "source_id": "src_pii_sample",
+      "title": "개인정보 포함 차단 표본",
+      "archive_name": "테스트 아카이브",
+      "catalog_id": "TEST-PII-001",
+      "license_type": "public_biblio_noncommercial_edu",
+      "rights_basis": "테스트",
+      "credit_line": "테스트 아카이브",
+      "asset_type": "text",
+      "source_origin": "d1",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true,
+      "use_in_rag": true,
+      "exposes_pii": true
+    }
+  ],
+  "public_media": [
+    {
+      "media_id": "media_glb_item_book_nim_v1",
+      "entity_id": "item_book_nim",
+      "source_id": null,
+      "media_type": "glb",
+      "r2_key": "glb/item_book_nim.v1.glb",
+      "asset_version": "v1",
+      "access_mode": "public_cdn",
+      "caption": "파일럿 3D 모형 (가상 참조)",
+      "credit_line": "시대경 3D 팀",
+      "publish_ok": true
+    },
+    {
+      "media_id": "media_photo_nim_approved",
+      "entity_id": "item_book_nim",
+      "source_id": "src_emuseum_ps0100202500100000100000",
+      "media_type": "photo",
+      "r2_key": "media/src_emuseum_ps0100202500100000100000/cover.v1.webp",
+      "asset_version": "v1",
+      "access_mode": "signed_url",
+      "caption": "철회 연동 검증용 가상 사진 메타",
+      "credit_line": "대한민국역사박물관 (합성)",
+      "publish_ok": true
+    }
+  ],
+  "placements": [
+    {
+      "placement_id": "item_book_nim__i_01",
+      "entity_id": "item_book_nim",
+      "place_id": "place_bookstore",
+      "scene_id": "seoul_danseongsa_1926_10_01",
+      "scene_date": "1926-10-01",
+      "era_variant": "1926",
+      "spatial_tier": "tier_1_enterable",
+      "placement_scope": "interior",
+      "position_json": { "x": 0.0, "y": 0.85, "z": 0.0 },
+      "rotation_json": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "scale_json": { "x": 1.0, "y": 1.0, "z": 1.0 },
+      "glb_media_id": "media_glb_item_book_nim_v1",
+      "selectable_node_names": [
+        "item_book_nim__i_01__p_cover",
+        "item_book_nim__i_01__p_spine",
+        "item_book_nim__i_01__p_pages"
+      ],
+      "interaction_functions": ["show_info", "open_source", "inspect_object"],
+      "interactive": true,
+      "display_role": "exhibit_prop",
+      "publish_ok": true
+    },
+    {
+      "placement_id": "item_book_nim__i_02",
+      "entity_id": "item_book_nim",
+      "place_id": "place_bookstore",
+      "scene_id": "seoul_danseongsa_1926_10_01",
+      "scene_date": "1926-10-01",
+      "era_variant": "1926",
+      "spatial_tier": "tier_1_enterable",
+      "placement_scope": "interior",
+      "position_json": { "x": 1.8, "y": 1.35, "z": -1.2 },
+      "rotation_json": { "x": 0.0, "y": 90.0, "z": 0.0 },
+      "scale_json": { "x": 1.0, "y": 1.0, "z": 1.0 },
+      "glb_media_id": "media_glb_item_book_nim_v1",
+      "selectable_node_names": [
+        "item_book_nim__i_02__p_cover",
+        "item_book_nim__i_02__p_spine",
+        "item_book_nim__i_02__p_pages"
+      ],
+      "interaction_functions": ["show_info", "open_source", "inspect_object"],
+      "interactive": true,
+      "display_role": "exhibit_prop",
+      "publish_ok": true
+    },
+    {
+      "placement_id": "item_street_wood_pole__i_01",
+      "entity_id": "item_street_wood_pole",
+      "place_id": null,
+      "scene_id": "seoul_danseongsa_1926_10_01",
+      "scene_date": "1926-10-01",
+      "era_variant": "1926",
+      "spatial_tier": "tier_2_exterior_interactive",
+      "placement_scope": "public_street",
+      "position_json": { "x": -4.0, "y": 0.0, "z": 2.5 },
+      "selectable_node_names": ["item_street_wood_pole__i_01__p_body"],
+      "interaction_functions": ["show_info"],
+      "interactive": true,
+      "display_role": "exhibit_prop",
+      "publish_ok": true
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "cl_nim_author_01",
+      "entity_id": "item_book_nim",
+      "claim_type": "author",
+      "statement_ko": "이 시집의 작가는 한용운입니다.",
+      "structured_value_json": { "author": "한용운" },
+      "origin_type": "raw_fact",
+      "evidence_level": "verified_primary",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true
+    },
+    {
+      "claim_id": "cl_nim_biblio_only_01",
+      "entity_id": "item_book_nim",
+      "claim_type": "note",
+      "statement_ko": "서지 표출 전용(모델 미전송) 테스트 설명입니다.",
+      "origin_type": "curated",
+      "evidence_level": "curated_or_estimated",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": false
+    },
+    {
+      "claim_id": "cl_nim_bad_inferred_primary",
+      "entity_id": "item_book_nim",
+      "claim_type": "context",
+      "statement_ko": "inferred_owl 추론이 verified_primary로 잘못 태그된 거부 대상 주장",
+      "origin_type": "inferred_owl",
+      "evidence_level": "verified_primary",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true
+    }
+  ],
+  "relations": [
+    {
+      "relation_id": "rel_nim_located_in_bookstore",
+      "subject_id": "item_book_nim",
+      "predicate": "exhibited_in",
+      "object_id": "place_bookstore",
+      "origin_type": "curated",
+      "confidence": 0.9,
+      "claim_id": "cl_nim_biblio_only_01",
+      "publish_ok": true
+    }
+  ],
+  "claim_evidence": [
+    {
+      "evidence_id": "ev_nim_author_emuseum",
+      "claim_id": "cl_nim_author_01",
+      "source_id": "src_emuseum_ps0100202500100000100000",
+      "chunk_id": "chk_src_emuseum_ps0100202500100000100000_p01_z01_01",
+      "support_role": "biblio_field",
+      "biblio_field": "작가",
+      "locator_json": {
+        "field": "작가",
+        "page": 1,
+        "zone": "z01",
+        "url": "https://www.emuseum.go.kr/detail?relicId=PS0100202500100000100000"
+      },
+      "excerpt_public": "작가: 한용운 (합성 시험 데이터)",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true
+    },
+    {
+      "evidence_id": "ev_nim_biblio_only_01",
+      "claim_id": "cl_nim_biblio_only_01",
+      "source_id": "src_biblio_only_sample",
+      "support_role": "contextual",
+      "biblio_field": "비고",
+      "locator_json": { "field": "비고" },
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": false
+    },
+    {
+      "evidence_id": "ev_nim_blocked_pending",
+      "claim_id": "cl_nim_author_01",
+      "source_id": "src_pending_sample",
+      "support_role": "contextual",
+      "review_status": "approved",
+      "publish_ok": true,
+      "model_ok": true
+    }
+  ]
+}
