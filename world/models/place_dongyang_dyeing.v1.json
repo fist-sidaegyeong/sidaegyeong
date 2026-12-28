@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_dongyang_dyeing",
+  "canonical_id": "place_dongyang_dyeing",
+  "place_id": "place_dongyang_dyeing",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 동양염직 주식회사 (#24 장사동 안쪽 · 38×26m 복합 공장 부지·모니터 천창 작업동 2채·염색 천 건조 마당)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -19.0,
+      "maxX": 19.0,
+      "minY": -13.0,
+      "maxY": 13.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/11_shops_print_industry.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#24",
+    "center_m": [
+      72.5,
+      -48.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      38.0,
+      26.0
+    ]
+  },
+  "included_entities": [
+    "item_dongyang_drying_rack",
+    "item_dongyang_dye_bolts",
+    "item_dongyang_gate_sign",
+    "place_dongyang_dyeing"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_dongyang_dyeing_01",
+      "filename": "place_dongyang_dyeing.v1.glb",
+      "git_path": "world/models/place_dongyang_dyeing.v1.glb",
+      "r2_key": "models/place_dongyang_dyeing.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 168096,
+      "size_kb": 164.2,
+      "size_mib": 0.16,
+      "draco_compressed": true,
+      "embedded_textures": 32,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "36d450160d60ee0b6e8e180877a6fda8936304ab917d7331d3b0eb6f84a0e074",
+      "nodes": [
+        "item_dongyang_drying_rack",
+        "item_dongyang_dye_bolts",
+        "item_dongyang_gate_sign",
+        "place_dongyang_dyeing",
+        "place_dongyang_dyeing__body",
+        "place_dongyang_dyeing__collider",
+        "place_dongyang_dyeing__exterior_day",
+        "place_dongyang_dyeing__exterior_evening",
+        "place_dongyang_dyeing__focus",
+        "place_dongyang_dyeing__lamp_evening",
+        "place_dongyang_dyeing__roof",
+        "place_dongyang_dyeing__signboard"
+      ],
+      "focus_point_blender_m": [
+        -6.0,
+        21.5,
+        4.5
+      ],
+      "focus_point_threejs_m": [
+        -6.0,
+        4.5,
+        -21.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "era_1926_10_01_verified": true
+  }
+}

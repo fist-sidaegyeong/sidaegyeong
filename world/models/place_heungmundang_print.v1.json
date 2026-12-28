@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_heungmundang_print",
+  "canonical_id": "place_heungmundang_print",
+  "place_id": "place_heungmundang_print",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 흥문당인쇄소 (#5 종로 3정목 북변 · 2층 상가형 활판 인쇄소·기울인 간판·원지·짐수레·작업창 인쇄기)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -5.25,
+      "maxY": 5.25
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/11_shops_print_industry.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#5",
+    "center_m": [
+      106.0,
+      28.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      22.0,
+      10.5
+    ]
+  },
+  "included_entities": [
+    "item_heungmundang_paper_cart",
+    "item_heungmundang_press_window",
+    "item_heungmundang_sign",
+    "place_heungmundang_print"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_heungmundang_print_01",
+      "filename": "place_heungmundang_print.v1.glb",
+      "git_path": "world/models/place_heungmundang_print.v1.glb",
+      "r2_key": "models/place_heungmundang_print.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 137292,
+      "size_kb": 134.1,
+      "size_mib": 0.131,
+      "draco_compressed": true,
+      "embedded_textures": 29,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "bd997b67c13d4d873eb41f6c303f5e755f349cb9512d494c63216f963821e7f8",
+      "nodes": [
+        "item_heungmundang_paper_cart",
+        "item_heungmundang_press_window",
+        "item_heungmundang_sign",
+        "place_heungmundang_print",
+        "place_heungmundang_print__body",
+        "place_heungmundang_print__collider",
+        "place_heungmundang_print__focus",
+        "place_heungmundang_print__lamp_evening",
+        "place_heungmundang_print__roof",
+        "place_heungmundang_print__shutter_day",
+        "place_heungmundang_print__shutter_evening",
+        "place_heungmundang_print__signboard"
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        -11.5,
+        3.2
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        3.2,
+        11.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "era_1926_10_01_verified": true
+  }
+}

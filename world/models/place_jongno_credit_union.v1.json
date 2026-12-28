@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_jongno_credit_union",
+  "canonical_id": "place_jongno_credit_union",
+  "place_id": "place_jongno_credit_union",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 종로금융조합 (#14 종로 3정목 북변 · 1920년대 중반 절충식 2층 사무소·업무 게시판·둥근 외등·폐문 덧문)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -9.0,
+      "maxX": 9.0,
+      "minY": -4.75,
+      "maxY": 4.75
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/11_shops_print_industry.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#14",
+    "center_m": [
+      -109.0,
+      16.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      18.0,
+      9.5
+    ]
+  },
+  "included_entities": [
+    "item_credit_union_board",
+    "item_credit_union_shutter_lamp",
+    "item_credit_union_sign",
+    "place_jongno_credit_union"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_jongno_credit_union_01",
+      "filename": "place_jongno_credit_union.v1.glb",
+      "git_path": "world/models/place_jongno_credit_union.v1.glb",
+      "r2_key": "models/place_jongno_credit_union.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 139240,
+      "size_kb": 136.0,
+      "size_mib": 0.133,
+      "draco_compressed": true,
+      "embedded_textures": 27,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "079bf5a8da6cc2b2f13c8f22d9c1a5154833714eb09ad766c273b7e1b906e420",
+      "nodes": [
+        "item_credit_union_board",
+        "item_credit_union_shutter_lamp",
+        "item_credit_union_sign",
+        "place_jongno_credit_union",
+        "place_jongno_credit_union__body",
+        "place_jongno_credit_union__collider",
+        "place_jongno_credit_union__focus",
+        "place_jongno_credit_union__lamp_evening",
+        "place_jongno_credit_union__roof",
+        "place_jongno_credit_union__shutter_day",
+        "place_jongno_credit_union__shutter_evening",
+        "place_jongno_credit_union__signboard"
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        -12.0,
+        3.6
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        3.6,
+        12.0
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "era_1926_10_01_verified": true
+  }
+}

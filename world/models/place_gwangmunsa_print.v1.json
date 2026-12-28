@@ -1,0 +1,103 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_gwangmunsa_print",
+  "canonical_id": "place_gwangmunsa_print",
+  "place_id": "place_gwangmunsa_print",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 광문사인쇄소 (#8 돈화문로 동편 북단 · 1.5층 소형 인쇄 작업장·廣文社印刷所 간판·납품 선반)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -7.25,
+      "maxX": 7.25,
+      "minY": -6.25,
+      "maxY": 6.25
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/11_shops_print_industry.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#8",
+    "center_m": [
+      13.5,
+      131.0
+    ],
+    "rot_deg": 13.8,
+    "footprint_m": [
+      14.5,
+      12.5
+    ]
+  },
+  "included_entities": [
+    "item_gwangmunsa_proof_rack",
+    "item_gwangmunsa_sign",
+    "place_gwangmunsa_print"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_gwangmunsa_print_01",
+      "filename": "place_gwangmunsa_print.v1.glb",
+      "git_path": "world/models/place_gwangmunsa_print.v1.glb",
+      "r2_key": "models/place_gwangmunsa_print.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 102904,
+      "size_kb": 100.5,
+      "size_mib": 0.098,
+      "draco_compressed": true,
+      "embedded_textures": 26,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "3cbe1d8a8a9b2e53c9d3ddb4fad43076cd370d1dd49fb2cd8329abf33412910d",
+      "nodes": [
+        "item_gwangmunsa_proof_rack",
+        "item_gwangmunsa_sign",
+        "place_gwangmunsa_print",
+        "place_gwangmunsa_print__body",
+        "place_gwangmunsa_print__collider",
+        "place_gwangmunsa_print__focus",
+        "place_gwangmunsa_print__lamp_evening",
+        "place_gwangmunsa_print__roof",
+        "place_gwangmunsa_print__shutter_day",
+        "place_gwangmunsa_print__shutter_evening",
+        "place_gwangmunsa_print__signboard"
+      ],
+      "focus_point_blender_m": [
+        -11.2,
+        0.4,
+        2.4
+      ],
+      "focus_point_threejs_m": [
+        -11.2,
+        2.4,
+        -0.4
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "era_1926_10_01_verified": true
+  }
+}

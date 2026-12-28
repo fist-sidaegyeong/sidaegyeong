@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_gyeongseong_soap",
+  "canonical_id": "place_gyeongseong_soap",
+  "place_id": "place_gyeongseong_soap",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 경성석감제조소 (#4 봉익동 개천 동편 · 소규모 비누 작업장·石鹼製造所 간판·소형 굴뚝·건조 마당)",
+  "credit_line": "시대경 시각화팀 (이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -7.25,
+      "maxX": 7.25,
+      "minY": -9.5,
+      "maxY": 9.5
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/11_shops_print_industry.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#4",
+    "center_m": [
+      73.0,
+      56.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      14.5,
+      19.0
+    ]
+  },
+  "included_entities": [
+    "item_soap_crates_barrels",
+    "item_soap_creek_drying_yard",
+    "item_soap_sign_chimney",
+    "place_gyeongseong_soap"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_gyeongseong_soap_01",
+      "filename": "place_gyeongseong_soap.v1.glb",
+      "git_path": "world/models/place_gyeongseong_soap.v1.glb",
+      "r2_key": "models/place_gyeongseong_soap.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 130744,
+      "size_kb": 127.7,
+      "size_mib": 0.125,
+      "draco_compressed": true,
+      "embedded_textures": 31,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "0cfc3fcd42fe91e0e7e84c0cd1bdf0cd92a88990f799da91aed74bdf839fb498",
+      "nodes": [
+        "item_soap_crates_barrels",
+        "item_soap_creek_drying_yard",
+        "item_soap_sign_chimney",
+        "place_gyeongseong_soap",
+        "place_gyeongseong_soap__body",
+        "place_gyeongseong_soap__collider",
+        "place_gyeongseong_soap__exterior_day",
+        "place_gyeongseong_soap__exterior_evening",
+        "place_gyeongseong_soap__focus",
+        "place_gyeongseong_soap__lamp_evening",
+        "place_gyeongseong_soap__roof",
+        "place_gyeongseong_soap__signboard"
+      ],
+      "focus_point_blender_m": [
+        -9.8,
+        -1.8,
+        2.3
+      ],
+      "focus_point_threejs_m": [
+        -9.8,
+        2.3,
+        1.8
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "era_1926_10_01_verified": true
+  }
+}
