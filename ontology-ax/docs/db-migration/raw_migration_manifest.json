@@ -1,0 +1,2048 @@
+{
+  "manifest_version": "hso-v4-db-migration-1.0",
+  "generated_from": {
+    "hso_blueprint_version": "HSO-Blueprint-4.0",
+    "hso_ontology_version": "2.1.0",
+    "raw_root_reference": "<RAW_DATA_ROOT> (etl/raw_manifest.py DEFAULT_RAW_DIR)",
+    "kg_build_report_generated_at": "2026-12-28T14:31:48",
+    "total_unified_kg_triples": 436463
+  },
+  "summary": {
+    "input_fact_datasets_total": 61,
+    "input_fact_datasets_parsed_in_v4_etl": 59,
+    "input_fact_datasets_catalog_or_overlap_only": [
+      "kosis_table_catalog_1926",
+      "news_1926_oct1_window"
+    ],
+    "blind_gt_blocklist_patterns": 15,
+    "excluded_raw_blocklist_patterns": 8,
+    "visual_transcription_packets": 1,
+    "visual_transcribed_buildings": 28,
+    "georef_space_configs": 3,
+    "georef_map_calibrations": 3,
+    "canonical_alias_groups": 11,
+    "total_historical_source_nodes_in_kg": 20867
+  },
+  "governance_baseline": {
+    "license_policy_counts": {
+      "CC_BY_NC_Internal": 292,
+      "CheckRequired": 2267,
+      "KOGL1": 18004,
+      "KOGL2": 65,
+      "KOGL4": 117,
+      "PublicDomain": 122
+    },
+    "date_semantics_counts": {
+      "CaptureOrEventDate": 9105,
+      "PublicationDate": 6654,
+      "RevisionPrintDate": 2,
+      "SurveyReferenceDate": 401,
+      "UnknownPlaceholderRange": 4705
+    },
+    "verification_level_counts": {
+      "full_text": 23,
+      "metadata_only": 20039,
+      "page_image": 295,
+      "unparsed_remote_image": 496,
+      "visual_transcribed": 14
+    },
+    "publish_ok_counts": {
+      "false": 2919,
+      "true": 17948
+    },
+    "pii_flagged_sources": 1,
+    "stat_category_counts": {
+      "business": 967,
+      "business_regulation": 389,
+      "electricity": 4,
+      "library": 2045,
+      "municipal_1926": 1735,
+      "population": 100,
+      "price": 377,
+      "transit": 306,
+      "vehicle": 54,
+      "venue": 35,
+      "wage": 816
+    },
+    "kg_class_instance_counts": {
+      "TargetBlock": 1,
+      "Road": 26,
+      "Alley": 2,
+      "Waterway": 1,
+      "Bridge": 1,
+      "TransitTrack": 1,
+      "EnterableBuilding": 1,
+      "ExteriorOnlyBuilding": 31,
+      "HorizonLandmark": 4,
+      "Roof": 4,
+      "Wall": 4,
+      "Window": 2,
+      "Entrance": 1,
+      "Signboard": 28,
+      "InteriorSpace": 3,
+      "WeatherObservation": 365,
+      "StatisticalObservation": 6828,
+      "MovementPattern": 20,
+      "DemographicGroup": 4,
+      "HistoricalEvent": 1945,
+      "RegulatoryRule": 2,
+      "EvidenceGap": 52,
+      "Publication": 60,
+      "MapSource": 522,
+      "PhotoSource": 6196,
+      "NewspaperSource": 5086,
+      "StatisticalSource": 18,
+      "LiterarySource": 3136,
+      "ArtifactSource": 2266
+    },
+    "entity_resolution_counts": {
+      "alias_links_added": 23162,
+      "archive_id_merges": 255,
+      "same_as_links_added": 372,
+      "event_clusters_merged": 116,
+      "homonym_warnings": []
+    },
+    "stage2_visual_extraction_counts": {
+      "unparsed_maps_discovered": 90,
+      "transcriptions_applied": [
+        "map_1924_seo51844_sec28.json"
+      ],
+      "buildings_materialized": 26,
+      "buildings_merged_existing": 2,
+      "cross_confirmed_1926": 4,
+      "continuity_generalized_1924_to_1926": 21,
+      "event_conflicted_1926": 1,
+      "archive_cross_links_added": 66,
+      "interior_gaps_attached": 26
+    }
+  },
+  "input_fact_datasets": [
+    {
+      "dataset_id": "map_1917_gyeongseong",
+      "rel_path": "시대경_사료모음/03_옛_지도/1917_경성지형도.jpg",
+      "category": "map",
+      "institution": "서울역사박물관",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1920s_negeori",
+      "rel_path": "시대경_사료모음/03_옛_지도/1920년대초_경성시가도_네거리.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1920s_dosim",
+      "rel_path": "시대경_사료모음/03_옛_지도/1920년대초_경성시가도_도심.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1927_jongno",
+      "rel_path": "시대경_사료모음/03_옛_지도/1927_경성시가도_종로일대.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "RevisionPrintDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1930_gyeongseong",
+      "rel_path": "시대경_사료모음/03_옛_지도/1930년무렵_경성지도.jpg",
+      "category": "map",
+      "institution": "서울역사박물관",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1936_daegyeongseong",
+      "rel_path": "시대경_사료모음/03_옛_지도/1936_대경성정도.jpg",
+      "category": "map",
+      "institution": "서울역사박물관",
+      "license_policy": "KOGL1",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1922_gyeongseong_orig",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/1922_H-TRNS-67479-785.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1925_flood_orig",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1925_H-TRNS-67544-785.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1926_waterpipe_orig",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1926_H-TRNS-67537-785.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1927_gwannae_orig",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1927_H-TRNS-67478-785.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1927_sigado_orig",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1927_H-TRNS-67483-785.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "RevisionPrintDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "map_1929_annae_orig",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1929_H-TRNS-67554-785.jpg",
+      "category": "map",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.map_calibrations"
+      ],
+      "key_columns": [
+        "이미지 파일 경로",
+        "archive_id",
+        "연도",
+        "GCP 캘리브레이션(해당 시)"
+      ],
+      "filter_and_transform_rule": "KOGL-1 원본 고지도 메타데이터 적재(바이너리는 오브젝트 스토리지 R2/S3 분리, DB에는 경로·archive_id·GCP 아핀 정합 메타만 저장)",
+      "note": ""
+    },
+    {
+      "dataset_id": "kma_weather_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/서울 날씨.csv",
+      "category": "weather",
+      "institution": "기상청",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.weather_observations"
+      ],
+      "key_columns": [
+        "tm",
+        "avgTa",
+        "minTa",
+        "maxTa",
+        "sumRn",
+        "avgTca",
+        "avgWs"
+      ],
+      "filter_and_transform_rule": "1926년 서울(지점 108) 전 365일 일별 기상관측 전수 적재(전날 강수량>=10mm 시 damp 추론 원천)",
+      "note": ""
+    },
+    {
+      "dataset_id": "ndl_road_widths",
+      "rel_path": "7_시대경 원자료 (1925–1930)/일본국회도서관/전사_주요도로폭_20-42번.csv",
+      "category": "ndl",
+      "institution": "일본 국립국회도서관",
+      "license_policy": "PublicDomain",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.spatial_entities"
+      ],
+      "key_columns": [
+        "번호",
+        "길 이름",
+        "합계(미터, 1간=1.818미터)",
+        "차도(간)",
+        "보도(간)"
+      ],
+      "filter_and_transform_rule": "23개 경성 주요 도로 전폭·차도폭·보도폭(간→m 환산 ×1.818) 실측 전수 적재; 종로(#22=27.8m)·돈화문로(#40=21.8m) 기준",
+      "note": ""
+    },
+    {
+      "dataset_id": "ndl_tram_boarding_1925",
+      "rel_path": "7_시대경 원자료 (1925–1930)/일본국회도서관/전사_전차_주요지점_승하차_1925-10.csv",
+      "category": "ndl",
+      "institution": "일본 국립국회도서관",
+      "license_policy": "PublicDomain",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 0,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.movement_patterns"
+      ],
+      "key_columns": [
+        "번호",
+        "조사 지점",
+        "조사한 날",
+        "센 시간",
+        "지나간 전차(대)",
+        "탄 사람",
+        "내린 사람",
+        "타고 지나간 사람",
+        "합계"
+      ],
+      "filter_and_transform_rule": "1925-10 경성 20개 전차 주요지점 승하차 실측 전수 적재 (ndl_1454624 출처 공유)",
+      "note": ""
+    },
+    {
+      "dataset_id": "ndl_tram_ops_1920_1928",
+      "rel_path": "7_시대경 원자료 (1925–1930)/일본국회도서관/전사_경성전기_전차운수_1920-1928.csv",
+      "category": "ndl",
+      "institution": "일본 국립국회도서관",
+      "license_policy": "PublicDomain",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 0,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "해",
+        "반기",
+        "객차(대)",
+        "하루 평균(명)",
+        "승차구 인원(명)"
+      ],
+      "filter_and_transform_rule": "경성전기 전차운수(1920-1928) stat_category='transit', table_id='NDL_TRAM_OPS' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "ndl_vehicles_1920_1925",
+      "rel_path": "7_시대경 원자료 (1925–1930)/일본국회도서관/전사_경성부_차량수_1920-1925.csv",
+      "category": "ndl",
+      "institution": "일본 국립국회도서관",
+      "license_policy": "PublicDomain",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 0,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "해",
+        "자동차",
+        "사이드카",
+        "전차",
+        "자전거",
+        "인력거",
+        "객마차",
+        "짐마차",
+        "손수레",
+        "합계"
+      ],
+      "filter_and_transform_rule": "경성부 차량수(1920-1925) stat_category='vehicle', table_id='NDL_1454624_VEHICLES' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "ndl_venues_1921_1925",
+      "rel_path": "7_시대경 원자료 (1925–1930)/일본국회도서관/전사_경성부_흥행장_1921-1925.csv",
+      "category": "ndl",
+      "institution": "일본 국립국회도서관",
+      "license_policy": "PublicDomain",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 0,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "해",
+        "흥행장 수 연극장/활동사진관/요세/합계",
+        "들어온 사람 연극장/활동사진관/합계"
+      ],
+      "filter_and_transform_rule": "경성부 흥행장 수 및 관람객(1921-1925) stat_category='venue', table_id='NDL_1454624_VENUES' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_pop_housing_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/경성부_인구와_주택_1925-1930_CS010001942.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations",
+        "hso_fact.demographic_groups"
+      ],
+      "key_columns": [
+        "지역",
+        "국적",
+        "연도별 인구수/주택수 (CS010001942)"
+      ],
+      "filter_and_transform_rule": "경성부 필터 → 인구·주택 통계 적재 + 1926년 국적별 비율로 demographic_groups 4건 동적 산출",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_pop_housing_21_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/경성부_인구와_주택_1921-1924_CS010001942.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "지역",
+        "국적",
+        "1921-1924 인구수/주택수 (CS010001942)"
+      ],
+      "filter_and_transform_rule": "경성부 필터 → 1921-1924 인구·주택 통계 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_police_businesses_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/경찰관리_영업소와_종사자_1925-1930_CS262001942.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "취체대상별",
+        "경찰관리국적별",
+        "1925..1930"
+      ],
+      "filter_and_transform_rule": "경찰관리 영업소·종사자(CS262001942) stat_category='business' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_police_businesses_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/경찰관리_영업소와_종사자_1920-1924_CS262001942.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "취체대상별",
+        "경찰관리국적별",
+        "1920..1924"
+      ],
+      "filter_and_transform_rule": "경찰관리 영업소·종사자(CS262001942) stat_category='business' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_wages_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/경성_직업별_임금_1925-1930_DT_999N_307D2012.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "지방별(물가)",
+        "직업별3(임금)",
+        "국적별(조,일,중)",
+        "1925..1930"
+      ],
+      "filter_and_transform_rule": "지방별='경성' 필터 → stat_category='wage', table_id='DT_999N_307D2012' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_wages_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/경성_직업별_임금_1920-1924_DT_999N_307D2012.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "지방별(물가)",
+        "직업별3(임금)",
+        "국적별(조,일,중)",
+        "1920..1924"
+      ],
+      "filter_and_transform_rule": "지방별='경성' 필터 → stat_category='wage', table_id='DT_999N_307D2012' 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_rice_prices_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/정미시세_월별_1925-1930_DT_999N_182035.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "도시",
+        "YYYY.MM(중품)"
+      ],
+      "filter_and_transform_rule": "경성/평균·중품 필터 → 월별 정미시세 stat_category='price', table_id='DT_999N_182035'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_rice_prices_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/정미시세_월별_1920-1924_DT_999N_182035.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "도시",
+        "YYYY.MM(중품)"
+      ],
+      "filter_and_transform_rule": "경성/평균·중품 필터 → 월별 정미시세 stat_category='price', table_id='DT_999N_182035'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_library_readers_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/도서관_열람인원_1925-1930_DT_999N_052I1020.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "구분",
+        "1925..1930"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='library', table_id='DT_999N_052I1020'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_library_readers_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/도서관_열람인원_1920-1924_DT_999N_052I1020.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "구분",
+        "1920..1924"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='library', table_id='DT_999N_052I1020'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_rail_passengers_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/사설궤도_여객인원_1925-1930_DT_999N_207E1024.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "노선/구분",
+        "1925..1930"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='transit', table_id='DT_999N_207E1024'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_rail_passengers_23_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/사설철도와_궤도_여객_1923-1924_DT_999N_207E1024.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "노선/구분",
+        "1923..1924"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='transit', table_id='DT_999N_207E1024'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_students_japan_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/일본유학생_상황_1925-1930_DT_999N_548I1012.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "구분",
+        "1925..1930"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='education', table_id='DT_999N_548I1012'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_students_japan_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/통계_KOSIS/일본유학생_상황_1920-1924_DT_999N_548I1012.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "구분",
+        "1920..1924"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='education', table_id='DT_999N_548I1012'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_business_suspensions_27_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/통계_KOSIS/영업정지와_허가취소_1927-1930_CS263001942.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "업종/구분",
+        "1927..1930"
+      ],
+      "filter_and_transform_rule": "다중 헤더 일반 파서 → stat_category='business_regulation', table_id='CS263001942'",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_stats_1926_all",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/통계.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.statistical_observations"
+      ],
+      "key_columns": [
+        "표",
+        "무엇(가로줄 이름)",
+        "항목(세로줄 이름)",
+        "값",
+        "단위"
+      ],
+      "filter_and_transform_rule": "도시·생활 21개 주제(전기·전등·수도·물가·경찰·극장·인구·주택·전차·학교·병원 등) × 경성/경기도/합계 전수 적재 (1,739건)",
+      "note": ""
+    },
+    {
+      "dataset_id": "kosis_table_catalog_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/통계표 목록.csv",
+      "category": "kosis",
+      "institution": "통계청 KOSIS",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": false,
+      "kg_source_nodes_tagged": 0,
+      "target_db_tables": [
+        "hso_fact.raw_datasets"
+      ],
+      "key_columns": [
+        "표 목록 메타"
+      ],
+      "filter_and_transform_rule": "카탈로그 인덱스 전용(매니페스트 등재, build_kg.py는 본표 kosis_stats_1926_all을 직접 파싱; DB 메타 카탈로그 테이블에 선택 적재)",
+      "note": ""
+    },
+    {
+      "dataset_id": "events_36years_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/사건_36년사.csv",
+      "category": "event",
+      "institution": "국사편찬위원회",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.historical_events"
+      ],
+      "key_columns": [
+        "날짜",
+        "한글 읽기",
+        "자료 번호"
+      ],
+      "filter_and_transform_rule": "경성·종로·단성사·검열·개벽·전차·주요 상점 등 46개 키워드 필터 적재 + 검열/개벽/총독부 단절 이벤트 플래그 자동 부여",
+      "note": ""
+    },
+    {
+      "dataset_id": "timeline_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/연표.csv",
+      "category": "event",
+      "institution": "국사편찬위원회",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.historical_events"
+      ],
+      "key_columns": [
+        "날짜",
+        "한글 읽기",
+        "자료 번호"
+      ],
+      "filter_and_transform_rule": "동일 46개 키워드 필터 적재 + entity_resolution 단계에서 36년사 중복 사건 owl:sameAs 클러스터링(중복 합산 금지)",
+      "note": ""
+    },
+    {
+      "dataset_id": "docs_prosecution_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/문서.csv",
+      "category": "event",
+      "institution": "국사편찬위원회",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [
+        "본문(있는 것만)"
+      ],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.historical_events"
+      ],
+      "key_columns": [
+        "날짜",
+        "제목 한글 읽기",
+        "자료 번호"
+      ],
+      "filter_and_transform_rule": "금지 컬럼('본문(있는 것만)') 즉시 제거 후 제목 메타만 46개 키워드 필터 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "newspaper_headlines_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/신문 제목.csv",
+      "category": "archive_meta",
+      "institution": "국립중앙도서관 대한민국 신문 아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 395,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "기사 번호",
+        "신문",
+        "날짜",
+        "제목",
+        "나머지 제목",
+        "주제",
+        "실린 자리"
+      ],
+      "filter_and_transform_rule": "269,612행 전수 스캔 → 단성사·종로·서51844 점포·주요 제도 키워드 매칭 395건 적재 (제목 메타 KOGL-1, 본문 미포함)",
+      "note": ""
+    },
+    {
+      "dataset_id": "verified_primary_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/원문확인_목록.csv",
+      "category": "archive_meta",
+      "institution": "복수 원천기관",
+      "license_policy": "CheckRequired",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": false,
+      "forbidden_columns": [
+        "장면 활용",
+        "읽은 내용"
+      ],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 199,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "연도",
+        "종류",
+        "자료명",
+        "제목",
+        "발행일",
+        "제공기관",
+        "원문주소",
+        "확인수준",
+        "주제",
+        "이용조건",
+        "sha256",
+        "면·쪽",
+        "한계"
+      ],
+      "filter_and_transform_rule": "금지 컬럼('장면 활용', '읽은 내용') 즉시 드롭 후 객관 서지 메타 199건 적재; 행별 이용조건 파싱해 publish_ok 동적 결정",
+      "note": "객관 서지 메타(연도·종류·자료명·제목·발행일·제공기관·원문주소·이용조건·sha256)만 수집; '장면 활용' 컬럼은 해석 결론이므로 차단."
+    },
+    {
+      "dataset_id": "verified_primary_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/원문확인_목록_1920-1924.csv",
+      "category": "archive_meta",
+      "institution": "복수 원천기관",
+      "license_policy": "CheckRequired",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": false,
+      "forbidden_columns": [
+        "장면 활용",
+        "읽은 내용"
+      ],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 94,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "연도",
+        "종류",
+        "자료명",
+        "제목",
+        "발행일",
+        "제공기관",
+        "원문주소",
+        "확인수준",
+        "주제",
+        "이용조건",
+        "sha256",
+        "면·쪽",
+        "한계"
+      ],
+      "filter_and_transform_rule": "금지 컬럼('장면 활용', '읽은 내용') 즉시 드롭 후 객관 서지 메타 94건 적재",
+      "note": "객관 서지 메타만 수집; '장면 활용' 컬럼 차단."
+    },
+    {
+      "dataset_id": "newspaper_gaps_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/신문별_상태와_결호_1920-1924.csv",
+      "category": "gap",
+      "institution": "국립중앙도서관 대한민국 신문 아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.evidence_gaps"
+      ],
+      "key_columns": [
+        "자료",
+        "연도",
+        "상태",
+        "시작일",
+        "끝일",
+        "그중 자료에 없는 호",
+        "까닭과 근거"
+      ],
+      "filter_and_transform_rule": "결호·정간·원인 존재 행을 1급 evidence_gaps로 적재(역사적 부재와 아카이브 미수집 분리)",
+      "note": ""
+    },
+    {
+      "dataset_id": "skydive_gaps_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/Skydive_1925-1930_연도별_확인과_공백.csv",
+      "category": "gap",
+      "institution": "원천 아카이브 현황",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.evidence_gaps"
+      ],
+      "key_columns": [
+        "연도",
+        "해당 연도의 공백·주의점",
+        "전 연도에 걸쳐 미확인"
+      ],
+      "filter_and_transform_rule": "1925-1930 연도별 아카이브 공백 현황을 evidence_gaps로 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "skydive_gaps_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/Skydive_1920-1924_연도별_확인과_공백.csv",
+      "category": "gap",
+      "institution": "원천 아카이브 현황",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.evidence_gaps"
+      ],
+      "key_columns": [
+        "연도",
+        "해당 연도의 공백·주의점",
+        "전 연도에 걸쳐 미확인"
+      ],
+      "filter_and_transform_rule": "1920-1924 연도별 아카이브 공백 현황을 evidence_gaps로 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "nl_newspaper_index_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/신문색인_국립중앙도서관_7주제_1925-1930.csv",
+      "category": "archive_meta",
+      "institution": "국립중앙도서관",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 3662,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "주제",
+        "발행일",
+        "신문",
+        "면단",
+        "제목",
+        "부제",
+        "국중자료ID"
+      ],
+      "filter_and_transform_rule": "단성사 주제·서51844 점포 키워드·1926 핵심 4주제(종로/책방/설렁탕/단성사) 매칭 3,662건 적재 (기사ID 중복 제거)",
+      "note": ""
+    },
+    {
+      "dataset_id": "nl_newspaper_index_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/신문색인_국립중앙도서관_7주제_1920-1924.csv",
+      "category": "archive_meta",
+      "institution": "국립중앙도서관",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 872,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "주제",
+        "발행일",
+        "신문",
+        "면단",
+        "제목",
+        "부제",
+        "국중자료ID"
+      ],
+      "filter_and_transform_rule": "단성사 주제·서51844 점포 키워드 매칭 872건 적재 (기사ID 중복 제거)",
+      "note": ""
+    },
+    {
+      "dataset_id": "news_1926_oct1_window",
+      "rel_path": "시대경_사료모음/01_표로_보기/10_1926년_10월1일_앞뒤_신문.csv",
+      "category": "archive_meta",
+      "institution": "국립중앙도서관 대한민국 신문 아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "CaptureOrEventDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": false,
+      "kg_source_nodes_tagged": 0,
+      "target_db_tables": [
+        "hso_fact.raw_datasets"
+      ],
+      "key_columns": [
+        "newspaper_headlines_1926 부분집합"
+      ],
+      "filter_and_transform_rule": "10_1926년_10월1일_앞뒤_신문.csv — newspaper_headlines_1926과 동일 원천 중복 파싱 방지를 위해 build_kg.py에서 중복 스킵",
+      "note": ""
+    },
+    {
+      "dataset_id": "skydive_map_colophon_ads_26_29",
+      "rel_path": "7_시대경 원자료 (1925–1930)/Skydive_1926-1929_지도_판권과_광고위치.csv",
+      "category": "archive_meta",
+      "institution": "서울역사박물관 서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 12,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "항목",
+        "지도·도면",
+        "원문 판독 부분",
+        "자료 연도",
+        "원자료 파일명",
+        "개별 원문 주소",
+        "적용 한계"
+      ],
+      "filter_and_transform_rule": "1926-1929 지도 판권·광고 위치 판독 12건(verification_level='visual_transcribed') 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "skydive_sources_25_30",
+      "rel_path": "7_시대경 원자료 (1925–1930)/Skydive_1925-1930_원자료와_열람근거.csv",
+      "category": "archive_meta",
+      "institution": "복수 원천기관",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 35,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "자료명/표제",
+        "분류 연도/연도"
+      ],
+      "filter_and_transform_rule": "1925-1930 원자료 열람 근거 35건(verification_level='page_image') 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "skydive_sources_20_24",
+      "rel_path": "7_시대경 원자료 (1925–1930)/1920~1924년/Skydive_1920-1924_추가원자료와_열람근거.csv",
+      "category": "archive_meta",
+      "institution": "복수 원천기관",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 2,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "자료명/표제",
+        "분류 연도/연도"
+      ],
+      "filter_and_transform_rule": "1920-1924 추가 원자료 열람 근거 2건(verification_level='page_image') 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "skydive_expo_plates_1930",
+      "rel_path": "7_시대경 원자료 (1925–1930)/Skydive_1930_조선박람회_도판위치.csv",
+      "category": "archive_meta",
+      "institution": "일본 국립국회도서관",
+      "license_policy": "PublicDomain",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 12,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "자료명/표제",
+        "연도"
+      ],
+      "filter_and_transform_rule": "1930 조선박람회 도판 위치 12건(PublicDomain, page_image) 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "seoul_archive_photos_maps",
+      "rel_path": "시대경_사료모음/01_표로_보기/01_서울역사아카이브_사진과지도.csv",
+      "category": "archive_meta",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 4892,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "원번호",
+        "제목",
+        "자료종류",
+        "시작연도",
+        "끝연도",
+        "연도근거",
+        "이용조건",
+        "분야",
+        "원문주소",
+        "이미지주소",
+        "비고"
+      ],
+      "filter_and_transform_rule": "고지도 전수(453건, 서51844·서54699 포함, unparsed_remote_image 태깅) + 1910-1935 사진 전수(4,439건) = 총 4,892건 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "photo_captions_1926",
+      "rel_path": "1926년 원본 자료/1_출처만 밝히면 되는 것/사진 설명.csv",
+      "category": "archive_meta",
+      "institution": "서울역사아카이브",
+      "license_policy": "KOGL1",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 232,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "자료 번호",
+        "제목",
+        "보는 곳",
+        "작은 그림 주소"
+      ],
+      "filter_and_transform_rule": "1926년 서울역사아카이브 사진 설명 메타 232건 전수 적재(DateSemantics=PublicationDate)",
+      "note": ""
+    },
+    {
+      "dataset_id": "seoul_museum_artifacts",
+      "rel_path": "시대경_사료모음/01_표로_보기/02_서울역사박물관_유물.csv",
+      "category": "artifact_meta",
+      "institution": "서울역사박물관",
+      "license_policy": "KOGL1",
+      "date_semantics": "UnknownPlaceholderRange",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1862,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "원번호",
+        "제목",
+        "설명",
+        "시작연도",
+        "끝연도",
+        "연도근거",
+        "이용조건",
+        "분야",
+        "원문주소",
+        "이미지주소"
+      ],
+      "filter_and_transform_rule": "서울역사박물관 유물 1,862건 전수 적재; 지도 유물 45건(서울역사051844 포함)은 MapSource+ArtifactSource 이중 태깅",
+      "note": ""
+    },
+    {
+      "dataset_id": "emuseum_artifacts_1926",
+      "rel_path": "1926년 원본 자료/2_상업 이용 안 되는 것/유물.csv",
+      "category": "artifact_meta",
+      "institution": "국립중앙박물관 e뮤지엄",
+      "license_policy": "CC_BY_NC_Internal",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": false,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 256,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "이름",
+        "링크 또는 번호",
+        "박물관"
+      ],
+      "filter_and_transform_rule": "e뮤지엄 1926 유물 메타 256건 전수 적재 (CC_BY_NC_Internal, publish_ok=false 강제)",
+      "note": ""
+    },
+    {
+      "dataset_id": "nmk_glass_plates",
+      "rel_path": "시대경_사료모음/01_표로_보기/03_국립중앙박물관_유리건판.csv",
+      "category": "archive_meta",
+      "institution": "국립중앙박물관",
+      "license_policy": "KOGL1",
+      "date_semantics": "UnknownPlaceholderRange",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1525,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "원번호",
+        "제목",
+        "지역",
+        "분야",
+        "원문주소",
+        "이미지주소"
+      ],
+      "filter_and_transform_rule": "서울·경성·종로 필터 1,525건 전수 적재 (1910-1945 UnknownPlaceholderRange 강제 태깅 — 단독 연도 확정 불가)",
+      "note": ""
+    },
+    {
+      "dataset_id": "nl_book_catalog",
+      "rel_path": "시대경_사료모음/01_표로_보기/04_국립중앙도서관_책목록.csv",
+      "category": "archive_meta",
+      "institution": "국립중앙도서관",
+      "license_policy": "KOGL1",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 3069,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "원번호",
+        "제목",
+        "만든이",
+        "지역",
+        "시작연도",
+        "분야",
+        "원문주소"
+      ],
+      "filter_and_transform_rule": "137,776행 전수 스캔 → (1924-1927 경성/종로 도서 OR 종로 서점·인쇄소 22개 키워드 출판물) 3,069건 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "magazine_article_index",
+      "rel_path": "시대경_사료모음/01_표로_보기/05_잡지_기사목록.csv",
+      "category": "magazine_index",
+      "institution": "국사편찬위원회 근현대잡지자료",
+      "license_policy": "CC_BY_NC_Internal",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": false,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1,
+      "target_db_tables": [
+        "hso_fact.historical_sources",
+        "hso_fact.material_objects"
+      ],
+      "key_columns": [
+        "설명(잡지명 + 발행일 추출)"
+      ],
+      "filter_and_transform_rule": "53,628행 기사 본문/목록 비저장 → 잡지별 발행일 집계(24개월 이상 공백 시 기수 분리)로 material_objects(object_class='Publication') 60개 구간 적재 (publish_ok=false)",
+      "note": "본문 제외, 잡지별 창간·종간·연도별 발행 이력 집계 메타만 추출."
+    },
+    {
+      "dataset_id": "heritage_buildings",
+      "rel_path": "시대경_사료모음/01_표로_보기/06_국가유산청.csv",
+      "category": "archive_meta",
+      "institution": "국가유산청",
+      "license_policy": "KOGL1",
+      "date_semantics": "SurveyReferenceDate",
+      "publish_ok_default": true,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 1359,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "원번호",
+        "제목",
+        "시작연도",
+        "끝연도",
+        "연도근거",
+        "분야",
+        "원문주소"
+      ],
+      "filter_and_transform_rule": "국가유산청 문화유산 메타 1,359건 전수 적재",
+      "note": ""
+    },
+    {
+      "dataset_id": "encykorea_index",
+      "rel_path": "시대경_사료모음/01_표로_보기/07_민족문화대백과_목록.csv",
+      "category": "archive_meta",
+      "institution": "한국학중앙연구원",
+      "license_policy": "CheckRequired",
+      "date_semantics": "UnknownPlaceholderRange",
+      "publish_ok_default": false,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 2247,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "원번호",
+        "제목",
+        "시작연도",
+        "끝연도",
+        "분야",
+        "원문주소"
+      ],
+      "filter_and_transform_rule": "한국민족문화대백과 일제강점기 표제어·URL 메타 2,247건 전수 적재 (본문 제외, CheckRequired, publish_ok=false)",
+      "note": ""
+    },
+    {
+      "dataset_id": "emuseum_print_dir",
+      "rel_path": "7_시대경 원자료 (1925–1930)/e뮤지엄_신문·잡지·극장주보_105장",
+      "category": "artifact_meta",
+      "institution": "국립중앙박물관 e뮤지엄",
+      "license_policy": "CheckRequired",
+      "date_semantics": "PublicationDate",
+      "publish_ok_default": false,
+      "forbidden_columns": [],
+      "used_directly_in_v4_etl": true,
+      "kg_source_nodes_tagged": 105,
+      "target_db_tables": [
+        "hso_fact.historical_sources"
+      ],
+      "key_columns": [
+        "파일명 메타(발행일·매체명·'한구'=KOGL1/'구입'=KOGL4·PII 판별)"
+      ],
+      "filter_and_transform_rule": "바이너리 105장 비저장 → 파일명 메타 105건만 적재 (KOGL1 vs KOGL4 분리 + '어린이 7권 70쪽' PII=true/publish_ok=false 차단)",
+      "note": "바이너리 복사 금지. 파일명 메타(발행일·매체명·한구=KOGL1/구입=KOGL4·PII 플래그)만 추출."
+    }
+  ],
+  "auxiliary_etl_sources": {
+    "visual_transcriptions": [
+      {
+        "file": "ontology-ax/etl/visual_transcriptions/map_1924_seo51844_sec28.json",
+        "source_archive_ids": [
+          "서울역사051844",
+          "27c60294-3065-4188-9f1a-51ad5d90bca8"
+        ],
+        "source_title": "경성시가지도 - 최신색인부영업안내 (1924, 실업교통사, 유물번호 서51844)",
+        "source_year": 1924,
+        "license_policy": "KOGL1",
+        "section_id": "28_jongno3ga_danseongsa",
+        "target_space_id": "danseongsa_150m_block",
+        "total_extracted_buildings": 28,
+        "materialized_new": 26,
+        "merged_with_existing": 2,
+        "target_db_tables": [
+          "hso_fact.spatial_entities",
+          "hso_fact.architectural_parts",
+          "hso_fact.evidence_gaps",
+          "hso_fact.entity_source_links"
+        ]
+      }
+    ],
+    "georef_space_configs": [
+      {
+        "space_id": "danseongsa_150m_block",
+        "origin_lat": 37.57055,
+        "origin_lon": 126.99185,
+        "primary_road_bearing_deg": 87.25,
+        "secondary_road_bearing_deg": 347.7,
+        "primary_map_id": "map_1927_jongno",
+        "secondary_map_id": "map_1920s_negeori",
+        "historical_neighborhoods": [
+          "묘동(廟洞)",
+          "봉익동(鳳翼洞)",
+          "돈의동(敦義洞)",
+          "수은동(授恩洞)",
+          "관수동(觀水洞)",
+          "장사동(長沙洞)"
+        ]
+      },
+      {
+        "space_id": "bonjeong_150m_block",
+        "origin_lat": 37.56105,
+        "origin_lon": 126.98115,
+        "primary_road_bearing_deg": 86.0,
+        "secondary_road_bearing_deg": 18.0,
+        "primary_map_id": "map_1917_gyeongseong",
+        "secondary_map_id": null,
+        "historical_neighborhoods": [
+          "본정1정목(本町一丁目)",
+          "남대문통(南大門通)",
+          "명치정(明治町)"
+        ]
+      },
+      {
+        "space_id": "yukuijeon_1790_block",
+        "origin_lat": 37.57012,
+        "origin_lon": 126.98365,
+        "primary_road_bearing_deg": 88.5,
+        "secondary_road_bearing_deg": 178.0,
+        "primary_map_id": "map_1917_gyeongseong",
+        "secondary_map_id": null,
+        "historical_neighborhoods": [
+          "운종가(雲從街)",
+          "종로1~2가",
+          "서린방(瑞麟坊)",
+          "광통방(廣通坊)"
+        ]
+      }
+    ],
+    "georef_map_calibrations": [
+      {
+        "map_id": "map_1927_jongno",
+        "title": "경성시가도 종로일대 (1927년 제3회 수정인쇄 원본)",
+        "filename": "1927_경성시가도_종로일대.jpg",
+        "archive_id": "H-TRNS-67483-785",
+        "license_policy": "KOGL1",
+        "year_label": "1927 (기준측량 1923~1927)",
+        "width_px": 1211,
+        "height_px": 908,
+        "gcp_count": 5,
+        "gcps": [
+          {
+            "name": "종로×돈화문로 교차점",
+            "u_norm": 0.524,
+            "v_norm": 0.463,
+            "lat": 37.57055,
+            "lon": 126.99185
+          },
+          {
+            "name": "관수교 (청계천×수표로)",
+            "u_norm": 0.558,
+            "v_norm": 0.785,
+            "lat": 37.56878,
+            "lon": 126.99225
+          },
+          {
+            "name": "탑골공원 중심",
+            "u_norm": 0.168,
+            "v_norm": 0.355,
+            "lat": 37.5712,
+            "lon": 126.98827
+          },
+          {
+            "name": "종묘 외대문 입구 (종로×훈정동)",
+            "u_norm": 0.793,
+            "v_norm": 0.433,
+            "lat": 37.57072,
+            "lon": 126.99435
+          },
+          {
+            "name": "단성사 (묘동 56 흑색 직사각)",
+            "u_norm": 0.545,
+            "v_norm": 0.391,
+            "lat": 37.57095,
+            "lon": 126.99205
+          }
+        ]
+      },
+      {
+        "map_id": "map_1920s_negeori",
+        "title": "1920년대초 경성시가도 단성사 네거리 상세 지적도",
+        "filename": "1920년대초_경성시가도_네거리.jpg",
+        "archive_id": "H-TRNS-67483-785-detail",
+        "license_policy": "KOGL1",
+        "year_label": "1920년대 초",
+        "width_px": 953,
+        "height_px": 1153,
+        "gcp_count": 5,
+        "gcps": [
+          {
+            "name": "종로×돈화문로 교차점",
+            "u_norm": 0.506,
+            "v_norm": 0.744,
+            "lat": 37.57055,
+            "lon": 126.99185
+          },
+          {
+            "name": "관수교 (청계천×수표로)",
+            "u_norm": 0.527,
+            "v_norm": 0.946,
+            "lat": 37.56878,
+            "lon": 126.99225
+          },
+          {
+            "name": "탑골공원 중심",
+            "u_norm": 0.155,
+            "v_norm": 0.678,
+            "lat": 37.5712,
+            "lon": 126.98827
+          },
+          {
+            "name": "종묘 외대문 입구",
+            "u_norm": 0.768,
+            "v_norm": 0.725,
+            "lat": 37.57072,
+            "lon": 126.99435
+          },
+          {
+            "name": "돈화문로 북측 (와룡동 방면)",
+            "u_norm": 0.365,
+            "v_norm": 0.08,
+            "lat": 37.57645,
+            "lon": 126.99035
+          }
+        ]
+      },
+      {
+        "map_id": "map_1917_gyeongseong",
+        "title": "경성지형도 (1917년 조선총독부 측량 원본)",
+        "filename": "1917_경성지형도.jpg",
+        "archive_id": "SHM-1917-TOPO",
+        "license_policy": "KOGL1",
+        "year_label": "1917",
+        "width_px": 953,
+        "height_px": 1153,
+        "gcp_count": 5,
+        "gcps": [
+          {
+            "name": "광화문 네거리",
+            "u_norm": 0.105,
+            "v_norm": 0.514,
+            "lat": 37.57002,
+            "lon": 126.9769
+          },
+          {
+            "name": "종로×돈화문로 교차점",
+            "u_norm": 0.453,
+            "v_norm": 0.509,
+            "lat": 37.57055,
+            "lon": 126.99185
+          },
+          {
+            "name": "흥인지문 (동대문)",
+            "u_norm": 0.895,
+            "v_norm": 0.502,
+            "lat": 37.57118,
+            "lon": 127.0097
+          },
+          {
+            "name": "광화문 (경복궁 정문)",
+            "u_norm": 0.095,
+            "v_norm": 0.34,
+            "lat": 37.57595,
+            "lon": 126.97685
+          },
+          {
+            "name": "조선은행 앞 (본정통 서단)",
+            "u_norm": 0.201,
+            "v_norm": 0.72,
+            "lat": 37.56105,
+            "lon": 126.98115
+          }
+        ]
+      }
+    ],
+    "entity_resolution_seeds": {
+      "canonical_aliases": {
+        "danseongsa": {
+          "pref_ko": "단성사",
+          "pref_en": "Danseongsa Theater",
+          "alts": [
+            "團成社",
+            "단셩사",
+            "단성사 극장",
+            "Tansungsa",
+            "Tansung Cinema"
+          ]
+        },
+        "myeongwolgwan": {
+          "pref_ko": "명월관 본점",
+          "pref_en": "Myeongwolgwan Main Branch",
+          "alts": [
+            "明月館",
+            "明月館本店",
+            "명월관"
+          ]
+        },
+        "jongno": {
+          "pref_ko": "종로",
+          "pref_en": "Jongno Street",
+          "alts": [
+            "鍾路",
+            "종로통",
+            "鍾路通",
+            "종로 큰길"
+          ]
+        },
+        "donhwamunno": {
+          "pref_ko": "돈화문로",
+          "pref_en": "Donhwamun-ro",
+          "alts": [
+            "敦化門路",
+            "돈화문 앞길",
+            "창덕궁 입구 길"
+          ]
+        },
+        "seolleongtang": {
+          "pref_ko": "설렁탕",
+          "pref_en": "Seolleongtang",
+          "alts": [
+            "설넝탕",
+            "설농탕",
+            "雪濃湯"
+          ]
+        },
+        "tram": {
+          "pref_ko": "전차",
+          "pref_en": "Streetcar / Tram",
+          "alts": [
+            "電車",
+            "뎐차",
+            "전기궤도",
+            "電氣軌道"
+          ]
+        },
+        "yeongchang_seogwan": {
+          "pref_ko": "영창서관",
+          "pref_en": "Yeongchang Seogwan Bookstore",
+          "alts": [
+            "永昌書館",
+            "永昌書舘"
+          ]
+        },
+        "gyeongseong_seoul": {
+          "pref_ko": "경성부(京城)",
+          "pref_en": "Gyeongseong (Seoul)",
+          "alts": [
+            "京城",
+            "京城府",
+            "서울",
+            "한성"
+          ],
+          "disjoint_from": [
+            "鏡城",
+            "함경북도 경성"
+          ]
+        },
+        "bonjeong": {
+          "pref_ko": "본정(충무로)",
+          "pref_en": "Honmachi / Bonjeong",
+          "alts": [
+            "本町",
+            "혼마찌",
+            "본정통",
+            "남촌"
+          ]
+        },
+        "arirang_film": {
+          "pref_ko": "아리랑(1926 영화)",
+          "pref_en": "Arirang (1926 Silent Film)",
+          "alts": [
+            "新映畵 아리랑",
+            "〈아리랑〉",
+            "아리랑 활동사진"
+          ]
+        },
+        "gaebyeok": {
+          "pref_ko": "개벽",
+          "pref_en": "Gaebyeok Magazine",
+          "alts": [
+            "開闢",
+            "『개벽』"
+          ]
+        }
+      },
+      "known_identical_sources": [
+        {
+          "archive_id_a": "H-TRNS-75529-807",
+          "archive_id_b": "H-TRNS-74680-804",
+          "note": "1925년『朝鮮』과 1926년『半島の翠綠』에 재수록된 동일 사진(전차·자전거·행인 위치 완전 일치)"
+        }
+      ],
+      "event_dedup_signatures": [
+        "arirang",
+        "ggc_inauguration",
+        "june10_movement",
+        "gagyanal",
+        "gaebyeok_ban",
+        "arirang_flyer_seizure"
+      ]
+    },
+    "spatial_and_event_anchor_seeds": {
+      "source_file": "ontology-ax/etl/build_kg.py",
+      "spatial_hierarchy": [
+        "space/gyeongseong (MacroRegion)",
+        "space/jongno_district (District)",
+        "space/danseongsa_150m_block (TargetBlock)"
+      ],
+      "architectural_archetypes": [
+        "theater_brick_two_story",
+        "commercial_hanok_row",
+        "korean_banquet_hall",
+        "public_police_box",
+        "urban_hanok_courtyard",
+        "unidentified_map_parcel"
+      ],
+      "block_infrastructure": [
+        "road_jongno (27.8m)",
+        "road_donhwamunno (21.8m)",
+        "road_supyoro (12.0m)",
+        "alley_bongik_west (3.6m)",
+        "alley_myodong_east (3.2m)",
+        "waterway_bukyeongcheon (3.8m)",
+        "bridge_pajagyo",
+        "track_jongno_tram"
+      ],
+      "landmark_lifecycles": [
+        "danseongsa_1918 -> danseongsa_1934 (replacesStructure)",
+        "myeongwolgwan_1926 -> myeongwolgwan_1928 (replacesStructure)"
+      ],
+      "alley_evidence_gap_parcels": [
+        "parcel_donui_alley_west",
+        "parcel_bongik_alley_east"
+      ],
+      "horizon_landmarks": [
+        "changdeokgung_donhwamun",
+        "jongmyo_outer_wall",
+        "tapgol_park",
+        "ggc_building_1926"
+      ],
+      "discontinuity_anchor_events": [
+        "disc_1899_tram_opening (1899-05-17)",
+        "disc_1921_left_traffic_rule (1921-01-01)",
+        "disc_1926_08_film_censorship (1926-08-01)",
+        "disc_1926_08_gaebyeok_ban (1926-08-01)",
+        "disc_1927_02_jodk_radio (1927-02-16)",
+        "disc_1928_04_city_bus (1928-04-01)",
+        "disc_1928_10_myeongwolgwan_rebuild (1928-10-01)",
+        "disc_1934_10_danseongsa_rebuild (1934-10-01)"
+      ],
+      "regulatory_rules": [
+        "rule_left_traffic_1921 (trafficSide=left)",
+        "rule_film_censorship_1926 (1926-08-01)"
+      ]
+    },
+    "stage9_output_adapter_only": {
+      "file": "ontology-ax/adapters/sidaegyeong/id_registry.json",
+      "schema_version": "sidaegyeong-id-registry-1.1",
+      "counts": {
+        "places": 37,
+        "items": 147,
+        "background_ranges": 2,
+        "infra": 8,
+        "zones": 5,
+        "actors": 4,
+        "interaction_functions": 7
+      },
+      "isolation_rule": "Stage 9 출력 변환 및 public.entities 브리지 전용. Stage 1-8 추론 Fact DB 입력으로 역주입 절대 금지."
+    }
+  },
+  "strict_exclusion_blocklist": {
+    "blind_gt_patterns": [
+      "04_정리_문서",
+      "1926_단성사_네거리_고증_기준",
+      "1926_들어갈_공간과_내부_요소",
+      "4_회의_정리",
+      "다섯_집_물건_60가지",
+      "11_단성사_배치표",
+      "12_단성사_건물과_관객_자료",
+      "08_팀_사료표",
+      "시트_1926배치표",
+      "단성사_장면후보",
+      "시트_기술문화",
+      "시트_연도별사료",
+      "1927_경성시가도_팀_장소표시",
+      "02_기준_사진",
+      "id_registry.json"
+    ],
+    "excluded_raw_patterns": [
+      "신문 글 ",
+      "문학 작품.csv",
+      "잡지 글.csv",
+      "민족문화대백과_본문",
+      "사료DB.sqlite",
+      "사료.sqlite",
+      "사료_전체.xlsx",
+      "00_한눈에_보기.xlsx"
+    ],
+    "forbidden_columns": [
+      "본문(있는 것만)",
+      "장면 활용",
+      "읽은 내용"
+    ],
+    "policy": "Zero-Leakage & 저작권 보호: 위 패턴·컬럼은 Fact DB 적재 파이프라인에서 즉시 거부(LeakageViolationError)하며, 원문 바이너리/비영리 본문은 DB에 적재하지 않는다."
+  }
+}
