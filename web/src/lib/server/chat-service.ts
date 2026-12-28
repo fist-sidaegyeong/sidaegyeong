@@ -15,7 +15,9 @@ import {
 } from "../id-validation.ts";
 import {
   hasDirectPlaceSaleClaim,
+  hasDirectPriceClaim,
   isPlaceSaleVerificationQuestion,
+  isPriceVerificationQuestion,
   isSimpleBiblioQuestion,
   verifyAndFilterLlmSegments,
 } from "./citation-guard.ts";
@@ -432,6 +434,44 @@ export async function handlePostChat(
       };
     }
 
+    // Step 4b: Price verification guard — no direct price claim -> insufficient_evidence, exclude irrelevant author source.
+    if (
+      isPriceVerificationQuestion(req.question) &&
+      !hasDirectPriceClaim(publicClaims)
+    ) {
+      const irrelevantSources = Array.from(
+        new Set(
+          publicClaims.flatMap((c) => c.citations.map((cit) => cit.source_id)),
+        ),
+      );
+      return {
+        status: 200,
+        body: {
+          mode: "insufficient_evidence",
+          rag_used: false,
+          llm_called: false,
+          entity_id: req.entity_id,
+          placement_id: req.placement_id ?? null,
+          place_id: effectivePlaceId,
+          scene_date: req.scene_date,
+          archive_answer: [],
+          general_context: [
+            {
+              text: "확인된 사료에서 이 대상의 정가나 판매 가격에 대한 직접 기록은 확인하지 못했습니다.",
+              claim_id: null,
+              evidence_level: "general_context",
+              ui_badge: "gemini_tmi",
+              citations: [],
+            },
+          ],
+          rejected_citations_count: 0,
+          excluded_irrelevant_sources: irrelevantSources,
+          fallback_card: fallbackCard,
+        },
+        headers: { ...NO_STORE_HEADERS },
+      };
+    }
+
     // Step 5: Enforce `model_ok` gate — never send `model_ok=false` sources to Gemini.
     const modelEligibleClaims = publicClaims.filter((c) => c.model_ok);
 
@@ -494,16 +534,23 @@ export async function handlePostChat(
       };
     }
 
-    // Step 7: Embed query + pgvector retrieval (`match_rag_chunks` enforces model_ok & use_in_rag).
+    // Step 7: Embed query + pgvector retrieval strictly filtered to selected entity candidates.
+    const allowedEntityIds = [req.entity_id];
     let matchedChunks: MatchedRagChunk[] = [];
     try {
       const queryEmbedding = await deps.geminiClient.embedQuery(req.question);
-      matchedChunks = await deps.repository.matchRagChunks({
+      const rawMatched = await deps.repository.matchRagChunks({
         queryEmbedding,
         entityId: req.entity_id,
+        allowedEntityIds,
+        embeddingModel: "gemini-embedding-001",
         matchThreshold: 0.45,
         matchCount: 6,
       });
+      // Defense-in-depth: drop any chunk not belonging to the selected candidate entity set.
+      matchedChunks = rawMatched.filter((ch) =>
+        ch.entity_ids.some((eid) => allowedEntityIds.includes(eid)),
+      );
     } catch {
       return {
         status: 200,
@@ -562,6 +609,10 @@ export async function handlePostChat(
     }
 
     // Step 9: Structured Gemini generation + post-generation whitelist & revocation re-check.
+    // Never pass client-supplied assistant text back into the model as grounded evidence.
+    const sanitizedUserHistory = (req.history ?? []).filter(
+      (turn) => turn.role === "user",
+    );
     try {
       const llmOutput = await deps.geminiClient.generateGroundedAnswer({
         question: req.question,
@@ -572,7 +623,7 @@ export async function handlePostChat(
         claims: modelEligibleClaims,
         relations: activeRelations,
         chunks: matchedChunks,
-        history: req.history,
+        history: sanitizedUserHistory,
       });
 
       const candidateSourceIds = Array.from(
@@ -587,6 +638,27 @@ export async function handlePostChat(
       // Re-verify live active sources to catch in-flight revocations.
       const activeSourceIds =
         await deps.repository.getActiveSourceIds(candidateSourceIds);
+
+      const revokedInFlight = new Set(
+        candidateSourceIds.filter((sid) => !activeSourceIds.has(sid)),
+      );
+
+      // Strip any in-flight revoked sources from fallback_card as well.
+      const safeFallbackCard: EntityCardResponse =
+        revokedInFlight.size === 0
+          ? fallbackCard
+          : {
+              ...fallbackCard,
+              facts: fallbackCard.facts
+                .map((f) => ({
+                  ...f,
+                  citations: f.citations.filter(
+                    (c) => !revokedInFlight.has(c.source_id),
+                  ),
+                }))
+                .filter((f) => f.citations.length > 0),
+              curated_notes: [],
+            };
 
       const verified = verifyAndFilterLlmSegments({
         output: llmOutput,
@@ -624,7 +696,7 @@ export async function handlePostChat(
                 ]
               : verified.general_context,
           rejected_citations_count: verified.rejected_citations_count,
-          fallback_card: fallbackCard,
+          fallback_card: safeFallbackCard,
         },
         headers: { ...NO_STORE_HEADERS },
       };

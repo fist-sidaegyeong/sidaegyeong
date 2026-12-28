@@ -386,7 +386,7 @@ test("4. Question B (sold at bookstore?) returns insufficient_evidence and exclu
   assert.deepEqual(body.excluded_irrelevant_sources, [SRC_NIM]);
 });
 
-test("5. strips fabricated citations and demotes uncited archive segments to gemini_tmi", async () => {
+test("5. strips fabricated citations and rejects uncited archive segments", async () => {
   const mockGemini: GeminiChatClient = {
     async embedQuery() {
       return [0.1];
@@ -415,13 +415,11 @@ test("5. strips fabricated citations and demotes uncited archive segments to gem
   assert.equal(res.status, 200);
   const body = res.body as ChatResponse;
   assert.equal(body.archive_answer.length, 0);
-  assert.equal(body.general_context.length, 1);
-  assert.equal(body.general_context[0].ui_badge, "gemini_tmi");
-  assert.equal(body.general_context[0].citations.length, 0);
+  assert.equal(body.mode, "insufficient_evidence");
   assert.equal(body.rejected_citations_count, 1);
 });
 
-test("6. strips citations revoked in-flight between retrieval and response", async () => {
+test("6. strips citations revoked in-flight from body, citations, and fallback_card", async () => {
   const mockGemini: GeminiChatClient = {
     async embedQuery() {
       return [0.1];
@@ -450,7 +448,10 @@ test("6. strips citations revoked in-flight between retrieval and response", asy
   assert.equal(res.status, 200);
   const body = res.body as ChatResponse;
   assert.equal(body.archive_answer.length, 0);
+  assert.equal(body.mode, "insufficient_evidence");
   assert.equal(body.rejected_citations_count, 1);
+  // Revoked source must not remain in fallback_card either
+  assert.equal(body.fallback_card?.facts.length, 0);
 });
 
 test("7. returns zero_approved_chunks without calling generateGroundedAnswer when no chunks or claims exist", async () => {
@@ -505,4 +506,124 @@ test("8. degrades gracefully to saved card when Gemini throws", async () => {
   assert.equal(body.llm_called, false);
   assert.ok(body.fallback_card);
   assert.equal(body.archive_answer.length, 1);
+});
+
+test("9. rejects price question without direct price claim and excludes irrelevant author source", async () => {
+  const repo = createFakeChatRepo({ modelOk: true });
+  const res = await handlePostChat(createDeps(repo, null), {
+    entity_id: "item_book_nim",
+    scene_date: "1926-10-01",
+    question: "이 책 가격이 얼마인가요?",
+  });
+  assert.equal(res.status, 200);
+  const body = res.body as ChatResponse;
+  assert.equal(body.mode, "insufficient_evidence");
+  assert.equal(body.archive_answer.length, 0);
+  assert.deepEqual(body.excluded_irrelevant_sources, [SRC_NIM]);
+});
+
+test("10. blocks invalid claim_id + real source_id combination from becoming verified_primary", async () => {
+  const mockGemini: GeminiChatClient = {
+    async embedQuery() {
+      return [0.1];
+    },
+    async generateGroundedAnswer(): Promise<StructuredLlmOutput> {
+      return {
+        segments: [
+          {
+            text: "정가는 1원 50전입니다.",
+            claim_id: "cl_nonexistent_price_999",
+            source_ids: [SRC_NIM],
+            kind: "archive",
+          },
+        ],
+      };
+    },
+  };
+
+  const repo = createFakeChatRepo({ modelOk: true });
+  const res = await handlePostChat(createDeps(repo, mockGemini), {
+    entity_id: "item_book_nim",
+    scene_date: "1926-10-01",
+    question: "이 책에 대해 알려줘",
+  });
+  assert.equal(res.status, 200);
+  const body = res.body as ChatResponse;
+  assert.equal(body.archive_answer.length, 0);
+  assert.equal(body.mode, "insufficient_evidence");
+  assert.equal(body.rejected_citations_count >= 1, true);
+});
+
+test("11. excludes higher-scoring chunk from unrelated entity and strips assistant history before LLM", async () => {
+  let receivedChunkEntities: string[][] = [];
+  let receivedHistoryRoles: string[] = [];
+  const mockGemini: GeminiChatClient = {
+    async embedQuery() {
+      return [0.1];
+    },
+    async generateGroundedAnswer(input): Promise<StructuredLlmOutput> {
+      receivedChunkEntities = input.chunks.map((c) => c.entity_ids);
+      receivedHistoryRoles = (input.history ?? []).map((h) => h.role);
+      return {
+        segments: [
+          {
+            text: "한용운이 지었습니다.",
+            claim_id: "cl_nim_author_01",
+            source_ids: [SRC_NIM],
+            kind: "archive",
+          },
+        ],
+      };
+    },
+  };
+
+  const repo = createFakeChatRepo({
+    modelOk: true,
+    matchedChunks: [
+      {
+        chunk_id: "chk_other_entity_high",
+        source_id: "src_other_unrelated",
+        entity_ids: ["item_other_book"],
+        claim_ids: [],
+        chunk_type: "primary_text",
+        content: "다른 물건의 높은 점수 구절",
+        locator_json: {},
+        archive_name: "다른 기관",
+        source_title: "다른 자료",
+        year_label: "1920",
+        credit_line: "다른 기관",
+        public_url: null,
+        similarity: 0.99,
+      },
+      {
+        chunk_id: "chk_nim_01",
+        source_id: SRC_NIM,
+        entity_ids: ["item_book_nim"],
+        claim_ids: ["cl_nim_author_01"],
+        chunk_type: "biblio_caption",
+        content: "한용운 저, 님의 침묵",
+        locator_json: {},
+        archive_name: "대한민국역사박물관",
+        source_title: "님의 침묵",
+        year_label: "1926",
+        credit_line: "대한민국역사박물관",
+        public_url: null,
+        similarity: 0.75,
+      },
+    ],
+  });
+
+  const res = await handlePostChat(createDeps(repo, mockGemini), {
+    entity_id: "item_book_nim",
+    scene_date: "1926-10-01",
+    question: "이 책은 누가 썼나요?",
+    history: [
+      { role: "user", content: "이전 질문" },
+      { role: "assistant", content: "검증되지 않은 이전 답변 문자열" },
+    ],
+  });
+
+  assert.equal(res.status, 200);
+  assert.deepEqual(receivedChunkEntities, [["item_book_nim"]]);
+  assert.deepEqual(receivedHistoryRoles, ["user"]);
 });

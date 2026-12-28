@@ -18,6 +18,15 @@ const SALES_OR_EXISTENCE_PATTERNS = [
   /sold/i,
 ];
 
+const PRICE_PATTERNS = [
+  /가격/,
+  /얼마/,
+  /정가/,
+  /값[이은는을]/,
+  /price/i,
+  /cost/i,
+];
+
 const SIMPLE_AUTHOR_OR_BIBLIO_PATTERNS = [
   /누가\s*(썼|지었|저술|작성)/,
   /작가(가|는|은)?\s*(누구|뭐)/,
@@ -31,15 +40,19 @@ export function isPlaceSaleVerificationQuestion(question: string): boolean {
   return SALES_OR_EXISTENCE_PATTERNS.some((re) => re.test(question));
 }
 
+/** Returns true when the visitor asks about an item's price or retail cost. */
+export function isPriceVerificationQuestion(question: string): boolean {
+  return PRICE_PATTERNS.some((re) => re.test(question));
+}
+
 /** Returns true for straightforward bibliographic lookups (author, publication date). */
 export function isSimpleBiblioQuestion(question: string): boolean {
   return SIMPLE_AUTHOR_OR_BIBLIO_PATTERNS.some((re) => re.test(question));
 }
 
 /**
- * Checks whether there is a direct `sold_at_place` (or `present_at_place`) claim
+ * Checks whether there is a direct `sold_at_place` (or `sale_record`) claim
  * matching the requested `placeId` (if provided).
- * Exhibit placement alone or author/publication biblio NEVER satisfies this check.
  */
 export function hasDirectPlaceSaleClaim(
   claims: readonly GroundedClaimBundle[],
@@ -57,6 +70,17 @@ export function hasDirectPlaceSaleClaim(
   });
 }
 
+/** Checks whether there is a direct `price` claim with at least one citation. */
+export function hasDirectPriceClaim(
+  claims: readonly GroundedClaimBundle[],
+): boolean {
+  return claims.some(
+    (claim) =>
+      (claim.claim_type === "price" || claim.claim_type === "retail_price") &&
+      claim.citations.length > 0,
+  );
+}
+
 export interface VerifiedLlmResult {
   archive_answer: ChatAnswerSegment[];
   general_context: ChatAnswerSegment[];
@@ -64,12 +88,14 @@ export interface VerifiedLlmResult {
 }
 
 /**
- * Strict post-generation citation & revocation guard:
- * - Every `source_id` MUST exist in the actually retrieved whitelist AND still be active (non-revoked).
- * - If a `claim_id` is supplied, every cited `source_id` MUST actually belong to that `claim_id`
- *   (or a retrieved `rag_chunk` linked to that `claim_id`), preventing misattribution of real sources.
- * - Any `archive` segment left with 0 verified citations is downgraded or dropped so we never
- *   present an ungrounded claim as `시대경 Insight`.
+ * Strict post-generation citation, claim-alignment, and revocation guard:
+ * - Unknown/invalid `claim_id`: NEVER silently reset to null or promoted to `verified_primary`; segment is rejected.
+ * - Valid `claim_id`: every cited `source_id` MUST belong to that claim AND be active (non-revoked);
+ *   renders the canonical approved `claim.statement_ko` so unverified prices/dates/sales cannot be smuggled in.
+ * - In-flight revocation: any segment citing a source that was retrieved but is no longer in `activeSourceIds`
+ *   is DROPPED completely (never downgraded to `general_context`).
+ * - Chunk-only segments (where `claim_id` was explicitly null/absent): require active retrieved chunk citation
+ *   and are capped at `curated_or_estimated` (never `verified_primary`).
  */
 export function verifyAndFilterLlmSegments(params: {
   output: StructuredLlmOutput;
@@ -82,11 +108,13 @@ export function verifyAndFilterLlmSegments(params: {
   const claimMap = new Map<string, GroundedClaimBundle>();
   const sourceCitationMap = new Map<string, CitationRecord>();
   const claimAllowedSources = new Map<string, Set<string>>();
+  const retrievedSourceIds = new Set<string>();
 
   for (const claim of claims) {
     claimMap.set(claim.claim_id, claim);
     const allowed = new Set<string>();
     for (const c of claim.citations) {
+      retrievedSourceIds.add(c.source_id);
       if (activeSourceIds.has(c.source_id)) {
         allowed.add(c.source_id);
         if (!sourceCitationMap.has(c.source_id)) {
@@ -98,6 +126,7 @@ export function verifyAndFilterLlmSegments(params: {
   }
 
   for (const chunk of chunks) {
+    retrievedSourceIds.add(chunk.source_id);
     if (!activeSourceIds.has(chunk.source_id)) continue;
     if (!sourceCitationMap.has(chunk.source_id)) {
       sourceCitationMap.set(chunk.source_id, {
@@ -128,7 +157,6 @@ export function verifyAndFilterLlmSegments(params: {
     if (!text) continue;
 
     if (seg.kind === "general_context") {
-      // General context / Gemini TMI never carries archive citations.
       if (Array.isArray(seg.source_ids) && seg.source_ids.length > 0) {
         rejectedCitationsCount += seg.source_ids.length;
       }
@@ -142,21 +170,36 @@ export function verifyAndFilterLlmSegments(params: {
       continue;
     }
 
-    const claimedId =
-      typeof seg.claim_id === "string" && claimMap.has(seg.claim_id)
-        ? seg.claim_id
-        : null;
-    if (seg.claim_id && !claimedId) {
-      rejectedCitationsCount += 1;
+    const rawSourceIds = Array.isArray(seg.source_ids) ? seg.source_ids : [];
+
+    // If any cited source was retrieved earlier but revoked in-flight, drop the entire segment!
+    const citesRevokedInFlight = rawSourceIds.some(
+      (sid) => retrievedSourceIds.has(sid) && !activeSourceIds.has(sid),
+    );
+    if (citesRevokedInFlight) {
+      rejectedCitationsCount += rawSourceIds.filter(
+        (sid) => !activeSourceIds.has(sid),
+      ).length;
+      continue;
     }
 
+    // Distinguish explicit invalid claim_id vs absent/null claim_id.
+    const hasExplicitClaimId =
+      typeof seg.claim_id === "string" && seg.claim_id.trim().length > 0;
+    if (hasExplicitClaimId && !claimMap.has(seg.claim_id!)) {
+      // Invalid/non-existent claim_id: reject completely (never promote to verified_primary).
+      rejectedCitationsCount += Math.max(1, rawSourceIds.length);
+      continue;
+    }
+
+    const claimedId = hasExplicitClaimId ? seg.claim_id! : null;
     const allowedForClaim = claimedId
       ? claimAllowedSources.get(claimedId) ?? new Set<string>()
       : null;
 
     const verifiedCitations: CitationRecord[] = [];
     const seen = new Set<string>();
-    for (const rawSrcId of seg.source_ids ?? []) {
+    for (const rawSrcId of rawSourceIds) {
       const isWhitelisted = sourceCitationMap.has(rawSrcId);
       const isSupportedForClaim =
         allowedForClaim === null ? true : allowedForClaim.has(rawSrcId);
@@ -172,28 +215,31 @@ export function verifyAndFilterLlmSegments(params: {
     }
 
     if (verifiedCitations.length === 0) {
-      // Never emit an uncited statement as archive_answer; demote to Gemini TMI.
-      generalContext.push({
-        text,
-        claim_id: null,
-        evidence_level: "general_context",
-        ui_badge: toUiBadge("general_context"),
-        citations: [],
-      });
+      // Uncited archive claim: reject rather than relabeling fabricated/revoked text as general_context.
       continue;
     }
 
-    const evidenceLevel: EvidenceLevel = claimedId
-      ? claimMap.get(claimedId)!.evidence_level
-      : "verified_primary";
-
-    archiveAnswer.push({
-      text,
-      claim_id: claimedId,
-      evidence_level: evidenceLevel,
-      ui_badge: toUiBadge(evidenceLevel),
-      citations: verifiedCitations,
-    });
+    if (claimedId) {
+      const claim = claimMap.get(claimedId)!;
+      const evidenceLevel: EvidenceLevel = claim.evidence_level;
+      archiveAnswer.push({
+        // Render server-verified canonical statement to prevent hallucinated numbers/dates/places.
+        text: claim.statement_ko,
+        claim_id: claimedId,
+        evidence_level: evidenceLevel,
+        ui_badge: toUiBadge(evidenceLevel),
+        citations: verifiedCitations,
+      });
+    } else {
+      // Chunk-only path (no claim_id): never promoted to verified_primary.
+      archiveAnswer.push({
+        text,
+        claim_id: null,
+        evidence_level: "curated_or_estimated",
+        ui_badge: toUiBadge("curated_or_estimated"),
+        citations: verifiedCitations,
+      });
+    }
   }
 
   return {

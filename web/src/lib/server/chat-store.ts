@@ -5,10 +5,12 @@ import type {
   MatchedRagChunk,
 } from "./chat-types.ts";
 
+const LEGACY_JWT_REGEX = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 /**
  * Extends `SupabaseReadRepository` with read-only KG relation traversal,
  * pgvector `match_rag_chunks` RPC, and pre-response revocation re-checks.
- * Uses `SUPABASE_SERVICE_READ_KEY` ONLY.
+ * Uses `SUPABASE_SERVICE_READ_KEY` ONLY (`sb_secret_*` sent only in `apikey` header).
  */
 export class SupabaseChatRepository
   extends SupabaseReadRepository
@@ -24,18 +26,30 @@ export class SupabaseChatRepository
     fetchImpl?: typeof fetch;
   }) {
     super(options);
-    this.chatBaseUrl = options.supabaseUrl.replace(/\/+$/, "");
-    this.chatReadKey = options.serviceReadKey.trim();
+    const trimmedKey = options.serviceReadKey.trim();
+    if (trimmedKey.startsWith("sb_publishable_")) {
+      throw new Error(
+        "SUPABASE_SERVICE_READ_KEY must be a server secret key (sb_secret_*), not a publishable key.",
+      );
+    }
+    this.chatBaseUrl = options.supabaseUrl
+      .trim()
+      .replace(/\/rest\/v1\/?$/, "")
+      .replace(/\/+$/, "");
+    this.chatReadKey = trimmedKey;
     this.chatFetchImpl = options.fetchImpl ?? fetch;
   }
 
   private chatHeaders(): Record<string, string> {
-    return {
+    const headers: Record<string, string> = {
       Accept: "application/json",
       "Content-Type": "application/json",
       apikey: this.chatReadKey,
-      Authorization: `Bearer ${this.chatReadKey}`,
     };
+    if (!this.chatReadKey.startsWith("sb_secret_") && LEGACY_JWT_REGEX.test(this.chatReadKey)) {
+      headers.Authorization = `Bearer ${this.chatReadKey}`;
+    }
+    return headers;
   }
 
   async listRelationsByEntityId(
@@ -64,20 +78,25 @@ export class SupabaseChatRepository
   async matchRagChunks(params: {
     queryEmbedding: number[];
     entityId: string;
+    allowedEntityIds?: string[];
+    embeddingModel?: string;
     matchThreshold: number;
     matchCount: number;
   }): Promise<MatchedRagChunk[]> {
     const url = `${this.chatBaseUrl}/rest/v1/rpc/match_rag_chunks`;
     const vectorLiteral = `[${params.queryEmbedding.join(",")}]`;
+    const body: Record<string, unknown> = {
+      p_query_embedding: vectorLiteral,
+      p_entity_id: params.entityId,
+      p_match_threshold: params.matchThreshold,
+      p_match_count: params.matchCount,
+      p_embedding_model: params.embeddingModel ?? "gemini-embedding-001",
+      p_allowed_entity_ids: params.allowedEntityIds ?? [params.entityId],
+    };
     const res = await this.chatFetchImpl(url, {
       method: "POST",
       headers: this.chatHeaders(),
-      body: JSON.stringify({
-        p_query_embedding: vectorLiteral,
-        p_entity_id: params.entityId,
-        p_match_threshold: params.matchThreshold,
-        p_match_count: params.matchCount,
-      }),
+      body: JSON.stringify(body),
       cache: "no-store",
     });
     if (!res.ok) {

@@ -54,6 +54,8 @@ export interface ChatRepository extends ReadRepository {
   matchRagChunks(params: {
     queryEmbedding: number[];
     entityId: string;
+    allowedEntityIds?: string[];
+    embeddingModel?: string;
     matchThreshold: number;
     matchCount: number;
   }): Promise<MatchedRagChunk[]>;

@@ -95,10 +95,20 @@ export class GeminiRestClient implements GeminiChatClient {
       embedding?: { values?: number[] };
     };
     const values = data.embedding?.values;
-    if (!Array.isArray(values) || values.length === 0) {
-      throw new Error("Gemini embedContent returned an empty embedding.");
+    if (
+      !Array.isArray(values) ||
+      values.length !== 768 ||
+      !values.every((v) => typeof v === "number" && Number.isFinite(v))
+    ) {
+      throw new Error("Gemini embedContent returned an invalid 768-dim embedding.");
     }
-    return values;
+    let normSq = 0;
+    for (const v of values) normSq += v * v;
+    const norm = Math.sqrt(normSq);
+    if (!Number.isFinite(norm) || norm <= 0) {
+      throw new Error("Gemini embedContent returned a zero embedding vector.");
+    }
+    return values.map((v) => v / norm);
   }
 
   async generateGroundedAnswer(input: {
@@ -147,9 +157,12 @@ export class GeminiRestClient implements GeminiChatClient {
       parts: Array<{ text: string }>;
     }> = [];
 
+    // Never pass client-supplied assistant text back as grounded evidence.
+    // Only keep prior user questions for conversational context.
     for (const turn of (input.history ?? []).slice(-6)) {
+      if (turn.role !== "user") continue;
       contents.push({
-        role: turn.role === "assistant" ? "model" : "user",
+        role: "user",
         parts: [{ text: turn.content }],
       });
     }
