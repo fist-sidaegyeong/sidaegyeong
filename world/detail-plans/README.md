@@ -79,13 +79,13 @@
 |---|---|---|---|---|---|
 | 기준 | [01_bookstore.md](./01_bookstore.md) | Tier 1 | **책방 (`대(태)□서림`)** | `place_bookstore`, `infra_alley_south_eatery` / `#23` | **완료** |
 | 1차 | [02_danseongsa.md](./02_danseongsa.md) | Tier 1 | **단성사 + 앞마당** | `place_danseongsa`, `zone_danseongsa_lot`, `actor_byeonsa_band` / `#1`, `E3` | **완료** |
-| 1차 | `03_seolleongtang.md` | Tier 1 | **설렁탕집** | `place_seolleongtang` / `S1` | 대기 |
-| 1차 | `04_seonsuljip.md` | Tier 1 | **선술집** | `place_seonsuljip` / `S2` | 대기 |
-| 2차 | `09_shops_dining.md` | Tier 2 (3곳) | **요리집·중국요리** (`명월관`·`열빈루`·`국일관`) | `place_myeongwolgwan`, `place_yeolbinru`, `place_gugilgwan` / `#11, #16, #31` | 대기 |
-| 2차 | `10_shops_fashion_dye.md` | Tier 2 (6곳) | **양복·양화·양품·염료** | `place_samsan_shoes`, `place_jeongok_goods`, `place_boksu_dye`, `place_hanseong_tailor`, `place_jisin_shoes`, `place_yusin_goods` / `#6, #9, #10, #26, #27, #30` | 대기 |
-| 2차 | `11_shops_print_industry.md` | Tier 2 (6곳) | **인쇄소·제조·염직·금융** | `place_gyeongseong_soap`, `place_heungmundang_print`, `place_gwangmunsa_print`, `place_jongno_credit_union`, `place_dongyang_dyeing`, `place_jungang_print` / `#4, #5, #8, #14, #24, #25` | 대기 |
+| 1차 | [03_seolleongtang.md](./03_seolleongtang.md) | Tier 1 | **설렁탕집** | `place_seolleongtang` / `S1` | **완료** |
+| 1차 | [04_seonsuljip.md](./04_seonsuljip.md) | Tier 1 | **선술집** | `place_seonsuljip` / `S2` | **완료** |
+| 2차 | [09_shops_dining.md](./09_shops_dining.md) | Tier 2 (3곳) | **요리집·중국요리** (`명월관`·`열빈루`·`국일관`) | `place_myeongwolgwan`, `place_yeolbinru`, `place_gugilgwan` / `#11, #16, #31` | **완료** |
+| 2차 | [10_shops_fashion_dye.md](./10_shops_fashion_dye.md) | Tier 2 (6곳) | **양복·양화·양품·염료** | `place_samsan_shoes`, `place_jeongok_goods`, `place_boksu_dye`, `place_hanseong_tailor`, `place_jisin_shoes`, `place_yusin_goods` / `#6, #9, #10, #26, #27, #30` | **완료** |
+| 2차 | [11_shops_print_industry.md](./11_shops_print_industry.md) | Tier 2 (6곳) | **인쇄소·제조·염직·금융** | `place_gyeongseong_soap`, `place_heungmundang_print`, `place_gwangmunsa_print`, `place_jongno_credit_union`, `place_dongyang_dyeing`, `place_jungang_print` / `#4, #5, #8, #14, #24, #25` | **완료** |
 
-- **Track A 분량**: Tier 1 **4곳**(책방 완료 + 남은 3곳) + Tier 2 **15곳**
+- **Track A 분량**: Tier 1 **4곳** + Tier 2 **15곳** (**전원 완료**)
 
 ### Track B · 팀원 (거리 공용·북서 생활권·치안/일반상점·배경 모듈 축)
 
