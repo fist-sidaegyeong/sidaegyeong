@@ -1,0 +1,295 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  computeStoryFrame,
+  createInitialLandingState,
+  reduceLandingSession,
+  RESIDENT_MIN_VISIBLE_MS,
+} from "./landing-timeline.ts";
+
+describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
+  it("clears opening text before expanding circle (01b) and hides year during crossfades & 07", () => {
+    const f01 = computeStoryFrame(0.8, false);
+    assert.equal(f01.cut, "01");
+    assert.equal(f01.showOpeningTitle, true);
+    assert.equal(f01.yearLabel, null);
+
+    const f01b = computeStoryFrame(1.75, false);
+    assert.equal(f01b.cut, "01b");
+    assert.equal(f01b.showOpeningTitle, false);
+    assert.equal(f01b.yearLabel, null);
+    assert.equal(f01b.ringScaleState, "expanding_to_mirror");
+
+    const f03Fade = computeStoryFrame(2.7, false);
+    assert.equal(f03Fade.cut, "03");
+    assert.equal(f03Fade.yearLabel, null);
+    assert.equal(f03Fade.prevInnerPhoto, "2026");
+
+    const f03Settled = computeStoryFrame(3.2, false);
+    assert.equal(f03Settled.yearLabel, "2008");
+    assert.equal(f03Settled.cityLabel, "서울");
+
+    const f07 = computeStoryFrame(7.8, false);
+    assert.equal(f07.cut, "07");
+    assert.equal(f07.yearLabel, null);
+    assert.equal(f07.cityLabel, null);
+
+    const f08 = computeStoryFrame(8.5, false);
+    assert.equal(f08.cut, "08");
+    assert.equal(f08.yearLabel, "1926");
+    assert.equal(f08.yearSuffix, "년경");
+    assert.equal(f08.cityLabel, "경성");
+
+    const f08Expand = computeStoryFrame(9.25, false);
+    assert.equal(f08Expand.cut, "08_expand");
+    assert.equal(f08Expand.yearLabel, null);
+    assert.equal(f08Expand.showTicks, false);
+
+    const f09 = computeStoryFrame(9.5, false);
+    assert.equal(f09.cut, "09");
+    assert.equal(f09.outerPhoto, "1926");
+    assert.equal(f09.showResidentMessage, true);
+  });
+
+  it("runs static cuts (오늘 -> 경성 -> 주민) without rotation or crossfades under prefers-reduced-motion", () => {
+    const s1 = computeStoryFrame(0.5, true);
+    assert.equal(s1.cut, "01");
+    assert.equal(s1.tickRotationDeg, 0);
+    assert.equal(s1.prevInnerPhoto, null);
+
+    const s2 = computeStoryFrame(1.8, true);
+    assert.equal(s2.cut, "08");
+    assert.equal(s2.innerPhoto, "1926");
+    assert.equal(s2.tickRotationDeg, 0);
+    assert.equal(s2.prevInnerPhoto, null);
+
+    const s3 = computeStoryFrame(3.0, true);
+    assert.equal(s3.cut, "09");
+    assert.equal(s3.showResidentMessage, true);
+  });
+});
+
+describe("landing session state machine (검증.md criteria)", () => {
+  it("enters exactly once only after BOTH residentShown (>=2s visible) and valid firstFrame (either order)", () => {
+    // Order A: fast firstFrame arrives during story, then resident shows for 2s
+    let s = createInitialLandingState("att_1", 0);
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 1000,
+    });
+    assert.equal(s.entered, false);
+    assert.equal(s.phase, "story");
+
+    s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: 1500,
+      now: 10900,
+    });
+    assert.equal(s.entered, false);
+    assert.equal(s.phase, "resident");
+
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: 500,
+      now: 11400,
+    });
+    assert.equal(s.entered, true);
+    assert.equal(s.entryCount, 1);
+    assert.equal(s.phase, "world");
+
+    // Duplicate firstFrame must not re-enter
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 12000,
+    });
+    assert.equal(s.entryCount, 1);
+  });
+
+  it("pauses resident visible timer while tab is hidden and holds resident screen on slow load", () => {
+    let s = createInitialLandingState("att_1", 0);
+    s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
+    s = reduceLandingSession(s, { type: "SET_TAB_VISIBLE", visible: false });
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: 5000,
+      now: 14400,
+    });
+    assert.equal(s.residentVisibleMs, 0);
+    assert.equal(s.residentShown, false);
+
+    s = reduceLandingSession(s, { type: "SET_TAB_VISIBLE", visible: true });
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: RESIDENT_MIN_VISIBLE_MS,
+      now: 16400,
+    });
+    assert.equal(s.residentShown, true);
+    // Still waiting on world -> must NOT enter on timer alone
+    assert.equal(s.entered, false);
+    assert.equal(s.phase, "resident");
+  });
+
+  it("invalidates failed attempt, deduplicates rapid retries, and ignores stale attempt success", () => {
+    let s = createInitialLandingState("att_1", 0);
+    s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: 2000,
+      now: 11400,
+    });
+    s = reduceLandingSession(s, {
+      type: "WORLD_ERROR",
+      attemptId: "att_1",
+      detail: "network failure",
+      now: 12000,
+    });
+    assert.equal(s.worldStatus, "error");
+    assert.equal(s.entered, false);
+
+    // Late success for invalidated att_1 must be ignored
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 12500,
+    });
+    assert.equal(s.entered, false);
+
+    // First retry accepted, second rapid retry ignored while in flight
+    s = reduceLandingSession(s, {
+      type: "RETRY_WORLD",
+      newAttemptId: "att_2",
+      now: 13000,
+    });
+    assert.equal(s.attemptId, "att_2");
+    assert.equal(s.residentShown, true); // Resident screen stays viewed; no story replay
+    s = reduceLandingSession(s, {
+      type: "RETRY_WORLD",
+      newAttemptId: "att_3",
+      now: 13050,
+    });
+    assert.equal(s.attemptId, "att_2");
+
+    // Stale att_1 ignored, fresh att_2 enters once
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 13200,
+    });
+    assert.equal(s.entered, false);
+
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_2",
+      mode: "live",
+      now: 14000,
+    });
+    assert.equal(s.entered, true);
+    assert.equal(s.entryCount, 1);
+    assert.equal(s.phase, "world");
+  });
+
+  it("cancels readiness on renderLost before entry and requires a new verified firstFrame", () => {
+    let s = createInitialLandingState("att_1", 0);
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 1000,
+    });
+    s = reduceLandingSession(s, {
+      type: "WORLD_RENDER_LOST",
+      attemptId: "att_1",
+      reason: "webglcontextlost",
+      now: 2000,
+    });
+    assert.equal(s.firstFrameValid, false);
+
+    s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: 2000,
+      now: 11400,
+    });
+    assert.equal(s.entered, false);
+
+    // Restored frame enters cleanly
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 12000,
+    });
+    assert.equal(s.entered, true);
+  });
+
+  it("blocks carried-over pre-entry inputs and repeat keys from completing, consumes completion once, and resumes Jongno cleanly", () => {
+    let s = createInitialLandingState("att_1", 0);
+    s = reduceLandingSession(s, {
+      type: "INPUT_DOWN_BEFORE_ENTRY",
+      inputId: "key:Enter",
+    });
+    s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
+    s = reduceLandingSession(s, {
+      type: "TICK_RESIDENT_VISIBLE",
+      deltaMs: 2000,
+      now: 11400,
+    });
+    s = reduceLandingSession(s, {
+      type: "WORLD_FIRST_FRAME",
+      attemptId: "att_1",
+      mode: "live",
+      now: 11500,
+    });
+    assert.equal(s.phase, "world");
+
+    // Carried-over key still held -> must NOT complete
+    s = reduceLandingSession(s, {
+      type: "COMPLETE_WALK",
+      inputId: "key:Enter",
+      freshInput: true,
+      isRepeat: false,
+      now: 12000,
+    });
+    assert.equal(s.phase, "world");
+
+    // Repeat key -> must NOT complete
+    s = reduceLandingSession(s, { type: "INPUT_UP", inputId: "key:Enter" });
+    s = reduceLandingSession(s, {
+      type: "COMPLETE_WALK",
+      inputId: "key:Enter",
+      freshInput: true,
+      isRepeat: true,
+      now: 12100,
+    });
+    assert.equal(s.phase, "world");
+
+    // Fresh non-repeat input -> completes once and locks next-screen action until input release
+    s = reduceLandingSession(s, {
+      type: "COMPLETE_WALK",
+      inputId: "pointer:finish",
+      freshInput: true,
+      isRepeat: false,
+      now: 12500,
+    });
+    assert.equal(s.phase, "after_walk");
+    assert.equal(s.awaitingReleaseAfterComplete, true);
+
+    // Return blocked before input release
+    s = reduceLandingSession(s, { type: "RETURN_TO_JONGNO", now: 12550 });
+    assert.equal(s.phase, "after_walk");
+
+    // Release unlocks return, which resumes live Jongno without replaying story
+    s = reduceLandingSession(s, { type: "AFTER_WALK_INPUT_RELEASED" });
+    s = reduceLandingSession(s, { type: "RETURN_TO_JONGNO", now: 13000 });
+    assert.equal(s.phase, "world");
+    assert.equal(s.entered, true);
+    assert.equal(s.entryCount, 1);
+  });
+});
