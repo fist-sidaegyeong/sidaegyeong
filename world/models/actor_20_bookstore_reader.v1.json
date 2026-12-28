@@ -1,0 +1,52 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_20_bookstore_reader",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "posture": "floor_sit_robe",
+  "title_ko": "책방에서 책 읽는 사람",
+  "summary_ko": "1926 갈색 중절모·둥근 안경·흰 두루마기 차림 책방 독서객 (사료 42529·42528 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42529",
+    "42528"
+  ],
+  "height_m": 0.97,
+  "walk_speed_mps": 0.92,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "place_bookstore"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2032,
+  "draco": true,
+  "size_bytes": 95900,
+  "size_kb": 93.65,
+  "size_mib": 0.0915,
+  "sha256": "2b736969b9d2e9b03d2b6dc70671e2e867bb1097ab1c0ac0048f362a549628c3",
+  "glb_file": "actor_20_bookstore_reader.v1.glb"
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_19_book_merchant",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "posture": "floor_sit_robe",
+  "title_ko": "책 상인",
+  "summary_ko": "1926 검은 두루마기·펼친 책 차림 책방·야시장 좌식 책 상인 (사료 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42529",
+    "36496"
+  ],
+  "height_m": 0.96,
+  "walk_speed_mps": 0.92,
+  "allow_indoor_seat": true,
+  "allowed_zones": [
+    "place_bookstore",
+    "place_night_market"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 1616,
+  "draco": true,
+  "size_bytes": 89272,
+  "size_kb": 87.18,
+  "size_mib": 0.0851,
+  "sha256": "3681cd61d3bb3d366f1c7fca5c8bab78f66bc72062ec33ff8b3d206a245bf379",
+  "glb_file": "actor_19_book_merchant.v1.glb"
+}

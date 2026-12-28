@@ -12,18 +12,26 @@ import {
 import { WORLD_BUILDING_ASSETS } from "./world-scene-catalog.ts";
 
 describe("world-npc-schedule (1926 Jongno crowd & Danseongsa audience)", () => {
-  it("registers all 14 actor GLBs with content-hash URL versions (?v=8hex)", () => {
-    assert.equal(WORLD_ACTOR_ASSETS.length, 14);
+  it("registers all 20 actor GLBs with content-hash URL versions (?v=8hex)", () => {
+    assert.equal(WORLD_ACTOR_ASSETS.length, 20);
     for (const actor of WORLD_ACTOR_ASSETS) {
       assert.match(actor.url, /^\/models\/actor_\d{2}_.+\.v1\.glb\?v=[0-9a-f]{8}$/);
       assert.ok(actor.walkSpeedMps > 0.5 && actor.walkSpeedMps < 2.0);
-      assert.ok(actor.heightM > 1.0 && actor.heightM < 2.0);
+      assert.ok(actor.heightM >= 0.85 && actor.heightM < 2.0);
     }
   });
 
-  it("enforces zero indoor seating for jige carrier and rickshaw puller", () => {
-    assert.equal(WORLD_ACTOR_ASSETS_BY_ID.actor_06_jige_carrier.allowIndoorSeat, false);
-    assert.equal(WORLD_ACTOR_ASSETS_BY_ID.actor_07_rickshaw_puller.allowIndoorSeat, false);
+  it("enforces zero indoor seating for outdoor laborers and street mat merchants", () => {
+    for (const outdoorOnlyId of [
+      "actor_06_jige_carrier",
+      "actor_07_rickshaw_puller",
+      "actor_15_brassware_merchant",
+      "actor_16_yeot_peddler",
+      "actor_17_sundries_merchant",
+      "actor_18_fruit_snack_merchant",
+    ] as const) {
+      assert.equal(WORLD_ACTOR_ASSETS_BY_ID[outdoorOnlyId].allowIndoorSeat, false);
+    }
 
     for (const seat of WORLD_NPC_SEATS) {
       const actor = WORLD_ACTOR_ASSETS_BY_ID[seat.actorId];
@@ -94,12 +102,43 @@ describe("world-npc-schedule (1926 Jongno crowd & Danseongsa audience)", () => {
       }
     }
 
-    // All 14 unique actor models are actually utilized across day + evening schedules
+    // All 20 unique actor models are actually utilized across day + evening schedules
     const usedIds = new Set([
       ...WORLD_NPC_WALKERS.map((w) => w.actorId),
       ...WORLD_NPC_SPOTS.map((s) => s.actorId),
       ...WORLD_NPC_SEATS.map((s) => s.actorId),
     ]);
-    assert.equal(usedIds.size, 14);
+    assert.equal(usedIds.size, 20);
+  });
+
+  it("places book merchant and reader inside place_bookstore and 5 merchants at evening night market", () => {
+    const dayCrowd = getActiveNpcCrowd("day");
+    const eveningCrowd = getActiveNpcCrowd("evening");
+
+    for (const crowd of [dayCrowd, eveningCrowd]) {
+      const bookstoreSpots = crowd.spots.filter((s) => s.placeId === "place_bookstore");
+      assert.ok(
+        bookstoreSpots.some((s) => s.actorId === "actor_19_book_merchant"),
+        `Expected book merchant inside place_bookstore in ${crowd.phase}`,
+      );
+      assert.ok(
+        bookstoreSpots.some((s) => s.actorId === "actor_20_bookstore_reader"),
+        `Expected bookstore reader inside place_bookstore in ${crowd.phase}`,
+      );
+    }
+
+    const nmEvening = eveningCrowd.spots.filter((s) => s.placeId === "place_night_market");
+    for (const merchantId of [
+      "actor_15_brassware_merchant",
+      "actor_16_yeot_peddler",
+      "actor_17_sundries_merchant",
+      "actor_18_fruit_snack_merchant",
+      "actor_19_book_merchant",
+    ]) {
+      assert.ok(
+        nmEvening.some((s) => s.actorId === merchantId),
+        `Expected ${merchantId} at evening place_night_market`,
+      );
+    }
   });
 });

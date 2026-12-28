@@ -1,9 +1,9 @@
-# 1926-10-01 Jongno Street Crowd NPC Pack (14 Actors) Handoff
+# 1926-10-01 Jongno Street Crowd & Merchants NPC Pack (20 Actors) Handoff
 
 ## Summary
-- **Scope**: 14 historically-grounded 1926-10-01 Jongno / Donhwamun-ro / Danseongsa pedestrian & audience NPCs (`actor_01_elderly_gat` ~ `actor_14_young_girl`).
-- **Source Basis**: Derived from the project's 1926 street people historical archive (`1926_거리_사람_사료.pdf`, National Folk Museum / National Museum of Korea archival photograph codes) and 14-character visual reference sheet.
-- **Total Payload**: 14 individual Draco-compressed GLBs (`99.2–106.5 KiB` each, **1.41 MiB total**, `1,916–2,398 tris` per actor).
+- **Scope**: 20 historically-grounded 1926-10-01 Jongno / Donhwamun-ro / Danseongsa / Night Market / Bookstore NPCs (`actor_01_elderly_gat` ~ `actor_20_bookstore_reader`).
+- **Source Basis**: Derived from the project's 1926 street people historical archive (`1926_거리_사람_사료.pdf`, National Folk Museum / National Museum of Korea archival photograph codes) and 14+6 character visual reference sheets.
+- **Total Payload**: 20 individual Draco-compressed GLBs (`85.0–107.2 KiB` each, **1.94 MiB total**, `1,616–2,464 tris` per actor).
 - **Shared Rig & Clips**:
   - 16-bone skeleton: `root`, `pelvis`, `spine`, `chest`, `neck`, `head`, `upper_arm.L/R`, `forearm.L/R`, `thigh.L/R`, `shin.L/R`, `foot.L/R`.
   - 4 looping NLA animations embedded in every GLB: `idle`, `walk`, `browse`, `sit`.
@@ -17,7 +17,9 @@ Per archival verification limits (1926 monochrome photographs):
 1. **Color Reconstruction**: Exact dye hues of durumagi, hanbok skirts/jeogori, modern dresses, and police winter/autumn dark uniforms are curated/estimated reconstructions based on monochrome tone values and 1920s textile records.
 2. **Rare & Contextual Constraints**:
    - `actor_10_modern_woman` (`양장 여성`, `entity_id: actor_modern_woman`) is capped at **≤ 1 active instance per diurnal phase** to reflect the rarity of Western-dressed Korean women on 1926 Jongno streets.
-   - `actor_06_jige_carrier` (`지게꾼`) and `actor_07_rickshaw_puller` (`인력거꾼`) have `allow_indoor_seat: false` and are restricted to outdoor streets, lumber/night-market corridors, and theater/dining-house curb drop-offs.
+   - `actor_06_jige_carrier` (`지게꾼`), `actor_07_rickshaw_puller` (`인력거꾼`), `actor_15_brassware_merchant` (`놋그릇 상인`), `actor_16_yeot_peddler` (`엿장수`), `actor_17_sundries_merchant` (`잡화 상인`), and `actor_18_fruit_snack_merchant` (`과일 과자 상인`) have `allow_indoor_seat: false` and are restricted to outdoor streets, night market mats, and plaza curb spots.
+   - `actor_19_book_merchant` (`책 상인`) staffs both the bookstore interior (`place_bookstore`) and the evening night-market books mat (`item_nightmarket_books_toys`).
+   - `actor_20_bookstore_reader` (`책방에서 책 읽는 사람`) sits quietly reading inside `place_bookstore`.
    - `actor_13_police_officer` (`순사`, `entity_id: actor_japanese_minority`) occupies the SE/NW police box posts, street patrols, and the elevated 1F East Danseongsa police inspection seat (`item_danseong_police_seat`).
    - `actor_09_gisaeng` (`기생`) is scheduled around Myeongwolgwan / Gugilgwan / Yeolbinru primarily in `evening`.
 
@@ -38,3 +40,9 @@ Per archival verification limits (1926 monochrome photographs):
 | 12 | `actor_12_male_student` | 남학생 | `actor_korean_general` | 1.66 | Yes | 42528, 28999, 43450, 47775 |
 | 13 | `actor_13_police_officer` | 순사 | `actor_japanese_minority` | 1.73 | Yes (Police Seat) | 42854 |
 | 14 | `actor_14_young_girl` | 여자아이 | `actor_korean_general` | 1.16 | Yes | 42331, 42781 |
+| 15 | `actor_15_brassware_merchant` | 놋그릇 상인 | `actor_korean_general` | 0.98 (seated) | No (Mat Stall) | 42529, 42324 |
+| 16 | `actor_16_yeot_peddler` | 엿장수 | `actor_korean_general` | 1.68 | No (Peddler) | 42329, 41776 |
+| 17 | `actor_17_sundries_merchant` | 잡화 상인 | `actor_korean_general` | 0.96 (seated) | No (Mat Stall) | 42329, 40609 |
+| 18 | `actor_18_fruit_snack_merchant` | 과일 과자 상인 | `actor_korean_general` | 0.90 (seated) | No (Mat Stall) | 42347, 37307 |
+| 19 | `actor_19_book_merchant` | 책 상인 | `actor_korean_general` | 0.96 (seated) | Yes (Bookstore/Stall) | 42529, 36496 |
+| 20 | `actor_20_bookstore_reader` | 책방에서 책 읽는 사람 | `actor_korean_general` | 0.97 (seated) | Yes (Bookstore) | 42529, 42528 |

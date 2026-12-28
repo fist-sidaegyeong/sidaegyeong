@@ -34,7 +34,13 @@ export type NpcActorId =
   | "actor_11_female_student"
   | "actor_12_male_student"
   | "actor_13_police_officer"
-  | "actor_14_young_girl";
+  | "actor_14_young_girl"
+  | "actor_15_brassware_merchant"
+  | "actor_16_yeot_peddler"
+  | "actor_17_sundries_merchant"
+  | "actor_18_fruit_snack_merchant"
+  | "actor_19_book_merchant"
+  | "actor_20_bookstore_reader";
 
 export type NpcAnimationClip = "idle" | "walk" | "browse" | "sit";
 
@@ -280,6 +286,66 @@ const RAW_WORLD_ACTOR_ASSETS: readonly Omit<
     allowIndoorSeat: true,
     sourceRefs: ["42331", "42781"],
   },
+  {
+    id: "actor_15_brassware_merchant",
+    entity_id: "actor_korean_general",
+    label_ko: "놋그릇 상인",
+    url: "/models/actor_15_brassware_merchant.v1.glb",
+    heightM: 0.98,
+    walkSpeedMps: 0.85,
+    allowIndoorSeat: false,
+    sourceRefs: ["42529", "42324"],
+  },
+  {
+    id: "actor_16_yeot_peddler",
+    entity_id: "actor_korean_general",
+    label_ko: "엿장수",
+    url: "/models/actor_16_yeot_peddler.v1.glb",
+    heightM: 1.68,
+    walkSpeedMps: 0.98,
+    allowIndoorSeat: false,
+    sourceRefs: ["42329", "41776"],
+  },
+  {
+    id: "actor_17_sundries_merchant",
+    entity_id: "actor_korean_general",
+    label_ko: "잡화 상인",
+    url: "/models/actor_17_sundries_merchant.v1.glb",
+    heightM: 0.96,
+    walkSpeedMps: 0.9,
+    allowIndoorSeat: false,
+    sourceRefs: ["42329", "40609"],
+  },
+  {
+    id: "actor_18_fruit_snack_merchant",
+    entity_id: "actor_korean_general",
+    label_ko: "과일 과자 상인",
+    url: "/models/actor_18_fruit_snack_merchant.v1.glb",
+    heightM: 0.9,
+    walkSpeedMps: 0.88,
+    allowIndoorSeat: false,
+    sourceRefs: ["42347", "37307"],
+  },
+  {
+    id: "actor_19_book_merchant",
+    entity_id: "actor_korean_general",
+    label_ko: "책 상인",
+    url: "/models/actor_19_book_merchant.v1.glb",
+    heightM: 0.96,
+    walkSpeedMps: 0.92,
+    allowIndoorSeat: true,
+    sourceRefs: ["42529", "36496"],
+  },
+  {
+    id: "actor_20_bookstore_reader",
+    entity_id: "actor_korean_general",
+    label_ko: "책방에서 책 읽는 사람",
+    url: "/models/actor_20_bookstore_reader.v1.glb",
+    heightM: 0.97,
+    walkSpeedMps: 0.92,
+    allowIndoorSeat: true,
+    sourceRefs: ["42529", "42528"],
+  },
 ];
 
 export const WORLD_ACTOR_ASSETS: readonly WorldActorAsset[] =
@@ -411,6 +477,17 @@ export const WORLD_NPC_WALKERS: readonly NpcWalkerSpec[] = [
     direction: 1,
     laneOffsetM: 0.45,
     animOffset: 0.31,
+  },
+  {
+    id: "walk_js_yeot_peddler_01",
+    actorId: "actor_16_yeot_peddler",
+    routeId: "jongno_south_sidewalk",
+    phases: ["day"],
+    initialProgress: 0.36,
+    direction: -1,
+    laneOffsetM: -0.7,
+    speedScale: 0.9,
+    animOffset: 0.17,
   },
 
   // Jongno North Sidewalk (Unnamed shops -> Jeongok goods -> Boksu dye -> Auto shops)
@@ -570,8 +647,31 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     animOffset: 0.72,
     noteKo: "책방 앞 보도에서 서적 탐색",
   },
+  // Bookstore Interior (floor y_local = 0.14): book merchant beside counter & quiet reader on west mat
+  {
+    id: "spot_bookstore_interior_book_merchant",
+    actorId: "actor_19_book_merchant",
+    placeId: "place_bookstore",
+    phases: ["day", "evening"],
+    clip: "browse",
+    localPosition: [0.35, 0.14, 2.45],
+    localRotationYRad: Math.PI,
+    animOffset: 0.12,
+    noteKo: "책방 실내 카운터 옆 좌식 책 상인",
+  },
+  {
+    id: "spot_bookstore_interior_reader",
+    actorId: "actor_20_bookstore_reader",
+    placeId: "place_bookstore",
+    phases: ["day", "evening"],
+    clip: "idle",
+    localPosition: [-2.05, 0.14, 1.45],
+    localRotationYRad: Math.PI * 0.72,
+    animOffset: 0.37,
+    noteKo: "책방 실내 서편에서 책 읽는 손님",
+  },
 
-  // Geumseongjong shop (front faces -Z local, focusLocal z=-5.2)
+  // Geumseongjong shop (front faces -Z local, focusLocal z=-5.2) + daytime street mat merchants
   {
     id: "spot_geumseongjong_elderly",
     actorId: "actor_01_elderly_gat",
@@ -582,6 +682,28 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     localRotationYRad: 0.1,
     animOffset: 0.33,
     noteKo: "금성종 상점 진열대 구경",
+  },
+  {
+    id: "spot_geumseongjong_brassware_day",
+    actorId: "actor_15_brassware_merchant",
+    placeId: "place_geumseongjong_shop",
+    phases: ["day"],
+    clip: "idle",
+    localPosition: [3.2, 0, -5.65],
+    localRotationYRad: Math.PI,
+    animOffset: 0.22,
+    noteKo: "낮 종로 남측 상점가 앞 놋그릇 상인",
+  },
+  {
+    id: "spot_geumseongjong_sundries_day",
+    actorId: "actor_17_sundries_merchant",
+    placeId: "place_geumseongjong_shop",
+    phases: ["day"],
+    clip: "browse",
+    localPosition: [-3.4, 0, -5.65],
+    localRotationYRad: Math.PI,
+    animOffset: 0.54,
+    noteKo: "낮 종로 남측 상점가 앞 잡화 상인",
   },
 
   // Police boxes (SE & NW)
@@ -770,15 +892,70 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     noteKo: "목재상 앞 목재 확인 노동자",
   },
 
-  // Night Market (place_night_market: active mostly in evening!)
+  // Night Market (place_night_market: 5 mat-stall merchants matched to GLB nodes + evening shoppers!)
+  {
+    id: "spot_night_market_brassware_merchant",
+    actorId: "actor_15_brassware_merchant",
+    placeId: "place_night_market",
+    phases: ["evening"],
+    clip: "idle",
+    localPosition: [-3.6, 0, -1.05],
+    localRotationYRad: 0.05,
+    animOffset: 0.08,
+    noteKo: "종로 야시장 놋그릇 좌판(item_nightmarket_brassware) 놋그릇 상인",
+  },
+  {
+    id: "spot_night_market_sundries_merchant",
+    actorId: "actor_17_sundries_merchant",
+    placeId: "place_night_market",
+    phases: ["evening"],
+    clip: "browse",
+    localPosition: [-0.45, 0, -1.05],
+    localRotationYRad: 0.08,
+    animOffset: 0.31,
+    noteKo: "종로 야시장 잡화 좌판(item_nightmarket_mat_stall) 잡화 상인",
+  },
+  {
+    id: "spot_night_market_book_merchant",
+    actorId: "actor_19_book_merchant",
+    placeId: "place_night_market",
+    phases: ["evening"],
+    clip: "browse",
+    localPosition: [3.6, 0, -1.05],
+    localRotationYRad: -0.06,
+    animOffset: 0.52,
+    noteKo: "종로 야시장 서적 좌판(item_nightmarket_books_toys) 책 상인",
+  },
+  {
+    id: "spot_night_market_yeot_peddler",
+    actorId: "actor_16_yeot_peddler",
+    placeId: "place_night_market",
+    phases: ["evening"],
+    clip: "browse",
+    localPosition: [7.4, 0, 0.35],
+    localRotationYRad: -0.35,
+    animOffset: 0.19,
+    noteKo: "종로 야시장 동편(item_street_yeot_vendor) 엿장수",
+  },
+  {
+    id: "spot_night_market_fruit_merchant",
+    actorId: "actor_18_fruit_snack_merchant",
+    placeId: "place_night_market",
+    phases: ["evening"],
+    clip: "browse",
+    localPosition: [-7.1, 0, -0.95],
+    localRotationYRad: 0.12,
+    animOffset: 0.67,
+    noteKo: "종로 야시장 서편 과일·과자 좌판 상인",
+  },
   {
     id: "spot_night_market_hanbok",
     actorId: "actor_08_hanbok_woman",
     placeId: "place_night_market",
     phases: ["evening"],
     clip: "browse",
-    localPosition: [-2.1, 0, -2.25],
-    localRotationYRad: 0.12,
+    localPosition: [-2.1, 0, 2.25],
+    localRotationYRad: Math.PI + 0.12,
     animOffset: 0.14,
     noteKo: "종로 야시장 노점 물건 구경",
   },
@@ -788,8 +965,8 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     placeId: "place_night_market",
     phases: ["evening"],
     clip: "browse",
-    localPosition: [-1.15, 0, -2.3],
-    localRotationYRad: -0.1,
+    localPosition: [-1.15, 0, 2.3],
+    localRotationYRad: Math.PI - 0.1,
     animOffset: 0.44,
     noteKo: "야시장 노점 앞 여자아이",
   },
@@ -799,8 +976,8 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     placeId: "place_night_market",
     phases: ["evening"],
     clip: "browse",
-    localPosition: [2.0, 0, -2.15],
-    localRotationYRad: -0.18,
+    localPosition: [2.0, 0, 2.15],
+    localRotationYRad: Math.PI - 0.18,
     animOffset: 0.66,
     noteKo: "야시장 먹거리 노점 구경",
   },
@@ -810,7 +987,7 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     placeId: "place_night_market",
     phases: ["evening"],
     clip: "browse",
-    localPosition: [1.4, 0, 2.3],
+    localPosition: [4.8, 0, 2.3],
     localRotationYRad: Math.PI + 0.15,
     animOffset: 0.82,
     noteKo: "야시장 남쪽 좌판 구경",
@@ -821,7 +998,7 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     placeId: "place_night_market",
     phases: ["evening"],
     clip: "idle",
-    localPosition: [-3.4, 0, 2.1],
+    localPosition: [-5.4, 0, 2.2],
     localRotationYRad: Math.PI - 0.35,
     animOffset: 0.25,
     noteKo: "야시장 가장자리 대기 지게꾼",
@@ -917,6 +1094,28 @@ export const WORLD_NPC_SPOTS: readonly NpcSpotSpec[] = [
     localRotationYRad: Math.PI * 0.65,
     animOffset: 0.36,
     noteKo: "단성사 광장 서편 대기 인력거꾼",
+  },
+  {
+    id: "spot_danseongsa_plaza_fruit_merchant",
+    actorId: "actor_18_fruit_snack_merchant",
+    placeId: "place_danseongsa",
+    phases: ["day", "evening"],
+    clip: "browse",
+    localPosition: [6.8, 0, 15.6],
+    localRotationYRad: -Math.PI * 0.35,
+    animOffset: 0.48,
+    noteKo: "단성사 앞 광장 동편 과일·과자 상인",
+  },
+  {
+    id: "spot_danseongsa_plaza_yeot_peddler",
+    actorId: "actor_16_yeot_peddler",
+    placeId: "place_danseongsa",
+    phases: ["day"],
+    clip: "browse",
+    localPosition: [-5.6, 0, 15.5],
+    localRotationYRad: Math.PI * 0.35,
+    animOffset: 0.27,
+    noteKo: "단성사 앞 광장 낮 엿장수",
   },
 ];
 

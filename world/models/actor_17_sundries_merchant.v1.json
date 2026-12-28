@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_17_sundries_merchant",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "posture": "floor_sit_cross_legged",
+  "title_ko": "잡화 상인",
+  "summary_ko": "1926 흰 머릿수건·흰 바지저고리 양반다리 좌식 잡화 상인 (사료 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42329",
+    "40609"
+  ],
+  "height_m": 0.96,
+  "walk_speed_mps": 0.9,
+  "allow_indoor_seat": false,
+  "allowed_zones": [
+    "place_night_market",
+    "place_geumseongjong_shop"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2088,
+  "draco": true,
+  "size_bytes": 87080,
+  "size_kb": 85.04,
+  "size_mib": 0.083,
+  "sha256": "bf1940c02898146d1d66ec7d3e7dbf9a61e038dc82fdb20009d63184960d116f",
+  "glb_file": "actor_17_sundries_merchant.v1.glb"
+}

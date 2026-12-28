@@ -1,0 +1,54 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_16_yeot_peddler",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "posture": "standing",
+  "title_ko": "엿장수",
+  "summary_ko": "1926 상투·흰 바지저고리·목걸이 엿판과 엿가위 차림 엿장수 (사료 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42329",
+    "41776"
+  ],
+  "height_m": 1.68,
+  "walk_speed_mps": 0.98,
+  "allow_indoor_seat": false,
+  "allowed_zones": [
+    "place_night_market",
+    "jongno_street",
+    "place_danseongsa_plaza"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 2464,
+  "draco": true,
+  "size_bytes": 109792,
+  "size_kb": 107.22,
+  "size_mib": 0.1047,
+  "sha256": "e0d19b8041b2b9dd46bef4f40d8e6041b7e23c592ac87c2e3967385b3a436aff",
+  "glb_file": "actor_16_yeot_peddler.v1.glb"
+}

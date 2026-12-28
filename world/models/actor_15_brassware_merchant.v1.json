@@ -1,0 +1,53 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "id": "actor_15_brassware_merchant",
+  "entity_id": "actor_korean_general",
+  "kind": "actor",
+  "posture": "floor_sit_robe",
+  "title_ko": "놋그릇 상인",
+  "summary_ko": "1926 종로 야시장·좌판 갓과 흰 두루마기 차림 좌식 놋그릇 상인 (사료 기반, 색상 추정)",
+  "era_variant": "1926",
+  "evidence_grade": "curated_or_estimated",
+  "source_refs": [
+    "42529",
+    "42324"
+  ],
+  "height_m": 0.98,
+  "walk_speed_mps": 0.85,
+  "allow_indoor_seat": false,
+  "allowed_zones": [
+    "place_night_market",
+    "jongno_street"
+  ],
+  "skeleton_bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upper_arm.L",
+    "forearm.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+  ],
+  "animations": [
+    "idle",
+    "walk",
+    "browse",
+    "sit"
+  ],
+  "triangles": 1740,
+  "draco": true,
+  "size_bytes": 87552,
+  "size_kb": 85.5,
+  "size_mib": 0.0835,
+  "sha256": "10d581f6aca04fdea588fe6177fc6b7921b6c6744bb7b17ef45d73b6022b35dc",
+  "glb_file": "actor_15_brassware_merchant.v1.glb"
+}
