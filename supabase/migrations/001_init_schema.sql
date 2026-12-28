@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.entities (
   entity_id TEXT PRIMARY KEY
     CHECK (
       entity_id ~ '^[a-z][a-z0-9_]*$'
-      AND entity_id NOT LIKE '%__%'
+      AND strpos(entity_id, '__') = 0
       AND entity_id ~ '^(place_|item_|bg_|infra_|zone_|actor_)'
     ),
   kind TEXT NOT NULL
@@ -53,7 +53,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_entities_ontology_uri
 -- 2. rag_sources: Unified whitelist & 5-way governance state machine
 CREATE TABLE IF NOT EXISTS public.rag_sources (
   source_id TEXT PRIMARY KEY
-    CHECK (source_id ~ '^src_[a-z0-9_]+$' AND source_id NOT LIKE '%__%'),
+    CHECK (source_id ~ '^src_[a-z0-9_]+$' AND strpos(source_id, '__') = 0),
   title TEXT NOT NULL,
   archive_name TEXT NOT NULL,
   catalog_id TEXT,
@@ -107,7 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_public_media_entity_type
 -- 4. placements: 3D scene instances (supports multiple copies of one entity_id)
 CREATE TABLE IF NOT EXISTS public.placements (
   placement_id TEXT PRIMARY KEY
-    CHECK (placement_id ~ '^[a-z][a-z0-9_]*(__i_[a-z0-9_]+)?$'),
+    CHECK (placement_id ~ '^[a-z][a-z0-9_]*(__v_[a-z0-9_]+)?(__i_[a-z0-9_]+)?$'),
   entity_id TEXT NOT NULL REFERENCES public.entities (entity_id) ON DELETE CASCADE,
   place_id TEXT REFERENCES public.entities (entity_id) ON DELETE SET NULL,
   scene_id TEXT NOT NULL DEFAULT 'seoul_danseongsa_1926_10_01',
