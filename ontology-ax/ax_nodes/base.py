@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+import os
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 ExecutionBackend = Literal["local_symbolic", "virtual_llm", "live_llm"]
@@ -175,6 +176,7 @@ class NodeContextPacket:
     block_id: str = ""
     block_uri: str = ""
     backend_overrides: Dict[str, ExecutionBackend] = field(default_factory=dict)
+    default_llm_backend: Optional[ExecutionBackend] = None
     stage_outputs: Dict[str, Any] = field(default_factory=dict)
     stage_traces: List[Any] = field(default_factory=list)
     prompt_envelopes: List[Dict[str, Any]] = field(default_factory=list)
@@ -183,9 +185,16 @@ class NodeContextPacket:
 
     def resolve_backend(self, stage_id: str) -> ExecutionBackend:
         spec = STAGE_REGISTRY[stage_id]
-        requested = self.backend_overrides.get(stage_id, spec.default_backend)
+        if stage_id in self.backend_overrides:
+            requested = self.backend_overrides[stage_id]
+        else:
+            env_default = (self.default_llm_backend or os.environ.get("HSO_DEFAULT_LLM_BACKEND", "")).strip()
+            if env_default in ("local_symbolic", "virtual_llm", "live_llm") and spec.default_backend != "local_symbolic":
+                requested = env_default  # type: ignore[assignment]
+            else:
+                requested = spec.default_backend
         if requested not in spec.allowed_backends:
-            # Guardrail stages (3, 4, 5, 8, 9) are hard-locked to local_symbolic
+            # Guardrail stages (1, 3, 4, 5, 8, 9) are hard-locked to local_symbolic
             return spec.default_backend
         return requested
 

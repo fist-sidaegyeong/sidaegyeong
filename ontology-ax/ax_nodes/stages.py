@@ -86,6 +86,8 @@ class Stage2EntityExtractionExecutor(BaseStageExecutor):
             constraints={"zero_invention": True, "primary_sources_only": True},
             output_schema={"title": "EntityExtractionSummary", "type": "object"},
             local_resolver=_local,
+            model_override=ctx.request.llm_model,
+            strict_live_llm=ctx.request.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -196,6 +198,8 @@ class Stage6GeneralizationExecutor(BaseStageExecutor):
             constraints={"era_ref_year": s5["era_info"]["ref_year"], "require_disclosure_badge": True},
             output_schema=StructureGeneralizationOutput.model_json_schema(),
             local_resolver=lambda: self.engine.node_03_structure_generalization(req.era, geo, placement),
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -225,6 +229,8 @@ class Stage7aTerrainInfraExecutor(BaseStageExecutor):
             constraints={"block_id": s5["block_id"], "map_grounded": True},
             output_schema=GeographyTerrainOutput.model_json_schema(),
             local_resolver=lambda: s5.get("geo_preview") or self.engine.node_01_geography_terrain(req.space_id, req.era),
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -271,6 +277,8 @@ class Stage7bBuildingsInteriorsExecutor(BaseStageExecutor):
                 },
             },
             local_resolver=_local,
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -327,6 +335,8 @@ class Stage7cObjectsActorsEnvExecutor(BaseStageExecutor):
                 },
             },
             local_resolver=_local,
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())
@@ -368,6 +378,8 @@ class Stage7dFunctionBindingExecutor(BaseStageExecutor):
             },
             output_schema=FunctionInteractionOutput.model_json_schema(),
             local_resolver=lambda: self.engine.node_09_function_interaction(objects, placement, geo, req.era),
+            model_override=req.llm_model,
+            strict_live_llm=req.strict_live_llm,
         )
         if env:
             ctx.prompt_envelopes.append(env.to_summary_dict())

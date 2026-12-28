@@ -106,6 +106,14 @@ class BlueprintRequest(BaseModel):
         default_factory=dict,
         description="Optional per-stage backend mode override (local_symbolic | virtual_llm | live_llm). Guardrail stages 3/4/5/8/9 stay local_symbolic.",
     )
+    llm_model: Optional[str] = Field(
+        None,
+        description="Optional Gemini model ID override for live_llm stages (defaults to GEMINI_MODEL env or gemini-4-hydrogen).",
+    )
+    strict_live_llm: bool = Field(
+        False,
+        description="If true, live_llm stages raise an error instead of falling back to local_symbolic when API key is missing or Gemini fails.",
+    )
     injected_test_violations: List[Dict[str, Any]] = Field(
         default_factory=list,
         description="Optional synthetic violation payloads for live SHACL/integration negative testing.",
