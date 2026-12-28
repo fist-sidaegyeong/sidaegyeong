@@ -42,6 +42,7 @@ import {
   type WorldPlacementItem,
 } from "../../types/sidaegyeong.ts";
 import { CutsceneOverlay } from "./CutsceneOverlay.tsx";
+import { EyeWakeOverlay } from "./EyeWakeOverlay.tsx";
 import { HistoricalMapModal } from "./HistoricalMapModal.tsx";
 import type { PlacementModelStatus } from "./PlacementMesh.tsx";
 import type { VerifiedFirstFrameInfo } from "./WorldCanvas.tsx";
@@ -160,6 +161,8 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   } | null>(null);
 
   const [parentEntered, setParentEntered] = useState(!isEmbedded);
+  const [eyeWakeNonce, setEyeWakeNonce] = useState(0);
+  const initialDirectWakeFiredRef = useRef(false);
 
   const consumedFocusRef = useRef<string | null>(null);
   const refreshedGlbIdsRef = useRef<Set<string>>(new Set());
@@ -214,16 +217,20 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
   const handleSelectMapZone = useCallback(
     (zone: WorldZoneId) => {
+      const leavingJongnoForGgc = zone === "ggc" && activeZone !== "ggc";
       setIsMapOpen(false);
       setSelected(null);
       setActiveCutscene(null);
       if (zone === "ggc") {
+        if (leavingJongnoForGgc) {
+          setEyeWakeNonce((n) => n + 1);
+        }
         moveCameraTo(GGC_PLAZA_PRESET);
       } else {
         moveCameraTo(DANSEONGSA_FRONT_PRESET);
       }
     },
-    [moveCameraTo],
+    [activeZone, moveCameraTo],
   );
 
   const postToParent = useCallback(
@@ -254,7 +261,10 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       if (!data || typeof data !== "object" || data.attemptId !== attemptId) {
         return;
       }
-      if (data.type === "parent:entered" || data.type === "parent:resume") {
+      if (data.type === "parent:entered") {
+        setParentEntered(true);
+        setEyeWakeNonce((n) => n + 1);
+      } else if (data.type === "parent:resume") {
         setParentEntered(true);
       }
     };
@@ -664,6 +674,13 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
   const sceneReady =
     coreAssetsSettled && essentialAssetsLoaded && manifestStatus !== "loading";
+
+  // Trigger the waking-up eye-blink transition on direct /world first arrival once Stage 0 is ready.
+  useEffect(() => {
+    if (isEmbedded || !sceneReady || initialDirectWakeFiredRef.current) return;
+    initialDirectWakeFiredRef.current = true;
+    setEyeWakeNonce((n) => n + 1);
+  }, [isEmbedded, sceneReady]);
 
   const handleFirstFrameVerified = useCallback(
     (info: VerifiedFirstFrameInfo) => {
@@ -1218,6 +1235,11 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
       <CutsceneOverlay
         cutscene={activeCutscene}
         onClose={() => setActiveCutscene(null)}
+      />
+
+      <EyeWakeOverlay
+        wakeNonce={eyeWakeNonce}
+        holdClosed={isEmbedded && !parentEntered}
       />
     </div>
   );
