@@ -65,7 +65,7 @@ export const PILOT_BOOK_CARD_FIXTURE: EntityCardResponse = {
       ui_badge: "sidaegyeong_insight",
       citations: [
         {
-          source_id: "src_emuseum_PS0100202500100000100000",
+          source_id: "src_emuseum_ps0100202500100000100000",
           archive_name: "대한민국역사박물관",
           title: "님의 침묵",
           year_label: "1926",
@@ -106,7 +106,7 @@ export const PILOT_CHAT_Q_AUTHOR_FIXTURE: ChatResponse = {
       ui_badge: "sidaegyeong_insight",
       citations: [
         {
-          source_id: "src_emuseum_PS0100202500100000100000",
+          source_id: "src_emuseum_ps0100202500100000100000",
           archive_name: "대한민국역사박물관",
           title: "님의 침묵",
           year_label: "1926",
@@ -143,7 +143,7 @@ export const PILOT_CHAT_Q_SOLD_FIXTURE: ChatResponse = {
     },
   ],
   rejected_citations_count: 0,
-  excluded_irrelevant_sources: ["src_emuseum_PS0100202500100000100000"],
+  excluded_irrelevant_sources: ["src_emuseum_ps0100202500100000100000"],
 };
 
 /** Fallback fixture when Gemini is unavailable (preserves valid saved card & citations). */

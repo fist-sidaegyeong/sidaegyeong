@@ -155,8 +155,11 @@ export interface WorldPlacementItem {
   label_ko: string;
   scene_date: string;
   era_variant: string;
+  /** World position in Three.js coordinates (+X=East, +Y=Up, +Z=South, meters). */
   position: Vec3;
+  /** Euler rotation in degrees (matches `placements.rotation_json`; R3F converts to radians). */
   rotation: Vec3;
+  /** Scale multiplier (default `{x:1, y:1, z:1}`). */
   scale: Vec3;
   interactive: boolean;
   display_role: "exhibit_prop" | "confirmed_site";

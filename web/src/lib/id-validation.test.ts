@@ -43,9 +43,10 @@ describe("PR #8 canonical ID & date validators", () => {
     }
   });
 
-  it("validates placement IDs with optional __i_ instance suffix", () => {
+  it("validates placement IDs with optional __v_ variant and __i_ instance suffixes", () => {
     assert.equal(isValidPlacementId("item_book_nim"), true);
     assert.equal(isValidPlacementId("item_book_nim__i_01"), true);
+    assert.equal(isValidPlacementId("item_book_nim__v_1926__i_01"), true);
     assert.equal(isValidPlacementId("item_book_nim__i_01.001"), false);
     assert.equal(isValidPlacementId("item_book_nim__p_cover"), false);
   });
@@ -116,5 +117,22 @@ describe("UI badge mapping & pilot fixtures consistency", () => {
     assert.equal(PILOT_CHAT_Q_SOLD_FIXTURE.mode, "insufficient_evidence");
     assert.equal(PILOT_CHAT_Q_SOLD_FIXTURE.archive_answer.length, 0);
     assert.equal(PILOT_CHAT_Q_SOLD_FIXTURE.general_context[0].ui_badge, "gemini_tmi");
+
+    // Verify all fixture IDs strictly pass PR #8 canonical & placement validators
+    assert.equal(isValidCanonicalId(placement.entity_id), true);
+    assert.equal(isValidPlacementId(placement.placement_id), true);
+    for (const fact of PILOT_BOOK_CARD_FIXTURE.facts) {
+      for (const c of fact.citations) {
+        assert.equal(isValidCanonicalId(c.source_id), true, `invalid source_id: ${c.source_id}`);
+      }
+    }
+    for (const seg of PILOT_CHAT_Q_AUTHOR_FIXTURE.archive_answer) {
+      for (const c of seg.citations) {
+        assert.equal(isValidCanonicalId(c.source_id), true, `invalid source_id: ${c.source_id}`);
+      }
+    }
+    for (const srcId of PILOT_CHAT_Q_SOLD_FIXTURE.excluded_irrelevant_sources ?? []) {
+      assert.equal(isValidCanonicalId(srcId), true, `invalid excluded source_id: ${srcId}`);
+    }
   });
 });

@@ -30,21 +30,18 @@ export function isValidCanonicalId(id: string): boolean {
   return VALID_ID_PREFIXES.some((prefix) => id.startsWith(prefix));
 }
 
-/** Validates a placement ID (`<entity_id>` or `<entity_id>__i_<slug>`). */
+/** Validates a placement ID (`<entity_id>`, optional `__v_<variant>`, optional `__i_<slug>`). */
 export function isValidPlacementId(placementId: string): boolean {
   if (!placementId || placementId.includes(".")) return false;
-  const parts = placementId.split("__i_");
-  if (parts.length === 1) {
-    return isValidCanonicalId(parts[0]);
-  }
-  if (parts.length === 2) {
-    return (
-      isValidCanonicalId(parts[0]) &&
-      /^[a-z0-9][a-z0-9_]*$/.test(parts[1]) &&
-      !parts[1].includes("__")
-    );
-  }
-  return false;
+  const match = placementId.match(
+    /^([a-z][a-z0-9_]*?)(?:__v_([a-z0-9][a-z0-9_]*?))?(?:__i_([a-z0-9][a-z0-9_]*))?$/,
+  );
+  if (!match) return false;
+  const [, baseId, variantSlug, instanceSlug] = match;
+  if (!isValidCanonicalId(baseId)) return false;
+  if (variantSlug && variantSlug.includes("__")) return false;
+  if (instanceSlug && instanceSlug.includes("__")) return false;
+  return true;
 }
 
 /** Validates ISO date string (YYYY-MM-DD), e.g., `1926-10-01`. */
@@ -131,7 +128,7 @@ export function resolveGlbNodeSelection(
 
   // Name fallback when extras are absent
   const stripped = clickedName.replace(/\.\d+$/, "");
-  const withoutPartOrMeta = stripped.split(/__(?:p|m|v)_/)[0];
+  const withoutPartOrMeta = stripped.split(/__(?:p|m)_/)[0];
   const baseEntityId = withoutPartOrMeta.split("__")[0];
   if (!isValidCanonicalId(baseEntityId)) return null;
 
