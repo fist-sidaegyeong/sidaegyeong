@@ -1,0 +1,233 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix hso:  <https://w3id.org/hso/core#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ==============================================================================
+# SHACL PREFIX DECLARATION FOR SPARQL CONSTRAINTS
+# ==============================================================================
+hso:Prefixes a owl:Ontology ;
+    sh:declare [
+        sh:prefix "hso" ;
+        sh:namespace "https://w3id.org/hso/core#"^^xsd:anyURI ;
+    ] , [
+        sh:prefix "xsd" ;
+        sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ;
+    ] , [
+        sh:prefix "rdfs" ;
+        sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ;
+    ] .
+
+# ==============================================================================
+# 1. BUILT STRUCTURE & SPATIAL ENTITY SHAPE
+# ==============================================================================
+hso:BuiltStructureShape a sh:NodeShape ;
+    sh:targetClass hso:BuiltStructure ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "Every BuiltStructure must have at least one rdfs:label." ;
+    ] ;
+    sh:property [
+        sh:path hso:hasEpistemicStatus ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class hso:EpistemicStatus ;
+        sh:message "Every BuiltStructure must declare exactly one hso:hasEpistemicStatus." ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Temporal inversion error: validFrom ({$vf}) must be <= validTo ({$vt})." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?vf ?vt WHERE {
+                $this hso:validFrom ?vf ;
+                      hso:validTo ?vt .
+                FILTER (?vf > ?vt)
+            }
+        """ ;
+    ] .
+
+# ==============================================================================
+# 2. DISCLOSURE MANDATE FOR GENERALIZED / ESTIMATED ENTITIES
+#    (Works together with OWL 2 RL inferred class hso:RequiresDisclosureEntity!)
+# ==============================================================================
+hso:DisclosureMandateShape a sh:NodeShape ;
+    sh:targetClass hso:RequiresDisclosureEntity ;
+    sh:property [
+        sh:path hso:disclosureLabel ;
+        sh:minCount 1 ;
+        sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
+        sh:minLength 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Generalized or Estimated entity MUST declare a non-empty hso:disclosureLabel (e.g. '추정', '일반화 추정')." ;
+    ] .
+
+hso:GeneralizedAnalogyShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:hasEpistemicStatus ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Entity with epistemicStatus=Generalized MUST specify hso:analogyRationale." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hso:hasEpistemicStatus hso:Generalized .
+                FILTER NOT EXISTS { $this hso:analogyRationale ?r . }
+            }
+        """ ;
+    ] .
+
+# ==============================================================================
+# 3. ANACHRONISM PREVENTION SHAPE (Temporal Validity vs Target Scene Date)
+# ==============================================================================
+hso:NoAnachronismInSceneShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:placedInScene ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Anachronism detected: entity validFrom ({?vf}) is AFTER target scene date ({?sceneDate})." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?vf ?sceneDate WHERE {
+                $this hso:placedInScene ?scene ;
+                      hso:validFrom ?vf .
+                ?scene hso:targetDateTime ?dt .
+                BIND (SUBSTR(STR(?dt), 1, 10) AS ?sceneDate)
+                FILTER (STR(?vf) > ?sceneDate)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Anachronism detected: entity validTo ({?vt}) is BEFORE target scene date ({?sceneDate}) (already gone/ceased)." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?vt ?sceneDate WHERE {
+                $this hso:placedInScene ?scene ;
+                      hso:validTo ?vt .
+                ?scene hso:targetDateTime ?dt .
+                BIND (SUBSTR(STR(?dt), 1, 10) AS ?sceneDate)
+                FILTER (STR(?vt) < ?sceneDate)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Prohibited entity placed in scene: epistemicStatus is hso:Prohibited." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hso:placedInScene ?scene ;
+                      hso:hasEpistemicStatus hso:Prohibited .
+            }
+        """ ;
+    ] .
+
+# ==============================================================================
+# 4. UNKNOWN DATE PLACEHOLDER MISUSE PREVENTION (e.g. 1910-1945 unknown glass plates)
+# ==============================================================================
+hso:UnknownDateMisuseShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:supportedBy ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Epistemic Violation: Confirmed entity relies ONLY on UnknownPlaceholderRange source(s)." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hso:hasEpistemicStatus hso:Confirmed ;
+                      hso:supportedBy ?src .
+                ?src hso:hasDateSemantics hso:UnknownPlaceholderRange .
+                FILTER NOT EXISTS {
+                    $this hso:supportedBy ?goodSrc .
+                    ?goodSrc hso:hasDateSemantics ?sem .
+                    FILTER (?sem != hso:UnknownPlaceholderRange)
+                }
+            }
+        """ ;
+    ] .
+
+# ==============================================================================
+# 5. SPATIAL BOUNDARY DISCIPLINE (Walkable Block Radius vs Horizon Landmarks)
+# ==============================================================================
+hso:WalkableBoundaryShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:placedInScene ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Spatial Boundary Violation: entity distance ({?dist}m) exceeds half-diagonal of target block ({?limit}m) but is marked walkable." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?dist ?limit WHERE {
+                $this hso:placedInScene ?scene ;
+                      hso:renderZone "walkable" ;
+                      hso:distanceFromCenterM ?dist .
+                ?scene hso:locatedIn ?block .
+                ?block hso:blockSizeM ?size .
+                BIND (?size * 0.75 AS ?limit)
+                FILTER (?dist > ?limit)
+            }
+        """ ;
+    ] .
+
+# ==============================================================================
+# 6. LICENSE & ETHICS GOVERNANCE GATE (KOGL Type 4 ND & Real Person PII)
+# ==============================================================================
+hso:LicenseDerivativeGateShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:supportedBy ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "License Violation: Derivative 3D texture modification is prohibited on KOGL Type 4 or CC BY-NC source ({?src})." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?src WHERE {
+                $this hso:usesDerivative3DTexture true ;
+                      hso:supportedBy ?src .
+                ?src hso:hasLicensePolicy ?pol .
+                ?pol hso:allowsDerivative false .
+            }
+        """ ;
+    ] .
+
+hso:PrivacyPIIGateShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:exposesRealPersonPII ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Ethics/Privacy Violation: Public scene entity must not expose real historical individual's name or face (PII)." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hso:exposesRealPersonPII true .
+            }
+        """ ;
+    ] .
+
+# ==============================================================================
+# 7. HISTORICAL SOURCE COMPLETENESS SHAPE
+# ==============================================================================
+hso:HistoricalSourceShape a sh:NodeShape ;
+    sh:targetClass hso:HistoricalSource ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "HistoricalSource must have a label/title." ;
+    ] ;
+    sh:property [
+        sh:path hso:hasDateSemantics ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "HistoricalSource must explicitly declare hso:hasDateSemantics (capture vs publication vs unknown)." ;
+    ] ;
+    sh:property [
+        sh:path hso:hasLicensePolicy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "HistoricalSource must declare hso:hasLicensePolicy." ;
+    ] .

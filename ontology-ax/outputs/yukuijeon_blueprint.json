@@ -1,0 +1,566 @@
+{
+  "schema_version": "HSO-Blueprint-1.0",
+  "space_id": "yukuijeon_1790_block",
+  "space_label": "운종가 육의전 150×150m (1790년 범용성 검증 공간)",
+  "era_id": "late_joseon",
+  "era_label": "조선 후기 (18세기 말 한양 일반화 모형)",
+  "era_ref_year": 1790,
+  "block_size_m": 150.0,
+  "cultural_context": "late_joseon_hanyang_sijeon",
+  "verification_certificate": {
+    "overall_passed": true,
+    "w3c_shacl_conforms": true,
+    "owl2_rl_kg_inferred_triples": 11553,
+    "owl2_rl_scene_inferred_triples": 1652,
+    "active_exclusion_constraints": 1,
+    "violation_count": 0,
+    "remediation_applied": false
+  },
+  "remediation_applied": false,
+  "remediation_log": [],
+  "execution_trace": [
+    {
+      "stage": 1,
+      "node_id": 1,
+      "node_name": "지리·지형 API",
+      "duration_ms": 59.79,
+      "status": "ok",
+      "summary": "블록 '운종가 육의전 150×150m (1790년 범용성 검증 공간)' (150.0m), 인프라 1건, 위상 0건"
+    },
+    {
+      "stage": 1,
+      "node_id": 10,
+      "node_name": "환경 API",
+      "duration_ms": 0.01,
+      "status": "ok",
+      "summary": "권역=late_joseon_hanyang_sijeon, 일반화 환경 프로파일 생성"
+    },
+    {
+      "stage": 2,
+      "node_id": 2,
+      "node_name": "건축물 배치 API",
+      "duration_ms": 74.36,
+      "status": "ok",
+      "summary": "총 1필지 (내부재현 1, 외부전용 0, 원경 0, 사료공백디폴트 0)"
+    },
+    {
+      "stage": 2,
+      "node_id": 3,
+      "node_name": "구조물 일반화 API",
+      "duration_ms": 2.96,
+      "status": "ok",
+      "summary": "일반화 1건 (사료공백 자동채움 0건)"
+    },
+    {
+      "stage": 3,
+      "node_id": 4,
+      "node_name": "건축물 외관 API",
+      "duration_ms": 0.01,
+      "status": "ok",
+      "summary": "외관 스펙 1동 생성"
+    },
+    {
+      "stage": 3,
+      "node_id": 5,
+      "node_name": "내부 공간 API",
+      "duration_ms": 2851.45,
+      "status": "ok",
+      "summary": "내부 재현 1동 및 건물 세팅별 허용 객체 카탈로그 산출"
+    },
+    {
+      "stage": 3,
+      "node_id": 6,
+      "node_name": "객체 구성 API",
+      "duration_ms": 2953.03,
+      "status": "ok",
+      "summary": "배치 객체 2건 (빈자리 0건), 시대배제 0건, 범위이탈 거절 0건"
+    },
+    {
+      "stage": 3,
+      "node_id": 7,
+      "node_name": "인물 API",
+      "duration_ms": 33.17,
+      "status": "ok",
+      "summary": "인물/계층 집단 1건 생성"
+    },
+    {
+      "stage": 3,
+      "node_id": 8,
+      "node_name": "행동·이동 API",
+      "duration_ms": 32.98,
+      "status": "ok",
+      "summary": "보행경로 1건, 제도규칙 0건, 전차통계 0건"
+    },
+    {
+      "stage": 3,
+      "node_id": 9,
+      "node_name": "Function API",
+      "duration_ms": 4.7,
+      "status": "ok",
+      "summary": "상호작용 정보 표시 카드 2건 바인딩"
+    },
+    {
+      "stage": 4,
+      "node_id": 11,
+      "node_name": "고증 검증 API",
+      "duration_ms": 1235.78,
+      "status": "ok",
+      "summary": "SHACL=True, 위반 0건, 배제규칙 1건, 추론트리플 +1652"
+    },
+    {
+      "stage": 4,
+      "node_id": 12,
+      "node_name": "통합 검증 API",
+      "duration_ms": 0.04,
+      "status": "ok",
+      "summary": "통합정합=True (공간=True, 객체범위=True, 권역=True, 윤리/라이선스=True)"
+    },
+    {
+      "stage": 5,
+      "node_id": 13,
+      "node_name": "블루프린트 생성 API",
+      "duration_ms": 0.0,
+      "status": "ok",
+      "summary": "블루프린트 컴파일 완료 (검증통과=True, 진입가능 1동, 상호작용 카드 2건)"
+    }
+  ],
+  "geography": {
+    "block_id": "yukuijeon_1790_block",
+    "block_uri": "https://w3id.org/hso/resource/space/yukuijeon_1790_block",
+    "block_label": "운종가 육의전 150×150m (1790년 범용성 검증 공간)",
+    "block_size_m": 150.0,
+    "cultural_context": "late_joseon_hanyang_sijeon",
+    "traffic_side": "unregulated",
+    "signboard_direction": "TTB",
+    "parent_district": "한성부(한양, 조선 후기)",
+    "infrastructure": [
+      {
+        "id": "road_unjongga_1790",
+        "uri": "https://w3id.org/hso/resource/infra/road_unjongga_1790",
+        "kind": "Road",
+        "label": "운종가 대로 (황토 흙길·배수로)",
+        "x": 0.0,
+        "y": 0.0,
+        "width_m": 18.0,
+        "depth_m": 150.0,
+        "orientation_deg": 0.0,
+        "surface_material": "비포장 황토길, 전차·전신주 없음",
+        "wkt_footprint": "POLYGON((-9.0 -75.0, 9.0 -75.0, 9.0 75.0, -9.0 75.0, -9.0 -75.0))",
+        "provenance": {
+          "epistemic_status": "Confirmed",
+          "tier": "L1",
+          "confidence_score": 0.9,
+          "requires_disclosure": false,
+          "disclosure_badge": null,
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ],
+    "topology_links": []
+  },
+  "buildings": {
+    "total_footprints": 1,
+    "enterable_ids": [
+      "yukuijeon_sijeon_haengnang"
+    ],
+    "exterior_only_ids": [],
+    "horizon_landmark_ids": [],
+    "evidence_gap_default_ids": [],
+    "buildings": [
+      {
+        "id": "yukuijeon_sijeon_haengnang",
+        "uri": "https://w3id.org/hso/resource/building/yukuijeon_sijeon_haengnang",
+        "label": "육의전 시전 행랑 (선전·면포전)",
+        "building_role": "sijeon_haengnang",
+        "render_zone": "walkable",
+        "is_enterable": true,
+        "is_evidence_gap_default": false,
+        "user_overridden": false,
+        "x": 15.0,
+        "y": 18.0,
+        "width_m": 36.0,
+        "depth_m": 8.0,
+        "height_m": 5.2,
+        "orientation_deg": 0.0,
+        "distance_from_center_m": 23.4,
+        "faces_road": "road_unjongga_1790",
+        "archetype_uri": "https://w3id.org/hso/resource/archetype/late_joseon_sijeon_haengnang_1790",
+        "wkt_footprint": "POLYGON((-3.0 14.0, 33.0 14.0, 33.0 22.0, -3.0 22.0, -3.0 14.0))",
+        "valid_from": "1700-01-01",
+        "valid_to": "1898-12-31",
+        "raw_facade_spec": {
+          "roof": "기와 행랑",
+          "entrance": "판문 개방 좌판",
+          "lighting": "청사초롱·기름등잔(전등 없음)"
+        },
+        "raw_interior_spec": {
+          "rooms": [
+            "비단·면포 진열 마루",
+            "안방/창고"
+          ]
+        },
+        "override_note": null,
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.84,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정",
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "generalization": {
+    "generalized_count": 1,
+    "evidence_gap_filled_count": 0,
+    "items": [
+      {
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "building_label": "육의전 시전 행랑 (선전·면포전)",
+        "building_role": "sijeon_haengnang",
+        "is_evidence_gap_fill": false,
+        "transferable": true,
+        "archetype_label": "18세기 말 한양 육의전 시전 행랑",
+        "variance_bounds": {
+          "stories": [
+            1,
+            2
+          ],
+          "height_m": [
+            4.0,
+            5.2,
+            6.8
+          ],
+          "roof": "기와 우진각/맞배",
+          "facade_materials": [
+            "목조 기둥",
+            "판문(여닫이 널문)",
+            "좌판 평상"
+          ],
+          "cultural_context": "late_joseon_hanyang_sijeon",
+          "era_range": [
+            1750,
+            1850
+          ]
+        },
+        "default_template": {
+          "archetype": "late_joseon_sijeon_haengnang_1790",
+          "stories": 1,
+          "facade": {
+            "roof": "기와 행랑",
+            "entrance": "판문 개방 좌판",
+            "lighting": "청사초롱·기름등잔"
+          },
+          "interior": {
+            "rooms": [
+              "비단·면포 진열 마루",
+              "창고"
+            ],
+            "circulation": "좌판 → 마루"
+          },
+          "allowed_object_categories": [
+            "EverydayItem",
+            "Furniture"
+          ]
+        },
+        "checked_conditions": {
+          "cultural_context_match": true,
+          "temporal_proximity": true,
+          "no_discontinuity_barrier": true,
+          "archetype_matched": true,
+          "variance_bounds_extracted": true
+        },
+        "blocking_reasons": [],
+        "analogy_rationale": "동시대(1800→1790, Δ10년) 동일 권역(late_joseon_hanyang_sijeon) 유형 '18세기 말 한양 육의전 시전 행랑'에서 변이 범위 추출",
+        "disclosure_badge": "일반화 추정"
+      }
+    ]
+  },
+  "exteriors": {
+    "exteriors": [
+      {
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "building_label": "육의전 시전 행랑 (선전·면포전)",
+        "building_role": "sijeon_haengnang",
+        "roof": "기와 행랑",
+        "walls": null,
+        "windows": null,
+        "entrance": "판문 개방 좌판",
+        "signboards": [],
+        "lighting": "청사초롱·기름등잔(전등 없음)",
+        "setback_m": null,
+        "extra": {},
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.84,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정",
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "interiors": {
+    "enterable_count": 1,
+    "interiors": [
+      {
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "building_label": "육의전 시전 행랑 (선전·면포전)",
+        "building_role": "sijeon_haengnang",
+        "rooms": [
+          "비단·면포 진열 마루",
+          "안방/창고"
+        ],
+        "circulation": null,
+        "wall_finish": null,
+        "epistemic_note": null,
+        "allowed_object_scope_roles": [
+          "sijeon_haengnang"
+        ],
+        "allowed_object_catalog": [
+          {
+            "id": "obj_sangpyeong_tongbo",
+            "label": "상평통보 엽전 꾸러미 & 비단 필",
+            "category": "EverydayItem",
+            "allowed_roles": [
+              "sijeon_haengnang"
+            ],
+            "price_text": null,
+            "epistemic_status": "Confirmed",
+            "disclosure_badge": null
+          },
+          {
+            "id": "obj_sijeon_measure",
+            "label": "포백척(布帛尺)과 목제 저울",
+            "category": "EverydayItem",
+            "allowed_roles": [
+              "sijeon_haengnang"
+            ],
+            "price_text": null,
+            "epistemic_status": "Generalized",
+            "disclosure_badge": "일반화 추정"
+          }
+        ],
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.84,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정",
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "objects": {
+    "placed_count": 2,
+    "absent_slot_count": 0,
+    "objects": [
+      {
+        "id": "obj_sangpyeong_tongbo",
+        "uri": "https://w3id.org/hso/resource/object/obj_sangpyeong_tongbo",
+        "label": "상평통보 엽전 꾸러미 & 비단 필",
+        "category": "EverydayItem",
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "building_label": "육의전 시전 행랑 (선전·면포전)",
+        "building_role": "sijeon_haengnang",
+        "allowed_roles": [
+          "sijeon_haengnang"
+        ],
+        "price_text": null,
+        "is_absent_slot": false,
+        "user_customized": false,
+        "valid_from": "1678-01-01",
+        "valid_to": "1894-12-31",
+        "provenance": {
+          "epistemic_status": "Confirmed",
+          "tier": "L1",
+          "confidence_score": 0.95,
+          "requires_disclosure": false,
+          "disclosure_badge": null,
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      },
+      {
+        "id": "obj_sijeon_measure",
+        "uri": "https://w3id.org/hso/resource/object/obj_sijeon_measure",
+        "label": "포백척(布帛尺)과 목제 저울",
+        "category": "EverydayItem",
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "building_label": "육의전 시전 행랑 (선전·면포전)",
+        "building_role": "sijeon_haengnang",
+        "allowed_roles": [
+          "sijeon_haengnang"
+        ],
+        "price_text": null,
+        "is_absent_slot": false,
+        "user_customized": false,
+        "valid_from": "1700-01-01",
+        "valid_to": "1898-12-31",
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.82,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정",
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ],
+    "rejected_object_overrides": [],
+    "temporally_excluded_objects": []
+  },
+  "actors": {
+    "actors": [
+      {
+        "id": "yukuijeon_merchants",
+        "label": "조선 시전 상인·양반·보부상·가마꾼",
+        "kind": "DemographicGroup",
+        "location_id": "yukuijeon_1790_block",
+        "population_ratio": 1.0,
+        "roles": [],
+        "costume_norm": "갓·도포·저고리·치마·짚신·미투리 (양복·고무신·전등 없음)",
+        "provenance": {
+          "epistemic_status": "Confirmed",
+          "tier": "L1",
+          "confidence_score": 0.92,
+          "requires_disclosure": false,
+          "disclosure_badge": null,
+          "source_ids": [
+            "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "traffic_rule": "unregulated",
+    "pedestrian_routes": [
+      {
+        "route_id": "route_road_unjongga_1790",
+        "corridor": "운종가 대로 (황토 흙길·배수로)",
+        "kind": "Road",
+        "flow_rule": "자유 보행"
+      }
+    ],
+    "transit_hub_stats": [],
+    "regulatory_rules": [],
+    "space_activities": [
+      {
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "building_label": "육의전 시전 행랑 (선전·면포전)",
+        "role": "sijeon_haengnang",
+        "enterable": true,
+        "typical_behavior": "내부 진입·열람·상호작용 가능"
+      }
+    ]
+  },
+  "functions": {
+    "total_interactive_items": 2,
+    "cards": [
+      {
+        "target_id": "obj_sangpyeong_tongbo",
+        "target_label": "상평통보 엽전 꾸러미 & 비단 필",
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "category": "EverydayItem",
+        "interaction_type": "inspect_artifact",
+        "display_title": "상평통보 엽전 꾸러미 & 비단 필",
+        "historical_info": "18세기 말 한양 육의전 상평통보 화폐 거래 및 비단·면포 시전 물가 해설",
+        "price_context": null,
+        "epistemic_tier": "L1",
+        "disclosure_badge": null,
+        "source_ids": [
+          "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+        ]
+      },
+      {
+        "target_id": "obj_sijeon_measure",
+        "target_label": "포백척(布帛尺)과 목제 저울",
+        "building_id": "yukuijeon_sijeon_haengnang",
+        "category": "EverydayItem",
+        "interaction_type": "inspect_artifact",
+        "display_title": "포백척(布帛尺)과 목제 저울",
+        "historical_info": "시전에서 옷감 길이를 재던 조선 후기 포백척 및 도량형 설명",
+        "price_context": null,
+        "epistemic_tier": "L2",
+        "disclosure_badge": "일반화 추정",
+        "source_ids": [
+          "1790년(정조 14년) 한양 운종가 육의전 시전 행랑 고증 모델 (범용성 검증용)"
+        ]
+      }
+    ]
+  },
+  "environment": {
+    "era_label": "조선 후기 (18세기 말 한양 일반화 모형)",
+    "cultural_context": "late_joseon_hanyang_sijeon",
+    "lighting_profile": "자연광 및 청사초롱·기름등잔 (전기 가로등·전등 전면 부재)",
+    "surface_profile": "비포장 황토 대로 및 자연 배수로 (전차·전신주 전면 부재)",
+    "climate_baseline": {
+      "mode": "generalized_canonical_model",
+      "note": "특정 일시·날씨 종속 없이 시대·권역 대표 환경 프로파일 적용"
+    },
+    "district_contrast_note": "개항 이전 조선 후기 도성 상업가(육의전 시전 행랑) 일반화 환경"
+  },
+  "historical_verification": {
+    "passed": true,
+    "shacl_conforms": true,
+    "owl_rl_inferred_triples": 1652,
+    "violations": [],
+    "warnings": [],
+    "active_exclusions": [
+      {
+        "id": "ex_electricity_1790",
+        "label": "전등·전차·양복·고무신 (1790년 조선 후기 금지)",
+        "category": "not_yet_existed",
+        "reason": "개항 이전 근대 문물 전면 금지",
+        "inherited_from": "hanyang_1790"
+      }
+    ],
+    "evidence_gaps_noted": 0
+  },
+  "integration_verification": {
+    "passed": true,
+    "spatial_consistent": true,
+    "object_scope_consistent": true,
+    "context_consistent": true,
+    "license_pii_consistent": true,
+    "errors": [],
+    "warnings": [],
+    "inferred_spatial_relations": []
+  }
+}

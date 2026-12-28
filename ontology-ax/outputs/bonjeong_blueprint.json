@@ -1,0 +1,891 @@
+{
+  "schema_version": "HSO-Blueprint-1.0",
+  "space_id": "bonjeong_150m_block",
+  "space_label": "본정·조선은행 앞 150×150m 비교 공간",
+  "era_id": "1920s_mid",
+  "era_label": "1920년대 중반 (1926 기준 일반화 모형)",
+  "era_ref_year": 1926,
+  "block_size_m": 150.0,
+  "cultural_context": "colonial_japanese_commercial_namchon",
+  "verification_certificate": {
+    "overall_passed": true,
+    "w3c_shacl_conforms": true,
+    "owl2_rl_kg_inferred_triples": 11553,
+    "owl2_rl_scene_inferred_triples": 1680,
+    "active_exclusion_constraints": 7,
+    "violation_count": 0,
+    "remediation_applied": false
+  },
+  "remediation_applied": false,
+  "remediation_log": [],
+  "execution_trace": [
+    {
+      "stage": 1,
+      "node_id": 1,
+      "node_name": "지리·지형 API",
+      "duration_ms": 84.84,
+      "status": "ok",
+      "summary": "블록 '본정·조선은행 앞 150×150m 비교 공간' (150.0m), 인프라 1건, 위상 0건"
+    },
+    {
+      "stage": 1,
+      "node_id": 10,
+      "node_name": "환경 API",
+      "duration_ms": 0.01,
+      "status": "ok",
+      "summary": "권역=colonial_japanese_commercial_namchon, 일반화 환경 프로파일 생성"
+    },
+    {
+      "stage": 2,
+      "node_id": 2,
+      "node_name": "건축물 배치 API",
+      "duration_ms": 143.16,
+      "status": "ok",
+      "summary": "총 3필지 (내부재현 1, 외부전용 2, 원경 0, 사료공백디폴트 1)"
+    },
+    {
+      "stage": 2,
+      "node_id": 3,
+      "node_name": "구조물 일반화 API",
+      "duration_ms": 2.98,
+      "status": "ok",
+      "summary": "일반화 2건 (사료공백 자동채움 1건)"
+    },
+    {
+      "stage": 3,
+      "node_id": 4,
+      "node_name": "건축물 외관 API",
+      "duration_ms": 0.02,
+      "status": "ok",
+      "summary": "외관 스펙 3동 생성"
+    },
+    {
+      "stage": 3,
+      "node_id": 5,
+      "node_name": "내부 공간 API",
+      "duration_ms": 2864.08,
+      "status": "ok",
+      "summary": "내부 재현 1동 및 건물 세팅별 허용 객체 카탈로그 산출"
+    },
+    {
+      "stage": 3,
+      "node_id": 6,
+      "node_name": "객체 구성 API",
+      "duration_ms": 2876.68,
+      "status": "ok",
+      "summary": "배치 객체 1건 (빈자리 0건), 시대배제 0건, 범위이탈 거절 0건"
+    },
+    {
+      "stage": 3,
+      "node_id": 7,
+      "node_name": "인물 API",
+      "duration_ms": 28.99,
+      "status": "ok",
+      "summary": "인물/계층 집단 1건 생성"
+    },
+    {
+      "stage": 3,
+      "node_id": 8,
+      "node_name": "행동·이동 API",
+      "duration_ms": 877.57,
+      "status": "ok",
+      "summary": "보행경로 1건, 제도규칙 2건, 전차통계 8건"
+    },
+    {
+      "stage": 3,
+      "node_id": 9,
+      "node_name": "Function API",
+      "duration_ms": 4.31,
+      "status": "ok",
+      "summary": "상호작용 정보 표시 카드 1건 바인딩"
+    },
+    {
+      "stage": 4,
+      "node_id": 11,
+      "node_name": "고증 검증 API",
+      "duration_ms": 1237.88,
+      "status": "ok",
+      "summary": "SHACL=True, 위반 0건, 배제규칙 7건, 추론트리플 +1680"
+    },
+    {
+      "stage": 4,
+      "node_id": 12,
+      "node_name": "통합 검증 API",
+      "duration_ms": 0.04,
+      "status": "ok",
+      "summary": "통합정합=True (공간=True, 객체범위=True, 권역=True, 윤리/라이선스=True)"
+    },
+    {
+      "stage": 5,
+      "node_id": 13,
+      "node_name": "블루프린트 생성 API",
+      "duration_ms": 0.0,
+      "status": "ok",
+      "summary": "블루프린트 컴파일 완료 (검증통과=True, 진입가능 1동, 상호작용 카드 1건)"
+    }
+  ],
+  "geography": {
+    "block_id": "bonjeong_150m_block",
+    "block_uri": "https://w3id.org/hso/resource/space/bonjeong_150m_block",
+    "block_label": "본정·조선은행 앞 150×150m 비교 공간",
+    "block_size_m": 150.0,
+    "cultural_context": "colonial_japanese_commercial_namchon",
+    "traffic_side": "left",
+    "signboard_direction": "RTL",
+    "parent_district": "본정·남대문통 조선은행 앞 (남촌 일본인 중심 상권)",
+    "infrastructure": [
+      {
+        "id": "road_namdaemuntong_bonjeong",
+        "uri": "https://w3id.org/hso/resource/infra/road_namdaemuntong_bonjeong",
+        "kind": "Road",
+        "label": "남대문통(폭 27.3m·보도·가로수) 및 본정통(폭 5.8~7.3m)",
+        "x": 0.0,
+        "y": 0.0,
+        "width_m": 27.3,
+        "depth_m": 150.0,
+        "orientation_deg": 0.0,
+        "surface_material": "정비된 보도·가로수·밝은 가로등·전차 교차 광장",
+        "wkt_footprint": "POLYGON((-13.65 -75.0, 13.65 -75.0, 13.65 75.0, -13.65 75.0, -13.65 -75.0))",
+        "provenance": {
+          "epistemic_status": "Confirmed",
+          "tier": "L1",
+          "confidence_score": 0.94,
+          "requires_disclosure": false,
+          "disclosure_badge": null,
+          "source_ids": [
+            "info:ndljp/pid/1454624"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ],
+    "topology_links": []
+  },
+  "buildings": {
+    "total_footprints": 3,
+    "enterable_ids": [
+      "bonjeong_shop_row"
+    ],
+    "exterior_only_ids": [
+      "bank_of_chosen_1912",
+      "unknown_lot_bonjeong_01"
+    ],
+    "horizon_landmark_ids": [],
+    "evidence_gap_default_ids": [
+      "unknown_lot_bonjeong_01"
+    ],
+    "buildings": [
+      {
+        "id": "bonjeong_shop_row",
+        "uri": "https://w3id.org/hso/resource/building/bonjeong_shop_row",
+        "label": "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "building_role": "japanese_shop",
+        "render_zone": "walkable",
+        "is_enterable": true,
+        "is_evidence_gap_default": false,
+        "user_overridden": false,
+        "x": 22.0,
+        "y": -18.0,
+        "width_m": 28.0,
+        "depth_m": 10.0,
+        "height_m": 9.5,
+        "orientation_deg": 0.0,
+        "distance_from_center_m": 28.4,
+        "faces_road": "road_namdaemuntong_bonjeong",
+        "archetype_uri": "https://w3id.org/hso/resource/archetype/japanese_brick_shop_namchon_1920s",
+        "wkt_footprint": "POLYGON((8.0 -23.0, 36.0 -23.0, 36.0 -13.0, 8.0 -13.0, 8.0 -23.0))",
+        "valid_from": "1915-01-01",
+        "valid_to": "1945-08-15",
+        "raw_facade_spec": {
+          "style": "적벽돌·목조 2층 쇼윈도 상점",
+          "lighting": "종로보다 월등히 밝은 상점가 조명"
+        },
+        "raw_interior_spec": {
+          "rooms": [
+            "유리 쇼윈도 진열실",
+            "다다미 계산 공간",
+            "2층 창고"
+          ]
+        },
+        "override_note": null,
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.82,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정 (남촌 본정 상점가 사진·야간경관 연구 기반)",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      },
+      {
+        "id": "bank_of_chosen_1912",
+        "uri": "https://w3id.org/hso/resource/building/bank_of_chosen_1912",
+        "label": "조선은행 본점 (석조 르네상스 양식)",
+        "building_role": "bank",
+        "render_zone": "exterior_only",
+        "is_enterable": false,
+        "is_evidence_gap_default": false,
+        "user_overridden": false,
+        "x": -25.0,
+        "y": 30.0,
+        "width_m": 45.0,
+        "depth_m": 30.0,
+        "height_m": 18.0,
+        "orientation_deg": 0.0,
+        "distance_from_center_m": 39.1,
+        "faces_road": "road_namdaemuntong_bonjeong",
+        "archetype_uri": "https://w3id.org/hso/resource/archetype/japanese_brick_shop_namchon_1920s",
+        "wkt_footprint": "POLYGON((-47.5 15.0, -2.5 15.0, -2.5 45.0, -47.5 45.0, -47.5 15.0))",
+        "valid_from": "1912-01-01",
+        "valid_to": "1945-08-15",
+        "raw_facade_spec": {
+          "style": "화강석 네오르네상스",
+          "lighting": "광장 밝은 가로등"
+        },
+        "raw_interior_spec": null,
+        "override_note": null,
+        "provenance": {
+          "epistemic_status": "Confirmed",
+          "tier": "L1",
+          "confidence_score": 0.96,
+          "requires_disclosure": false,
+          "disclosure_badge": null,
+          "source_ids": [
+            "H-TRNS-67483-785"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      },
+      {
+        "id": "unknown_lot_bonjeong_01",
+        "uri": "https://w3id.org/hso/resource/building/unknown_lot_bonjeong_01",
+        "label": "본정통 미상 필지 (지도상 확인·업종 공백)",
+        "building_role": "unknown_commercial_lot",
+        "render_zone": "exterior_only",
+        "is_enterable": false,
+        "is_evidence_gap_default": true,
+        "user_overridden": false,
+        "x": 22.0,
+        "y": 12.0,
+        "width_m": 12.0,
+        "depth_m": 10.0,
+        "height_m": 9.0,
+        "orientation_deg": 0.0,
+        "distance_from_center_m": 25.1,
+        "faces_road": "road_namdaemuntong_bonjeong",
+        "archetype_uri": "https://w3id.org/hso/resource/archetype/japanese_brick_shop_namchon_1920s",
+        "wkt_footprint": "POLYGON((16.0 7.0, 28.0 7.0, 28.0 17.0, 16.0 17.0, 16.0 7.0))",
+        "valid_from": "1915-01-01",
+        "valid_to": "1945-08-15",
+        "raw_facade_spec": {},
+        "raw_interior_spec": null,
+        "override_note": null,
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.75,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정 (남촌 본정 일본식 상가 디폴트)",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)",
+            "H-TRNS-67483-785"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "generalization": {
+    "generalized_count": 2,
+    "evidence_gap_filled_count": 1,
+    "items": [
+      {
+        "building_id": "bonjeong_shop_row",
+        "building_label": "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "building_role": "japanese_shop",
+        "is_evidence_gap_fill": false,
+        "transferable": true,
+        "archetype_label": "1920년대 남촌(본정) 일본식 2~3층 연와·마치야 상점",
+        "variance_bounds": {
+          "stories": [
+            2,
+            3
+          ],
+          "height_m": [
+            7.0,
+            9.5,
+            13.0
+          ],
+          "roof": "일식 기와/평지붕",
+          "facade_materials": [
+            "적벽돌",
+            "석재 몰딩",
+            "대형 쇼윈도",
+            "밝은 가스등/아크등 가로등"
+          ],
+          "cultural_context": "colonial_japanese_commercial_namchon",
+          "era_range": [
+            1915,
+            1938
+          ]
+        },
+        "default_template": {
+          "archetype": "japanese_brick_shop_namchon_1920s",
+          "stories": 2,
+          "facade": {
+            "roof": "일식 기와/평지붕",
+            "walls": "적벽돌·대형 쇼윈도",
+            "lighting": "밝은 상점가 가로등"
+          },
+          "interior": {
+            "rooms": [
+              "쇼윈도 진열실",
+              "다다미 계산 공간"
+            ],
+            "circulation": "입구 → 진열실"
+          },
+          "allowed_object_categories": [
+            "EverydayItem",
+            "Furniture"
+          ]
+        },
+        "checked_conditions": {
+          "cultural_context_match": true,
+          "temporal_proximity": true,
+          "no_discontinuity_barrier": true,
+          "archetype_matched": true,
+          "variance_bounds_extracted": true
+        },
+        "blocking_reasons": [],
+        "analogy_rationale": "동시대(1926→1926, Δ0년) 동일 권역(colonial_japanese_commercial_namchon) 유형 '1920년대 남촌(본정) 일본식 2~3층 연와·마치야 상점'에서 변이 범위 추출",
+        "disclosure_badge": "일반화 추정 (남촌 본정 상점가 사진·야간경관 연구 기반)"
+      },
+      {
+        "building_id": "unknown_lot_bonjeong_01",
+        "building_label": "본정통 미상 필지 (지도상 확인·업종 공백)",
+        "building_role": "unknown_commercial_lot",
+        "is_evidence_gap_fill": true,
+        "transferable": true,
+        "archetype_label": "1920년대 남촌(본정) 일본식 2~3층 연와·마치야 상점",
+        "variance_bounds": {
+          "stories": [
+            2,
+            3
+          ],
+          "height_m": [
+            7.0,
+            9.5,
+            13.0
+          ],
+          "roof": "일식 기와/평지붕",
+          "facade_materials": [
+            "적벽돌",
+            "석재 몰딩",
+            "대형 쇼윈도",
+            "밝은 가스등/아크등 가로등"
+          ],
+          "cultural_context": "colonial_japanese_commercial_namchon",
+          "era_range": [
+            1915,
+            1938
+          ]
+        },
+        "default_template": {
+          "archetype": "japanese_brick_shop_namchon_1920s",
+          "stories": 2,
+          "facade": {
+            "roof": "일식 기와/평지붕 (디폴트)",
+            "walls": "적벽돌·쇼윈도",
+            "signboards": [
+              "일반 상점 (우→좌, 상호 미단정)"
+            ]
+          },
+          "interior": {
+            "rooms": [
+              "전면 점포 공간",
+              "후면 창고/내실"
+            ],
+            "circulation": "도로 출입구 → 점포"
+          },
+          "allowed_object_categories": [
+            "EverydayItem",
+            "Furniture"
+          ]
+        },
+        "checked_conditions": {
+          "cultural_context_match": true,
+          "temporal_proximity": true,
+          "no_discontinuity_barrier": true,
+          "archetype_matched": true,
+          "variance_bounds_extracted": true
+        },
+        "blocking_reasons": [],
+        "analogy_rationale": "지도 필지 확인·업종 사료 공백 → '1920년대 남촌(본정) 일본식 2~3층 연와·마치야 상점' 유형으로 보편 디폴트(unknown_commercial_lot) 구축",
+        "disclosure_badge": "일반화 추정 (남촌 본정 일본식 상가 디폴트)"
+      }
+    ]
+  },
+  "exteriors": {
+    "exteriors": [
+      {
+        "building_id": "bonjeong_shop_row",
+        "building_label": "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "building_role": "japanese_shop",
+        "roof": null,
+        "walls": null,
+        "windows": null,
+        "entrance": null,
+        "signboards": [],
+        "lighting": "종로보다 월등히 밝은 상점가 조명",
+        "setback_m": null,
+        "extra": {
+          "style": "적벽돌·목조 2층 쇼윈도 상점"
+        },
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.82,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정 (남촌 본정 상점가 사진·야간경관 연구 기반)",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      },
+      {
+        "building_id": "bank_of_chosen_1912",
+        "building_label": "조선은행 본점 (석조 르네상스 양식)",
+        "building_role": "bank",
+        "roof": null,
+        "walls": null,
+        "windows": null,
+        "entrance": null,
+        "signboards": [],
+        "lighting": "광장 밝은 가로등",
+        "setback_m": null,
+        "extra": {
+          "style": "화강석 네오르네상스"
+        },
+        "provenance": {
+          "epistemic_status": "Confirmed",
+          "tier": "L1",
+          "confidence_score": 0.96,
+          "requires_disclosure": false,
+          "disclosure_badge": null,
+          "source_ids": [
+            "H-TRNS-67483-785"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      },
+      {
+        "building_id": "unknown_lot_bonjeong_01",
+        "building_label": "본정통 미상 필지 (지도상 확인·업종 공백)",
+        "building_role": "unknown_commercial_lot",
+        "roof": "일식 기와/평지붕 (디폴트)",
+        "walls": "적벽돌·쇼윈도",
+        "windows": null,
+        "entrance": null,
+        "signboards": [
+          "일반 상점 (우→좌, 상호 미단정)"
+        ],
+        "lighting": null,
+        "setback_m": null,
+        "extra": {},
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.75,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정 (남촌 본정 일본식 상가 디폴트)",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)",
+            "H-TRNS-67483-785"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "interiors": {
+    "enterable_count": 1,
+    "interiors": [
+      {
+        "building_id": "bonjeong_shop_row",
+        "building_label": "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "building_role": "japanese_shop",
+        "rooms": [
+          "유리 쇼윈도 진열실",
+          "다다미 계산 공간",
+          "2층 창고"
+        ],
+        "circulation": null,
+        "wall_finish": null,
+        "epistemic_note": null,
+        "allowed_object_scope_roles": [
+          "japanese_shop"
+        ],
+        "allowed_object_catalog": [
+          {
+            "id": "obj_bonjeong_porcelain",
+            "label": "본정 잡화점 일제 양품·시계 진열품",
+            "category": "EverydayItem",
+            "allowed_roles": [
+              "japanese_shop"
+            ],
+            "price_text": null,
+            "epistemic_status": "Generalized",
+            "disclosure_badge": "일반화 추정"
+          }
+        ],
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.82,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정 (남촌 본정 상점가 사진·야간경관 연구 기반)",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "objects": {
+    "placed_count": 1,
+    "absent_slot_count": 0,
+    "objects": [
+      {
+        "id": "obj_bonjeong_porcelain",
+        "uri": "https://w3id.org/hso/resource/object/obj_bonjeong_porcelain",
+        "label": "본정 잡화점 일제 양품·시계 진열품",
+        "category": "EverydayItem",
+        "building_id": "bonjeong_shop_row",
+        "building_label": "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "building_role": "japanese_shop",
+        "allowed_roles": [
+          "japanese_shop"
+        ],
+        "price_text": null,
+        "is_absent_slot": false,
+        "user_customized": false,
+        "valid_from": "1915-01-01",
+        "valid_to": "1945-08-15",
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.8,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ],
+    "rejected_object_overrides": [],
+    "temporally_excluded_objects": []
+  },
+  "actors": {
+    "actors": [
+      {
+        "id": "namchon_crowd",
+        "label": "남촌 본정 행인 (일본인 상인·거주민 다수 + 구경 온 조선인 학생·여성)",
+        "kind": "DemographicGroup",
+        "location_id": "bonjeong_150m_block",
+        "population_ratio": 0.7,
+        "roles": [],
+        "costume_norm": "기모노·양복 다수, 구경 온 조선인 한복·학생복 혼재",
+        "provenance": {
+          "epistemic_status": "Generalized",
+          "tier": "L2",
+          "confidence_score": 0.72,
+          "requires_disclosure": true,
+          "disclosure_badge": "일반화 추정",
+          "source_ids": [
+            "1926 단성사 네거리 고증 기준 (2026-12-26)"
+          ],
+          "texture_derivative_allowed": true,
+          "commercial_allowed": true,
+          "warnings": []
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "traffic_rule": "left",
+    "pedestrian_routes": [
+      {
+        "route_id": "route_road_namdaemuntong_bonjeong",
+        "corridor": "남대문통(폭 27.3m·보도·가로수) 및 본정통(폭 5.8~7.3m)",
+        "kind": "Road",
+        "flow_rule": "left 통행"
+      }
+    ],
+    "transit_hub_stats": [
+      {
+        "stop": "전차 승하차 조사: 黃橋 (1925-10-03)",
+        "survey": {
+          "point": "黃橋",
+          "hours_counted": "18",
+          "trams_passed": "414",
+          "boarded": "736",
+          "alighted": "583",
+          "through_passengers": "5244",
+          "total": "6563"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 孔德里 (1925-10-03)",
+        "survey": {
+          "point": "孔德里",
+          "hours_counted": "18",
+          "trams_passed": "234",
+          "boarded": "238",
+          "alighted": "231",
+          "through_passengers": "2121",
+          "total": "2590"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 花園町 (1925-10-02)",
+        "survey": {
+          "point": "花園町",
+          "hours_counted": "18",
+          "trams_passed": "752",
+          "boarded": "842",
+          "alighted": "599",
+          "through_passengers": "7060",
+          "total": "8501"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 古市町 (1925-10-02)",
+        "survey": {
+          "point": "古市町",
+          "hours_counted": "18",
+          "trams_passed": "899",
+          "boarded": "1199",
+          "alighted": "1045",
+          "through_passengers": "20048",
+          "total": "22292"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 西小門 (1925-10-03)",
+        "survey": {
+          "point": "西小門",
+          "hours_counted": "18",
+          "trams_passed": "584",
+          "boarded": "792",
+          "alighted": "681",
+          "through_passengers": "6372",
+          "total": "7845"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 阿峴 (1925-10-03)",
+        "survey": {
+          "point": "阿峴",
+          "hours_counted": "18",
+          "trams_passed": "234",
+          "boarded": "124",
+          "alighted": "174",
+          "through_passengers": "3228",
+          "total": "3526"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 朝鮮銀行前 (1925-10-02)",
+        "survey": {
+          "point": "朝鮮銀行前",
+          "hours_counted": "18",
+          "trams_passed": "909",
+          "boarded": "4870",
+          "alighted": "4912",
+          "through_passengers": "19600",
+          "total": "29382"
+        }
+      },
+      {
+        "stop": "전차 승하차 조사: 鍾路一丁目 (1925-10-03)",
+        "survey": {
+          "point": "鍾路一丁目",
+          "hours_counted": "18",
+          "trams_passed": "732",
+          "boarded": "462",
+          "alighted": "403",
+          "through_passengers": "19978",
+          "total": "20843"
+        }
+      }
+    ],
+    "regulatory_rules": [
+      {
+        "id": "ev_film_censorship_1926",
+        "label": "활동사진 필름 검열 규칙 시행 (1926-08-01~)",
+        "note": "전국 필름 사전검열"
+      },
+      {
+        "id": "ev_left_traffic_1921",
+        "label": "조선 좌측통행 시행 (1921-12-01~)",
+        "note": "좌측통행 규칙"
+      }
+    ],
+    "space_activities": [
+      {
+        "building_id": "bonjeong_shop_row",
+        "building_label": "본정통 일본식 2층 상점가 (쇼윈도·야경)",
+        "role": "japanese_shop",
+        "enterable": true,
+        "typical_behavior": "내부 진입·열람·상호작용 가능"
+      },
+      {
+        "building_id": "bank_of_chosen_1912",
+        "building_label": "조선은행 본점 (석조 르네상스 양식)",
+        "role": "bank",
+        "enterable": false,
+        "typical_behavior": "외부 통행·관찰"
+      },
+      {
+        "building_id": "unknown_lot_bonjeong_01",
+        "building_label": "본정통 미상 필지 (지도상 확인·업종 공백)",
+        "role": "unknown_commercial_lot",
+        "enterable": false,
+        "typical_behavior": "외부 통행·관찰"
+      }
+    ]
+  },
+  "functions": {
+    "total_interactive_items": 1,
+    "cards": [
+      {
+        "target_id": "obj_bonjeong_porcelain",
+        "target_label": "본정 잡화점 일제 양품·시계 진열품",
+        "building_id": "bonjeong_shop_row",
+        "category": "EverydayItem",
+        "interaction_type": "inspect_artifact",
+        "display_title": "본정 잡화점 일제 양품·시계 진열품",
+        "historical_info": "남촌 본정통 상점가 고급 양품 진열 문화 및 북촌 상권과의 소비 격차 해설",
+        "price_context": null,
+        "epistemic_tier": "L2",
+        "disclosure_badge": "일반화 추정",
+        "source_ids": [
+          "1926 단성사 네거리 고증 기준 (2026-12-26)"
+        ]
+      }
+    ]
+  },
+  "environment": {
+    "era_label": "1920년대 중반 (1926 기준 일반화 모형)",
+    "cultural_context": "colonial_japanese_commercial_namchon",
+    "lighting_profile": "고조도 상업가(밝은 가로등·대형 유리 쇼윈도 야간 조명)",
+    "surface_profile": "정비된 보도·가로수·전차 교차 광장",
+    "climate_baseline": {
+      "mode": "generalized_canonical_model",
+      "note": "특정 일시·날씨 종속 없이 시대·권역 대표 환경 프로파일 적용"
+    },
+    "district_contrast_note": "남촌 일본인 중심 상권으로 북촌(종로) 대비 조명·건축 높이·보도 정비 수준이 월등히 높음"
+  },
+  "historical_verification": {
+    "passed": true,
+    "shacl_conforms": true,
+    "owl_rl_inferred_triples": 1680,
+    "violations": [],
+    "warnings": [],
+    "active_exclusions": [
+      {
+        "id": "ex_dabang_pre1927",
+        "label": "조선인 다방 (1927년 이전 금지)",
+        "category": "not_yet_existed",
+        "reason": "첫 조선인 다방 카카듀는 1927년",
+        "inherited_from": "gyeongseong"
+      },
+      {
+        "id": "ex_rain_fullmoon_oct1",
+        "label": "비 오는 밤·보름달",
+        "category": "wrong_day_event",
+        "reason": "1926-10-01 맑음, 일몰 18:15, 저녁 무월",
+        "inherited_from": "gyeongseong"
+      },
+      {
+        "id": "ex_radio_pre1927",
+        "label": "정규 라디오 방송 (1927-02-16 이전 금지)",
+        "category": "not_yet_existed",
+        "reason": "정규 경성방송국 개국은 1927-02-16",
+        "inherited_from": "gyeongseong"
+      },
+      {
+        "id": "ex_gungminbok_pre1938",
+        "label": "국민복·몸뻬 (1938년 이전 금지)",
+        "category": "not_yet_existed",
+        "reason": "전시체제 1938년 이후 복식",
+        "inherited_from": "gyeongseong"
+      },
+      {
+        "id": "ex_right_traffic",
+        "label": "우측통행",
+        "category": "wrong_district",
+        "reason": "1921-12-01부터 좌측통행 시행",
+        "inherited_from": "gyeongseong"
+      },
+      {
+        "id": "ex_bus_pre1928",
+        "label": "시내버스 (1928년 이전 금지)",
+        "category": "not_yet_existed",
+        "reason": "경성 부영버스는 1928년 시작",
+        "inherited_from": "gyeongseong"
+      },
+      {
+        "id": "ex_tram_1930_models",
+        "label": "1930년형 전차 363호·381호",
+        "category": "not_yet_existed",
+        "reason": "1930년 도입 차량",
+        "inherited_from": "gyeongseong"
+      }
+    ],
+    "evidence_gaps_noted": 19
+  },
+  "integration_verification": {
+    "passed": true,
+    "spatial_consistent": true,
+    "object_scope_consistent": true,
+    "context_consistent": true,
+    "license_pii_consistent": true,
+    "errors": [],
+    "warnings": [],
+    "inferred_spatial_relations": [
+      {
+        "subject": "https://w3id.org/hso/resource/building/bonjeong_shop_row",
+        "predicate": "adjacentTo",
+        "object": "https://w3id.org/hso/resource/building/unknown_lot_bonjeong_01",
+        "direction": "N",
+        "distance_m": 30.0
+      }
+    ]
+  }
+}

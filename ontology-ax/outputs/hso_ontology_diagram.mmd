@@ -1,0 +1,151 @@
+classDiagram
+    class HistoricalEntity["HistoricalEntity (역사 개체)"]
+    class SpatialEntity["SpatialEntity (공간 개체)"]
+    class BuiltStructure["BuiltStructure (인공 구조물)"]
+    class ArchitecturalPart["ArchitecturalPart (건축 구성요소)"]
+    class MaterialObject["MaterialObject (물리 객체/소품)"]
+    class SocialActor["SocialActor (사회 행위자/인물)"]
+    class ActivityOrEvent["ActivityOrEvent (행위 및 사건)"]
+    class EnvironmentalState["EnvironmentalState (환경 상태)"]
+    class HistoricalSource["HistoricalSource (역사 사료)"]
+    class EvidenceClaim["EvidenceClaim (고증 진술)"]
+    class ExclusionConstraint["ExclusionConstraint (배제/금지 제약)"]
+    class EvidenceGap["EvidenceGap (사료 공백/결호)"]
+    class GeneralizationRule["GeneralizationRule (일반화 규칙)"]
+    class SceneContext["SceneContext (장면 평가 컨텍스트)"]
+    class ArchitecturalArchetype["ArchitecturalArchetype (건축 유형 원형)"]
+    class InteractionFunction["InteractionFunction (객체 상호작용 기능)"]
+    class TemporalValidity["TemporalValidity (시간 유효 구간)"]
+    class GeometryFootprint["GeometryFootprint (공간 기하 풋프린트)"]
+    class MacroRegion["MacroRegion (거시 지역/도시)"]
+    class District["District (지구/동네)"]
+    class TargetBlock["TargetBlock (대상 평가 블록)"]
+    class HorizonLandmark["HorizonLandmark (지평선 랜드마크)"]
+    class NaturalFeature["NaturalFeature (자연 지형)"]
+    class Waterway["Waterway (수로/개천)"]
+    class Road["Road (도로)"]
+    class Alley["Alley (골목)"]
+    class Bridge["Bridge (교량)"]
+    class TransitTrack["TransitTrack (궤도/선로)"]
+    class UtilityPole["UtilityPole (전신주/가선)"]
+    class Building["Building (건축물)"]
+    class EnterableBuilding["EnterableBuilding (진입 가능 건축물)"]
+    class ExteriorOnlyBuilding["ExteriorOnlyBuilding (외부 관찰 건축물)"]
+    class OpenAirZone["OpenAirZone (노천 활동 공간(야시장 등))"]
+    class InteriorSpace["InteriorSpace (내부 공간/실)"]
+    class Roof["Roof (지붕)"]
+    class Wall["Wall (벽체)"]
+    class Window["Window (창문)"]
+    class Entrance["Entrance (출입구)"]
+    class Signboard["Signboard (간판)"]
+    class StructuralFrame["StructuralFrame (골조)"]
+    class InteriorFixture["InteriorFixture (내부 고정 설비)"]
+    class Furniture["Furniture (가구)"]
+    class Publication["Publication (서적/신문/잡지/전단)"]
+    class FoodAndUtensil["FoodAndUtensil (음식 및 식기)"]
+    class EverydayItem["EverydayItem (생활용품)"]
+    class Equipment["Equipment (설비/조리기구)"]
+    class Vehicle["Vehicle (교통수단/탈것)"]
+    class AbsentObjectSlot["AbsentObjectSlot (의도적 빈자리(발매금지 등))"]
+    class DemographicGroup["DemographicGroup (인구/계층 집단)"]
+    class CharacterRole["CharacterRole (인물 역할)"]
+    class CostumeNorm["CostumeNorm (복식 규범)"]
+    class HistoricalEvent["HistoricalEvent (역사 사건)"]
+    class DailyBehavior["DailyBehavior (일상 행동)"]
+    class MovementPattern["MovementPattern (이동/동선 패턴)"]
+    class RegulatoryRule["RegulatoryRule (제도/교통/검열 규칙)"]
+    class WeatherObservation["WeatherObservation (기상 관측)"]
+    class LightingProfile["LightingProfile (조도/조명 프로파일)"]
+    class SurfaceProfile["SurfaceProfile (노면/지표 프로파일)"]
+    class MapSource["MapSource (고지도)"]
+    class PhotoSource["PhotoSource (고사진/유리건판)"]
+    class NewspaperSource["NewspaperSource (신문 사료)"]
+    class StatisticalSource["StatisticalSource (통계 사료)"]
+    class LiterarySource["LiterarySource (문학/잡지 사료)"]
+    class ArtifactSource["ArtifactSource (박물관 유물 사료)"]
+    class CuratedRuleSource["CuratedRuleSource (고증 연구/정리 문서)"]
+    class EpistemicStatus["EpistemicStatus (고증 확신 등급)"]
+    class DateSemantics["DateSemantics (연도 근거 의미)"]
+    class LicensePolicy["LicensePolicy (이용조건/라이선스)"]
+    class RequiresDisclosureEntity["RequiresDisclosureEntity (추정 표기 의무 개체) <<inferred>>"]
+    class UnverifiedDateSource["UnverifiedDateSource (연도 미상 사료) <<inferred>>"]
+    class DerivativeProhibitedSource["DerivativeProhibitedSource (3D 가공/변형 금지 사료) <<inferred>>"]
+    class WalkableElement["WalkableElement (보행 가능 블록 내 요소)"]
+    HistoricalEntity <|-- SpatialEntity
+    SpatialEntity <|-- BuiltStructure
+    HistoricalEntity <|-- ArchitecturalPart
+    HistoricalEntity <|-- MaterialObject
+    HistoricalEntity <|-- SocialActor
+    HistoricalEntity <|-- ActivityOrEvent
+    HistoricalEntity <|-- EnvironmentalState
+    SpatialEntity <|-- MacroRegion
+    SpatialEntity <|-- District
+    SpatialEntity <|-- TargetBlock
+    SpatialEntity <|-- HorizonLandmark
+    SpatialEntity <|-- NaturalFeature
+    NaturalFeature <|-- Waterway
+    BuiltStructure <|-- Road
+    Road <|-- Alley
+    BuiltStructure <|-- Bridge
+    BuiltStructure <|-- TransitTrack
+    BuiltStructure <|-- UtilityPole
+    BuiltStructure <|-- Building
+    Building <|-- EnterableBuilding
+    Building <|-- ExteriorOnlyBuilding
+    SpatialEntity <|-- OpenAirZone
+    SpatialEntity <|-- InteriorSpace
+    ArchitecturalPart <|-- Roof
+    ArchitecturalPart <|-- Wall
+    ArchitecturalPart <|-- Window
+    ArchitecturalPart <|-- Entrance
+    ArchitecturalPart <|-- Signboard
+    ArchitecturalPart <|-- StructuralFrame
+    ArchitecturalPart <|-- InteriorFixture
+    MaterialObject <|-- Furniture
+    MaterialObject <|-- Publication
+    MaterialObject <|-- FoodAndUtensil
+    MaterialObject <|-- EverydayItem
+    MaterialObject <|-- Equipment
+    MaterialObject <|-- Vehicle
+    MaterialObject <|-- AbsentObjectSlot
+    SocialActor <|-- DemographicGroup
+    SocialActor <|-- CharacterRole
+    HistoricalEntity <|-- CostumeNorm
+    ActivityOrEvent <|-- HistoricalEvent
+    ActivityOrEvent <|-- DailyBehavior
+    ActivityOrEvent <|-- MovementPattern
+    ActivityOrEvent <|-- RegulatoryRule
+    EnvironmentalState <|-- WeatherObservation
+    EnvironmentalState <|-- LightingProfile
+    EnvironmentalState <|-- SurfaceProfile
+    HistoricalSource <|-- MapSource
+    HistoricalSource <|-- PhotoSource
+    HistoricalSource <|-- NewspaperSource
+    HistoricalSource <|-- StatisticalSource
+    HistoricalSource <|-- LiterarySource
+    HistoricalSource <|-- ArtifactSource
+    HistoricalSource <|-- CuratedRuleSource
+    HistoricalSource <|-- UnverifiedDateSource
+    HistoricalSource <|-- DerivativeProhibitedSource
+    SpatialEntity <|-- WalkableElement
+    SpatialEntity --> SpatialEntity : spatiallyContains [T]
+    SpatialEntity --> SpatialEntity : spatiallyWithin [T]
+    SpatialEntity --> SpatialEntity : adjacentTo [S]
+    SpatialEntity --> SpatialEntity : intersectsWith [S]
+    HistoricalEntity --> SpatialEntity : locatedIn
+    HistoricalEntity --> TemporalValidity : hasTemporalExtent
+    SpatialEntity --> GeometryFootprint : hasFootprint
+    Building --> Road : facesRoad
+    Bridge --> Waterway : spansWaterway
+    Road --> TransitTrack : carriesTrack
+    EnterableBuilding --> InteriorSpace : hasInteriorSpace
+    SpatialEntity --> MaterialObject : containsObject
+    SocialActor --> CostumeNorm : wearsCostume
+    SocialActor --> ActivityOrEvent : performsBehavior
+    GeneralizationRule --> ArchitecturalArchetype : governsArchetype
+    BuiltStructure --> ArchitecturalArchetype : hasArchetype
+    HistoricalSource --> DateSemantics : hasDateSemantics [F]
+    HistoricalSource --> LicensePolicy : hasLicensePolicy [F]
+    ExclusionConstraint --> SpatialEntity : appliesToSpace
+    HistoricalEntity --> InteractionFunction : hasInteraction
+    MaterialObject --> SocialActor : usedByActor
