@@ -56,9 +56,9 @@
       "access_mode": "public_cdn",
       "role": "tier2_exterior_place",
       "enterable": false,
-      "size_bytes": 72652,
-      "size_kb": 70.9,
-      "size_mib": 0.069,
+      "size_bytes": 74964,
+      "size_kb": 73.2,
+      "size_mib": 0.071,
       "draco_compressed": true,
       "embedded_textures": 22,
       "pbr_maps": {
@@ -66,7 +66,7 @@
         "roughness_map_materials": 7,
         "max_texture_px": 512
       },
-      "sha256": "3aff6e465e30939992cd581c0ac24f2804ab5ec64148cfadc046e1ec86389544",
+      "sha256": "ef21f3b0d91ff62efdf30030df9e7ce13a35e63303bf752f12e72ffe30aba443",
       "nodes": [
         "item_gyeongauto15_garage_bay",
         "item_gyeongauto15_weathered_sign",

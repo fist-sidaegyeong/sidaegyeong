@@ -56,9 +56,9 @@
       "access_mode": "public_cdn",
       "role": "tier2_exterior_place",
       "enterable": false,
-      "size_bytes": 84172,
-      "size_kb": 82.2,
-      "size_mib": 0.08,
+      "size_bytes": 85928,
+      "size_kb": 83.9,
+      "size_mib": 0.082,
       "draco_compressed": true,
       "embedded_textures": 23,
       "pbr_maps": {
@@ -66,7 +66,7 @@
         "roughness_map_materials": 7,
         "max_texture_px": 512
       },
-      "sha256": "df10a5f146b82220d2700c52bb3dc12568bff77f2db70c07d6c89cc12d7e6eaf",
+      "sha256": "29ee608f3189b13f5cde4b866a02c4ff1ad22480b1fd13ed17b241a4731fe94d",
       "nodes": [
         "item_gyeonggang_garage_tools",
         "item_gyeonggang_sign_notice",

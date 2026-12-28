@@ -57,9 +57,9 @@
       "access_mode": "public_cdn",
       "role": "tier2_exterior_place",
       "enterable": false,
-      "size_bytes": 112556,
-      "size_kb": 109.9,
-      "size_mib": 0.107,
+      "size_bytes": 116340,
+      "size_kb": 113.6,
+      "size_mib": 0.111,
       "draco_compressed": true,
       "embedded_textures": 23,
       "pbr_maps": {
@@ -67,7 +67,7 @@
         "roughness_map_materials": 7,
         "max_texture_px": 512
       },
-      "sha256": "4e54f4ce470042e0da42d3b7b7fa76719d43f7eaee1c2a4a50108406c0d8eeea",
+      "sha256": "4c8ffb37697df2d00f4a11766cf3137c3b9c5326312a724a2fec1149e23eff42",
       "nodes": [
         "item_oseong_ford_taxi",
         "item_oseong_garage_phone",
