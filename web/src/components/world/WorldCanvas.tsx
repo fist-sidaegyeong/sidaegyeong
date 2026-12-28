@@ -1,12 +1,19 @@
 "use client";
 
-import { Html, OrbitControls } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { ACESFilmicToneMapping, Vector3 } from "three";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import {
+  ACESFilmicToneMapping,
+  PerspectiveCamera,
+  Raycaster,
+  Vector3,
+  type Mesh,
+  type Object3D,
+} from "three";
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
+import { resolveJongnoBuildingCollision } from "../../lib/world-colliders.ts";
 import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
   GGC_PLAY_BUTTON_POSITION,
@@ -194,47 +201,121 @@ const MOVE_KEY_CODES = new Set([
   "ShiftRight",
 ]);
 
+const MIN_LOOK_PITCH_RAD = -0.58; // ~-33 deg downward
+const MAX_LOOK_PITCH_RAD = 0.85;  // ~+49 deg upward (sky, Danseongsa, GGC dome)
+const DEFAULT_CAMERA_FOV = 46;
+const MIN_CAMERA_FOV = 32;
+const MAX_CAMERA_FOV = 58;
+const BG_WALL_PROBE_DIST_M = 0.72;
+const BG_WALL_CLEARANCE_M = 0.52;
+
+function normalizeAngleDelta(delta: number): number {
+  let d = delta;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+function yawPitchFromLook(
+  pos: readonly [number, number, number],
+  target: readonly [number, number, number],
+): { yaw: number; pitch: number } {
+  const dx = target[0] - pos[0];
+  const dy = target[1] - pos[1];
+  const dz = target[2] - pos[2];
+  const horiz = Math.hypot(dx, dz) || 1e-6;
+  const yaw = Math.atan2(-dx, -dz);
+  const pitch = Math.max(
+    MIN_LOOK_PITCH_RAD,
+    Math.min(MAX_LOOK_PITCH_RAD, Math.atan2(dy, horiz)),
+  );
+  return { yaw, pitch };
+}
+
+function isBackgroundWallMesh(obj: Object3D): obj is Mesh {
+  const mesh = obj as Mesh;
+  if (!mesh.isMesh || !mesh.visible) return false;
+  const name = obj.name || "";
+  return (
+    name.includes("__houses_body") ||
+    name.includes("__shops_body") ||
+    name.includes("__shops_shutter_") ||
+    name.includes("__wall") ||
+    name.includes("__fence")
+  );
+}
+
+/**
+ * True First-Person Look-in-Place & Collision-Safe Pedestrian Controller:
+ * - Dragging rotates only the protagonist's head (yaw + pitch) while keeping position 100% fixed.
+ * - Mouse wheel smoothly zooms FOV (32..58 deg) without moving through walls.
+ * - WASD / Arrow keys walk smoothly along the facing direction while preventing clipping through
+ *   all 37 building OBBs (Layer A) and Tier-3 background wall meshes (Layer B).
+ */
 function CameraController({
   preset,
   nonce,
   isModalOpen,
-  isInterior,
+  activePlaceId,
   onCameraSettled,
 }: {
   preset: CameraPreset;
   nonce: number;
   isModalOpen: boolean;
-  isInterior: boolean;
+  activePlaceId: string | null;
   onCameraSettled?: (
     pos: [number, number, number],
     target: [number, number, number],
   ) => void;
 }) {
-  const { camera, gl } = useThree();
-  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const { camera, gl, scene } = useThree();
+  const isInterior = activePlaceId !== null && preset.zone === "jongno";
+
   const animatingRef = useRef(false);
   const initializedRef = useRef(false);
   const prevZoneRef = useRef<WorldZoneId>(preset.zone);
+
   const desiredPosRef = useRef(new Vector3(...preset.position));
-  const desiredTargetRef = useRef(new Vector3(...preset.target));
+  const initialLook = yawPitchFromLook(preset.position, preset.target);
+  const yawRef = useRef(initialLook.yaw);
+  const pitchRef = useRef(initialLook.pitch);
+  const targetYawRef = useRef(initialLook.yaw);
+  const targetPitchRef = useRef(initialLook.pitch);
+  const targetFovRef = useRef(DEFAULT_CAMERA_FOV);
+
   const pressedKeysRef = useRef<Set<string>>(new Set());
   const wasMovingRef = useRef(false);
+  const draggingRef = useRef(false);
+  const dragPointerIdRef = useRef<number | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragDistanceRef = useRef(0);
+
   const forwardVecRef = useRef(new Vector3());
   const rightVecRef = useRef(new Vector3());
   const moveDeltaRef = useRef(new Vector3());
-  const worldUpRef = useRef(new Vector3(0, 1, 0));
+  const raycasterRef = useRef(new Raycaster());
+  const rayOriginRef = useRef(new Vector3());
+  const rayDirRef = useRef(new Vector3());
+  const bgWallMeshesRef = useRef<Mesh[]>([]);
+  const bgMeshScanTickRef = useRef(0);
 
   const reportCamera = () => {
-    const t = controlsRef.current?.target ?? desiredTargetRef.current;
+    const yaw = yawRef.current;
+    const pitch = pitchRef.current;
+    const cosP = Math.cos(pitch);
+    const lookX = camera.position.x - Math.sin(yaw) * cosP * 10;
+    const lookY = camera.position.y + Math.sin(pitch) * 10;
+    const lookZ = camera.position.z - Math.cos(yaw) * cosP * 10;
+
     const posTuple: [number, number, number] = [
       Number(camera.position.x.toFixed(3)),
       Number(camera.position.y.toFixed(3)),
       Number(camera.position.z.toFixed(3)),
     ];
     const targetTuple: [number, number, number] = [
-      Number(t.x.toFixed(3)),
-      Number(t.y.toFixed(3)),
-      Number(t.z.toFixed(3)),
+      Number(lookX.toFixed(3)),
+      Number(lookY.toFixed(3)),
+      Number(lookZ.toFixed(3)),
     ];
     // Dynamically reprioritize unstarted deferred GLB fetches toward the active camera view
     getWorldGlbLoadManager().updateCameraFocus(posTuple, targetTuple);
@@ -243,52 +324,65 @@ function CameraController({
   };
 
   useEffect(() => {
+    camera.rotation.order = "YXZ";
     desiredPosRef.current.set(
       preset.position[0],
       preset.position[1],
       preset.position[2],
     );
-    desiredTargetRef.current.set(
-      preset.target[0],
-      preset.target[1],
-      preset.target[2],
-    );
+    const nextLook = yawPitchFromLook(preset.position, preset.target);
 
     const zoneChanged = prevZoneRef.current !== preset.zone;
     prevZoneRef.current = preset.zone;
+    targetFovRef.current = DEFAULT_CAMERA_FOV;
 
     if (!initializedRef.current || zoneChanged) {
       initializedRef.current = true;
       pressedKeysRef.current.clear();
       wasMovingRef.current = false;
       camera.position.copy(desiredPosRef.current);
-      if (controlsRef.current) {
-        controlsRef.current.target.copy(desiredTargetRef.current);
-        controlsRef.current.update();
-      } else {
-        camera.lookAt(desiredTargetRef.current);
+      yawRef.current = nextLook.yaw;
+      pitchRef.current = nextLook.pitch;
+      targetYawRef.current = nextLook.yaw;
+      targetPitchRef.current = nextLook.pitch;
+      camera.rotation.set(pitchRef.current, yawRef.current, 0, "YXZ");
+      if (camera instanceof PerspectiveCamera && camera.fov !== DEFAULT_CAMERA_FOV) {
+        camera.fov = DEFAULT_CAMERA_FOV;
+        camera.updateProjectionMatrix();
       }
       animatingRef.current = false;
       reportCamera();
       return;
     }
 
+    targetYawRef.current = yawRef.current + normalizeAngleDelta(nextLook.yaw - yawRef.current);
+    targetPitchRef.current = nextLook.pitch;
     animatingRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, nonce, camera]);
 
-  // Snapshot current camera position on modal open/close transitions and clear stuck keys.
+  // Snapshot current camera position on modal open/close transitions and clear stuck inputs.
   useEffect(() => {
     if (isModalOpen) {
       pressedKeysRef.current.clear();
       wasMovingRef.current = false;
+      draggingRef.current = false;
+      dragPointerIdRef.current = null;
+      gl.domElement.style.cursor = "default";
+    } else {
+      gl.domElement.style.cursor = "grab";
     }
     reportCamera();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isModalOpen]);
+  }, [isModalOpen, gl]);
 
-  // WASD / Arrow keyboard exploration controls (works regardless of Korean/English IME via event.code)
+  // Pointer drag for true 1st-person in-place head rotation + wheel FOV zoom + WASD/Arrow walking
   useEffect(() => {
-    const clearKeys = () => {
+    const canvas = gl.domElement;
+    canvas.style.cursor = isModalOpen ? "default" : "grab";
+    canvas.style.touchAction = "none";
+
+    const clearInputs = () => {
       if (pressedKeysRef.current.size > 0) {
         pressedKeysRef.current.clear();
         if (wasMovingRef.current) {
@@ -296,6 +390,89 @@ function CameraController({
           reportCamera();
         }
       }
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        dragPointerIdRef.current = null;
+        canvas.style.cursor = isModalOpen ? "default" : "grab";
+        reportCamera();
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (isModalOpen) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== canvas
+      ) {
+        document.activeElement.blur();
+      }
+      window.focus();
+
+      draggingRef.current = true;
+      dragPointerIdRef.current = event.pointerId;
+      lastPointerRef.current = { x: event.clientX, y: event.clientY };
+      dragDistanceRef.current = 0;
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (
+        !draggingRef.current ||
+        isModalOpen ||
+        (dragPointerIdRef.current !== null &&
+          event.pointerId !== dragPointerIdRef.current)
+      ) {
+        return;
+      }
+
+      const dx = event.clientX - lastPointerRef.current.x;
+      const dy = event.clientY - lastPointerRef.current.y;
+      lastPointerRef.current = { x: event.clientX, y: event.clientY };
+
+      const step = Math.hypot(dx, dy);
+      dragDistanceRef.current += step;
+      if (dragDistanceRef.current > 4) {
+        animatingRef.current = false;
+        canvas.style.cursor = "grabbing";
+      }
+
+      const fovScale =
+        camera instanceof PerspectiveCamera
+          ? camera.fov / DEFAULT_CAMERA_FOV
+          : 1;
+      const sensitivity = 0.0036 * fovScale;
+      // Intuitive panorama/head-look drag: position stays 100% fixed while head turns in place
+      targetYawRef.current += dx * sensitivity;
+      targetPitchRef.current = Math.max(
+        MIN_LOOK_PITCH_RAD,
+        Math.min(MAX_LOOK_PITCH_RAD, targetPitchRef.current + dy * sensitivity),
+      );
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (
+        !draggingRef.current ||
+        (dragPointerIdRef.current !== null &&
+          event.pointerId !== dragPointerIdRef.current)
+      ) {
+        return;
+      }
+      const moved = dragDistanceRef.current > 4;
+      draggingRef.current = false;
+      dragPointerIdRef.current = null;
+      canvas.style.cursor = isModalOpen ? "default" : "grab";
+      if (moved) {
+        reportCamera();
+      }
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (isModalOpen) return;
+      event.preventDefault();
+      targetFovRef.current = Math.max(
+        MIN_CAMERA_FOV,
+        Math.min(MAX_CAMERA_FOV, targetFovRef.current + event.deltaY * 0.025),
+      );
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -320,34 +497,48 @@ function CameraController({
       pressedKeysRef.current.delete(event.code);
     };
 
-    const onCanvasPointerDown = () => {
-      if (document.activeElement instanceof HTMLElement && document.activeElement !== gl.domElement) {
-        document.activeElement.blur();
-      }
-      window.focus();
-    };
-
-    const canvas = gl.domElement;
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", clearKeys);
-    document.addEventListener("visibilitychange", clearKeys);
-    canvas.addEventListener("pointerdown", onCanvasPointerDown);
+    window.addEventListener("blur", clearInputs);
+    document.addEventListener("visibilitychange", clearInputs);
     return () => {
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("wheel", onWheel);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", clearKeys);
-      document.removeEventListener("visibilitychange", clearKeys);
-      canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+      window.removeEventListener("blur", clearInputs);
+      document.removeEventListener("visibilitychange", clearInputs);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isModalOpen, gl]);
+  }, [isModalOpen, gl, camera]);
 
   useFrame((_, delta) => {
-    const controls = controlsRef.current;
-    if (!controls || isModalOpen) return;
+    if (isModalOpen) return;
 
     const clampedDelta = Math.min(delta, 0.1);
+
+    // Smooth in-place head orientation (position never orbits!)
+    const lookAlpha = 1 - Math.exp(-clampedDelta * 16);
+    yawRef.current += (targetYawRef.current - yawRef.current) * lookAlpha;
+    pitchRef.current += (targetPitchRef.current - pitchRef.current) * lookAlpha;
+    camera.rotation.set(pitchRef.current, yawRef.current, 0, "YXZ");
+
+    if (camera instanceof PerspectiveCamera) {
+      const fovDiff = targetFovRef.current - camera.fov;
+      if (Math.abs(fovDiff) > 0.02) {
+        camera.fov += fovDiff * (1 - Math.exp(-clampedDelta * 12));
+        camera.updateProjectionMatrix();
+      }
+    }
+
     const keys = pressedKeysRef.current;
     const forwardInput =
       (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) -
@@ -360,48 +551,120 @@ function CameraController({
       animatingRef.current = false;
       wasMovingRef.current = true;
 
-      const forward = forwardVecRef.current;
-      camera.getWorldDirection(forward);
-      forward.y = 0;
-      if (forward.lengthSq() < 1e-6) {
-        forward.set(0, 0, -1);
-      } else {
-        forward.normalize();
-      }
+      const sinY = Math.sin(yawRef.current);
+      const cosY = Math.cos(yawRef.current);
+      const forward = forwardVecRef.current.set(-sinY, 0, -cosY);
+      const right = rightVecRef.current.set(cosY, 0, -sinY);
 
-      const right = rightVecRef.current;
-      right.crossVectors(forward, worldUpRef.current).normalize();
-
-      const moveDelta = moveDeltaRef.current;
-      moveDelta.set(0, 0, 0);
+      const moveDelta = moveDeltaRef.current.set(0, 0, 0);
       if (forwardInput !== 0) moveDelta.addScaledVector(forward, forwardInput);
       if (strafeInput !== 0) moveDelta.addScaledVector(right, strafeInput);
       if (moveDelta.lengthSq() > 1) moveDelta.normalize();
 
       const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
-      const baseSpeed = isInterior ? 3.2 : 11.5;
-      const speed = sprint ? baseSpeed * 2.15 : baseSpeed;
+      const baseSpeed = isInterior ? 2.8 : 6.4;
+      const speed = sprint ? baseSpeed * 1.9 : baseSpeed;
       moveDelta.multiplyScalar(speed * clampedDelta);
 
-      const minX = preset.zone === "ggc" ? -30 : -175;
-      const maxX = preset.zone === "ggc" ? 30 : 175;
-      const minZ = preset.zone === "ggc" ? 28 : -175;
-      const maxZ = preset.zone === "ggc" ? 66 : 175;
+      const minX = preset.zone === "ggc" ? -30 : -144;
+      const maxX = preset.zone === "ggc" ? 30 : 144;
+      const minZ = preset.zone === "ggc" ? 33 : -144;
+      const maxZ = preset.zone === "ggc" ? 66 : 144;
 
-      const nextCamX = Math.max(minX, Math.min(maxX, camera.position.x + moveDelta.x));
-      const nextCamY = Math.max(preset.minCameraY, Math.min(preset.maxCameraY, camera.position.y));
-      const nextCamZ = Math.max(minZ, Math.min(maxZ, camera.position.z + moveDelta.z));
+      let nextX = Math.max(minX, Math.min(maxX, camera.position.x + moveDelta.x));
+      let nextZ = Math.max(minZ, Math.min(maxZ, camera.position.z + moveDelta.z));
 
-      const appliedX = nextCamX - camera.position.x;
-      const appliedZ = nextCamZ - camera.position.z;
+      if (preset.zone === "jongno") {
+        // Layer A: Exact 2D OBB solid collision across all 37 Jongno buildings & fenced lots
+        [nextX, nextZ] = resolveJongnoBuildingCollision(
+          nextX,
+          nextZ,
+          activePlaceId,
+        );
 
-      camera.position.set(nextCamX, nextCamY, nextCamZ);
-      controls.target.set(
-        controls.target.x + appliedX,
-        Math.max(preset.minTargetY, Math.min(preset.maxTargetY, controls.target.y)),
-        controls.target.z + appliedZ,
+        // Layer B: Lightweight horizontal raycast against loaded Tier-3 background hanok/shop walls
+        if (!activePlaceId) {
+          bgMeshScanTickRef.current += 1;
+          if (
+            bgWallMeshesRef.current.length === 0 ||
+            bgMeshScanTickRef.current % 90 === 0
+          ) {
+            const collected: Mesh[] = [];
+            scene.traverse((obj) => {
+              if (isBackgroundWallMesh(obj)) {
+                collected.push(obj);
+              }
+            });
+            bgWallMeshesRef.current = collected;
+          }
+
+          const stepX = nextX - camera.position.x;
+          const stepZ = nextZ - camera.position.z;
+          const stepLen = Math.hypot(stepX, stepZ);
+          if (stepLen > 1e-4 && bgWallMeshesRef.current.length > 0) {
+            const dirX = stepX / stepLen;
+            const dirZ = stepZ / stepLen;
+            const rc = raycasterRef.current;
+            rc.near = 0.05;
+            rc.far = Math.max(BG_WALL_PROBE_DIST_M, stepLen + BG_WALL_CLEARANCE_M);
+            rayOriginRef.current.set(camera.position.x, 1.0, camera.position.z);
+
+            let blocked = false;
+            for (const angleOffset of [0, 0.45, -0.45]) {
+              const ca = Math.cos(angleOffset);
+              const sa = Math.sin(angleOffset);
+              rayDirRef.current.set(
+                dirX * ca - dirZ * sa,
+                0,
+                dirX * sa + dirZ * ca,
+              );
+              rc.set(rayOriginRef.current, rayDirRef.current);
+              const hits = rc.intersectObjects(bgWallMeshesRef.current, false);
+              if (
+                hits.length > 0 &&
+                hits[0].distance < stepLen + BG_WALL_CLEARANCE_M
+              ) {
+                blocked = true;
+                break;
+              }
+            }
+
+            if (blocked) {
+              // Slide along X or Z independently if one axis stays clear
+              let slideX = camera.position.x;
+              let slideZ = camera.position.z;
+
+              if (Math.abs(stepX) > 1e-4) {
+                rayDirRef.current.set(Math.sign(stepX), 0, 0);
+                rc.far = Math.abs(stepX) + BG_WALL_CLEARANCE_M;
+                rc.set(rayOriginRef.current, rayDirRef.current);
+                if (rc.intersectObjects(bgWallMeshesRef.current, false).length === 0) {
+                  slideX = nextX;
+                }
+              }
+              if (Math.abs(stepZ) > 1e-4) {
+                rayDirRef.current.set(0, 0, Math.sign(stepZ));
+                rc.far = Math.abs(stepZ) + BG_WALL_CLEARANCE_M;
+                rc.set(rayOriginRef.current, rayDirRef.current);
+                if (rc.intersectObjects(bgWallMeshesRef.current, false).length === 0) {
+                  slideZ = nextZ;
+                }
+              }
+              [nextX, nextZ] = resolveJongnoBuildingCollision(
+                slideX,
+                slideZ,
+                activePlaceId,
+              );
+            }
+          }
+        }
+      }
+
+      const eyeY = Math.max(
+        preset.minCameraY,
+        Math.min(preset.maxCameraY, preset.position[1]),
       );
-      controls.update();
+      camera.position.set(nextX, eyeY, nextZ);
       return;
     }
 
@@ -413,89 +676,22 @@ function CameraController({
     if (animatingRef.current) {
       const alpha = 1 - Math.exp(-clampedDelta * 5.2);
       camera.position.lerp(desiredPosRef.current, alpha);
-      controls.target.lerp(desiredTargetRef.current, alpha);
-      controls.update();
-
       if (
         camera.position.distanceToSquared(desiredPosRef.current) < 0.002 &&
-        controls.target.distanceToSquared(desiredTargetRef.current) < 0.002
+        Math.abs(targetYawRef.current - yawRef.current) < 0.003 &&
+        Math.abs(targetPitchRef.current - pitchRef.current) < 0.003
       ) {
         camera.position.copy(desiredPosRef.current);
-        controls.target.copy(desiredTargetRef.current);
-        controls.update();
+        yawRef.current = targetYawRef.current;
+        pitchRef.current = targetPitchRef.current;
+        camera.rotation.set(pitchRef.current, yawRef.current, 0, "YXZ");
         animatingRef.current = false;
         reportCamera();
       }
-    }
-
-    // Enforce grounded 1st-person pedestrian eye height every frame while shifting controls.target.y
-    // by the identical delta so vertical pitch look-up/down stays completely smooth with zero OrbitControls fight.
-    let clamped = false;
-    const prevCamY = camera.position.y;
-    const clampedCamY = Math.max(
-      preset.minCameraY,
-      Math.min(preset.maxCameraY, prevCamY),
-    );
-    if (clampedCamY !== prevCamY) {
-      const dy = clampedCamY - prevCamY;
-      camera.position.y = clampedCamY;
-      controls.target.y = Math.max(
-        preset.minTargetY,
-        Math.min(preset.maxTargetY, controls.target.y + dy),
-      );
-      clamped = true;
-    }
-    if (controls.target.y < preset.minTargetY) {
-      controls.target.y = preset.minTargetY;
-      clamped = true;
-    } else if (controls.target.y > preset.maxTargetY) {
-      controls.target.y = preset.maxTargetY;
-      clamped = true;
-    }
-    if (preset.zone === "ggc") {
-      if (camera.position.x < -30) {
-        camera.position.x = -30;
-        clamped = true;
-      } else if (camera.position.x > 30) {
-        camera.position.x = 30;
-        clamped = true;
-      }
-      if (camera.position.z < 28) {
-        camera.position.z = 28;
-        clamped = true;
-      } else if (camera.position.z > 66) {
-        camera.position.z = 66;
-        clamped = true;
-      }
-    }
-    if (clamped) {
-      controls.update();
     }
   });
 
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      makeDefault
-      enabled={!isModalOpen}
-      enableRotate={!isModalOpen}
-      enableZoom={!isModalOpen}
-      enablePan={!isModalOpen}
-      screenSpacePanning={false}
-      enableDamping
-      dampingFactor={0.08}
-      minDistance={preset.minDistance}
-      maxDistance={preset.maxDistance}
-      minPolarAngle={preset.minPolarAngle}
-      maxPolarAngle={preset.maxPolarAngle}
-      onStart={() => {
-        animatingRef.current = false;
-      }}
-      onEnd={() => {
-        reportCamera();
-      }}
-    />
-  );
+  return null;
 }
 
 export function WorldCanvas({
@@ -790,7 +986,7 @@ export function WorldCanvas({
         preset={cameraPreset}
         nonce={cameraPresetNonce}
         isModalOpen={isModalOpen}
-        isInterior={activePlaceId !== null && activeZone === "jongno"}
+        activePlaceId={activePlaceId}
         onCameraSettled={onCameraSettled}
       />
 
