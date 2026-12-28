@@ -1,0 +1,77 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "world_bg_sw",
+  "canonical_id": "world_bg_sw",
+  "place_id": "world_bg_sw",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "SW 사분면 배경 건물 53동 + 관수동 사찰 보존 공지 E2 (무명 상가 13동 + 관수동 한옥 40동)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/infill_buildings_1926.json",
+    "world/layout/roads_water_1927.json",
+    "world/detail-plans/14_background_modules.md"
+  ],
+  "included_entities": [
+    "world_bg_sw",
+    "zone_empty_gwansudong_temple"
+  ],
+  "variants": {
+    "main": {
+      "placement_id": "world_bg_sw__cluster",
+      "filename": "world_bg_sw.v1.glb",
+      "git_path": "world/models/world_bg_sw.v1.glb",
+      "r2_key": "models/world_bg_sw.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier3_quadrant_background",
+      "shops_count": 13,
+      "houses_count": 40,
+      "size_bytes": 796720,
+      "size_kb": 778.0,
+      "size_mib": 0.76,
+      "draco_compressed": true,
+      "embedded_textures": 44,
+      "pbr_maps": {
+        "normal_map_materials": 14,
+        "roughness_map_materials": 14,
+        "emissive_map_materials": 2,
+        "max_texture_px": 128
+      },
+      "sha256": "854b574ea4b7a14bcc6ab1a5adefc019c7fc0549a09fd3a0e56f1ca57f77d346",
+      "nodes": [
+        "world_bg_sw__houses_body",
+        "world_bg_sw__houses_roof",
+        "world_bg_sw__lamp_evening",
+        "world_bg_sw__shops_body",
+        "world_bg_sw__shops_roof",
+        "world_bg_sw__shops_shutter_day",
+        "world_bg_sw__shops_shutter_evening",
+        "zone_empty_gwansudong_temple__collider",
+        "zone_empty_gwansudong_temple__focus",
+        "zone_empty_gwansudong_temple__wall",
+        "zone_empty_gwansudong_temple",
+        "world_bg_sw"
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true
+  }
+}

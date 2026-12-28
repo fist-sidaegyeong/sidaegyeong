@@ -1,0 +1,77 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "world_bg_nw",
+  "canonical_id": "world_bg_nw",
+  "place_id": "world_bg_nw",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "NW 사분면 배경 건물 30동 + 돈의동 보존 공지 E1 (무명 상가 1동 + 도시형 한옥 29동)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/infill_buildings_1926.json",
+    "world/layout/roads_water_1927.json",
+    "world/detail-plans/14_background_modules.md"
+  ],
+  "included_entities": [
+    "world_bg_nw",
+    "zone_empty_donuidong"
+  ],
+  "variants": {
+    "main": {
+      "placement_id": "world_bg_nw__cluster",
+      "filename": "world_bg_nw.v1.glb",
+      "git_path": "world/models/world_bg_nw.v1.glb",
+      "r2_key": "models/world_bg_nw.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier3_quadrant_background",
+      "shops_count": 1,
+      "houses_count": 29,
+      "size_bytes": 668260,
+      "size_kb": 652.6,
+      "size_mib": 0.637,
+      "draco_compressed": true,
+      "embedded_textures": 38,
+      "pbr_maps": {
+        "normal_map_materials": 12,
+        "roughness_map_materials": 12,
+        "emissive_map_materials": 2,
+        "max_texture_px": 128
+      },
+      "sha256": "f73c3466b7fea508a9382f8d74212655daf26082494b5a9c092cb853a087d5f8",
+      "nodes": [
+        "world_bg_nw__houses_body",
+        "world_bg_nw__houses_roof",
+        "world_bg_nw__lamp_evening",
+        "world_bg_nw__shops_body",
+        "world_bg_nw__shops_roof",
+        "world_bg_nw__shops_shutter_day",
+        "world_bg_nw__shops_shutter_evening",
+        "zone_empty_donuidong__collider",
+        "zone_empty_donuidong__fence",
+        "zone_empty_donuidong__focus",
+        "zone_empty_donuidong",
+        "world_bg_nw"
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true
+  }
+}
