@@ -864,8 +864,8 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
               {exteriorNotice
                 ? exteriorNotice
                 : isInBookstore
-                  ? "책방 중앙 평대의 『님의 침묵』이나 진열 소품을 클릭해 사료 카드와 AI 질문을 열어보세요"
-                  : "1926년 종로 거리입니다 · 정면 책방을 클릭하거나 아래 '책방 들어가기'로 입장해 보세요"}
+                  ? "책방 내부 · WASD/방향키 이동 · 드래그 회전 · 『님의 침묵』이나 진열 소품을 클릭해 사료 카드와 AI 질문을 열어보세요"
+                  : "1926년 종로 거리 · WASD/방향키 이동(Shift 빠르게) · 드래그 회전 · 책방을 클릭하거나 '책방 들어가기'로 입장해 보세요"}
             </div>
           )}
 

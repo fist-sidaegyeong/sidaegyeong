@@ -8,84 +8,84 @@ import {
 } from "./landing-timeline.ts";
 
 describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
-  it("opens with Seoul only, draws white circle (3s) + parallel Hanja 1s later (3s), pauses 1s, zooms slowly into rewind, and zooms 2.4s into 1926", () => {
-    // 0.00 - 0.60s: Seoul photo + top-left header only (no circle, no Hanja)
-    const fBlank = computeStoryFrame(0.3, false);
+  it("opens with Seoul only, draws white circle + parallel Hanja, pauses briefly, zooms into rewind across all 6 eras, and zooms into 1926", () => {
+    // 0.00 - 0.30s: Seoul photo + top-left header only (no circle, no Hanja)
+    const fBlank = computeStoryFrame(0.15, false);
     assert.equal(fBlank.cut, "01");
     assert.equal(fBlank.circleDrawProgress, 0);
     assert.equal(fBlank.hanjaDrawProgress, 0);
     assert.equal(fBlank.showOpeningTitle, false);
 
-    // 1.1s: white circle drawing, Hanja not started yet (starts at 1.6s)
-    const fCircleOnly = computeStoryFrame(1.1, false);
+    // 0.6s: white circle drawing, Hanja not started yet (starts at 0.8s)
+    const fCircleOnly = computeStoryFrame(0.6, false);
     assert.equal(fCircleOnly.cut, "01");
     assert.ok(fCircleOnly.circleDrawProgress > 0 && fCircleOnly.circleDrawProgress < 1);
     assert.equal(fCircleOnly.hanjaDrawProgress, 0);
 
-    // 2.6s: both circle and Hanja drawing in parallel
-    const fParallel = computeStoryFrame(2.6, false);
+    // 1.5s: both circle and Hanja drawing in parallel
+    const fParallel = computeStoryFrame(1.5, false);
     assert.ok(fParallel.circleDrawProgress > 0.5 && fParallel.circleDrawProgress < 1);
     assert.ok(fParallel.hanjaDrawProgress > 0 && fParallel.hanjaDrawProgress < 0.6);
 
-    // 5.1s: 1.0s serene hold after both finished (4.6s -> 5.6s)
-    const fHold = computeStoryFrame(5.1, false);
+    // 3.0s: serene hold after both finished (2.6s -> 3.3s)
+    const fHold = computeStoryFrame(3.0, false);
     assert.equal(fHold.cut, "01");
     assert.equal(fHold.circleDrawProgress, 1);
     assert.equal(fHold.hanjaDrawProgress, 1);
     assert.equal(fHold.openingTitleOpacity, 1);
     assert.equal(fHold.ringScaleState, "small");
 
-    // 6.4s: slow 1.6s zoom-in (5.6s -> 7.2s)
-    const f01b = computeStoryFrame(6.4, false);
+    // 3.8s: smooth 1.0s zoom-in (3.3s -> 4.3s)
+    const f01b = computeStoryFrame(3.8, false);
     assert.equal(f01b.cut, "01b");
     assert.equal(f01b.showOpeningTitle, false);
     assert.equal(f01b.openingTitleOpacity, 0);
     assert.equal(f01b.ringScaleState, "expanding_to_mirror");
 
-    const f02 = computeStoryFrame(7.7, false);
+    const f02 = computeStoryFrame(4.7, false);
     assert.equal(f02.cut, "02");
     assert.equal(f02.yearLabel, "2026");
     assert.equal(f02.eraFloatIndex, 0);
 
-    const f03Fade = computeStoryFrame(8.4, false);
+    const f03Fade = computeStoryFrame(5.3, false);
     assert.equal(f03Fade.cut, "03");
     assert.equal(f03Fade.yearLabel, null);
     assert.equal(f03Fade.prevInnerPhoto, "2026");
     assert.ok(f03Fade.transitionPulse > 0);
 
-    const f03Settled = computeStoryFrame(9.0, false);
+    const f03Settled = computeStoryFrame(6.0, false);
     assert.equal(f03Settled.yearLabel, "2008");
     assert.equal(f03Settled.cityLabel, "서울");
     assert.equal(f03Settled.eraFloatIndex, 1);
 
-    const f07 = computeStoryFrame(13.85, false);
+    const f07 = computeStoryFrame(11.1, false);
     assert.equal(f07.cut, "07");
     assert.equal(f07.yearLabel, null);
     assert.equal(f07.cityLabel, null);
     assert.ok(f07.eraFloatIndex > 4 && f07.eraFloatIndex < 5);
 
-    const f08 = computeStoryFrame(15.0, false);
+    const f08 = computeStoryFrame(12.3, false);
     assert.equal(f08.cut, "08");
     assert.equal(f08.yearLabel, "1926");
     assert.equal(f08.yearSuffix, "년경");
     assert.equal(f08.cityLabel, "경성");
     assert.equal(f08.eraFloatIndex, 5);
 
-    // Slow 2.4s zoom-in (15.8s -> 18.2s)
-    const f08ExpandEarly = computeStoryFrame(16.4, false);
+    // Smooth 2.0s zoom-in (13.1s -> 15.1s)
+    const f08ExpandEarly = computeStoryFrame(13.6, false);
     assert.equal(f08ExpandEarly.cut, "08_expand");
     assert.equal(f08ExpandEarly.yearLabel, null);
     assert.equal(f08ExpandEarly.showTicks, false);
     assert.ok(f08ExpandEarly.ringTransitionProgress < 0.25);
 
-    const f08ExpandMid = computeStoryFrame(17.0, false);
+    const f08ExpandMid = computeStoryFrame(14.1, false);
     assert.equal(f08ExpandMid.cut, "08_expand");
     assert.ok(
       f08ExpandMid.ringTransitionProgress > 0.4 &&
         f08ExpandMid.ringTransitionProgress < 0.6,
     );
 
-    const f09 = computeStoryFrame(18.4, false);
+    const f09 = computeStoryFrame(15.3, false);
     assert.equal(f09.cut, "09");
     assert.equal(f09.outerPhoto, "1926");
     assert.equal(f09.showResidentMessage, true);

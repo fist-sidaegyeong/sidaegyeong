@@ -7,16 +7,16 @@ import type { WorldRenderMode } from "./world-bridge.ts";
 
 export const CROSSFADE_SEC = 0.48;
 export const RESIDENT_MIN_VISIBLE_MS = 2_000;
-export const CIRCLE_DRAW_START_SEC = 0.6;
-export const CIRCLE_DRAW_DURATION_SEC = 3.0;
-export const HANJA_DRAW_START_SEC = 1.6;
-export const HANJA_DRAW_DURATION_SEC = 3.0;
-export const OPENING_PAUSE_AFTER_DRAW_SEC = 1.0;
+export const CIRCLE_DRAW_START_SEC = 0.3;
+export const CIRCLE_DRAW_DURATION_SEC = 1.8;
+export const HANJA_DRAW_START_SEC = 0.8;
+export const HANJA_DRAW_DURATION_SEC = 1.8;
+export const OPENING_PAUSE_AFTER_DRAW_SEC = 0.7;
 export const OPENING_HOLD_SEC =
-  HANJA_DRAW_START_SEC + HANJA_DRAW_DURATION_SEC + OPENING_PAUSE_AFTER_DRAW_SEC; // 5.6s
-export const ZOOM_TO_MIRROR_DURATION_SEC = 1.6;
-export const ZOOM_IN_DURATION_SEC = 2.4;
-export const STORY_END_SEC = 18.2;
+  HANJA_DRAW_START_SEC + HANJA_DRAW_DURATION_SEC + OPENING_PAUSE_AFTER_DRAW_SEC; // 3.3s
+export const ZOOM_TO_MIRROR_DURATION_SEC = 1.0;
+export const ZOOM_IN_DURATION_SEC = 2.0;
+export const STORY_END_SEC = 15.1;
 export const REDUCED_MOTION_STORY_END_SEC = 5.2;
 
 export type StoryCutId =
@@ -249,11 +249,11 @@ export function computeStoryFrame(
     };
   }
 
-  // 01b: 5.60 - 7.20s (1.60s slow zoom-in while `時代鏡` gently fades away)
-  if (t < 7.2) {
+  // 01b: 3.30 - 4.30s (1.00s smooth zoom-in while `時代鏡` gently fades away)
+  if (t < 4.3) {
     const raw = clamp01((t - OPENING_HOLD_SEC) / ZOOM_TO_MIRROR_DURATION_SEC);
     const p = easeInOutCubic(raw);
-    const fadeOutTitle = 1 - clamp01((t - OPENING_HOLD_SEC) / 0.55);
+    const fadeOutTitle = 1 - clamp01((t - OPENING_HOLD_SEC) / 0.45);
     return {
       cut: "01b",
       outerPhoto: "2026",
@@ -282,10 +282,10 @@ export function computeStoryFrame(
     };
   }
 
-  // 02: 7.20 - 8.20s (2026 / 서울)
-  if (t < 8.2) {
-    const local = clamp01((t - 7.2) / 1.0);
-    const hideBeforeNext = t >= 8.12;
+  // 02: 4.30 - 5.10s (2026 / 서울)
+  if (t < 5.1) {
+    const local = clamp01((t - 4.3) / 0.8);
+    const hideBeforeNext = t >= 5.02;
     return {
       cut: "02",
       outerPhoto: "2026",
@@ -314,12 +314,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 03: 8.20 - 9.60s (2008 / 서울, 0.48s optical dolly transition)
-  if (t < 9.6) {
-    const fade = clamp01((t - 8.2) / CROSSFADE_SEC);
+  // 03: 5.10 - 6.50s (2008 / 서울, 0.48s optical dolly transition)
+  if (t < 6.5) {
+    const fade = clamp01((t - 5.1) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 9.52;
+    const hideBeforeNext = t >= 6.42;
     const eraFloat = eased;
     return {
       cut: "03",
@@ -333,7 +333,7 @@ export function computeStoryFrame(
       dialAngleDeg: -60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 8.2) / 1.4),
+      eraLocalProgress: clamp01((t - 5.1) / 1.4),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -349,12 +349,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 04: 9.60 - 10.90s (1998 / 서울)
-  if (t < 10.9) {
-    const fade = clamp01((t - 9.6) / CROSSFADE_SEC);
+  // 04: 6.50 - 7.90s (1998 / 서울)
+  if (t < 7.9) {
+    const fade = clamp01((t - 6.5) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 10.82;
+    const hideBeforeNext = t >= 7.82;
     const eraFloat = 1 + eased;
     return {
       cut: "04",
@@ -368,7 +368,7 @@ export function computeStoryFrame(
       dialAngleDeg: -60 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 9.6) / 1.3),
+      eraLocalProgress: clamp01((t - 6.5) / 1.4),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -384,12 +384,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 05: 10.90 - 12.20s (1984 / 서울)
-  if (t < 12.2) {
-    const fade = clamp01((t - 10.9) / CROSSFADE_SEC);
+  // 05: 7.90 - 9.30s (1984 / 서울)
+  if (t < 9.3) {
+    const fade = clamp01((t - 7.9) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 12.12;
+    const hideBeforeNext = t >= 9.22;
     const eraFloat = 2 + eased;
     return {
       cut: "05",
@@ -403,7 +403,7 @@ export function computeStoryFrame(
       dialAngleDeg: -120 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 10.9) / 1.3),
+      eraLocalProgress: clamp01((t - 7.9) / 1.4),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -419,12 +419,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 06: 12.20 - 13.50s (1952 / 서울)
-  if (t < 13.5) {
-    const fade = clamp01((t - 12.2) / CROSSFADE_SEC);
+  // 06: 9.30 - 10.70s (1952 / 서울)
+  if (t < 10.7) {
+    const fade = clamp01((t - 9.3) / CROSSFADE_SEC);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 13.42;
+    const hideBeforeNext = t >= 10.62;
     const eraFloat = 3 + eased;
     return {
       cut: "06",
@@ -438,7 +438,7 @@ export function computeStoryFrame(
       dialAngleDeg: -180 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 12.2) / 1.3),
+      eraLocalProgress: clamp01((t - 9.3) / 1.4),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -454,9 +454,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 07: 13.50 - 14.20s (0.70s monochrome 1952 -> 1926 threshold blend)
-  if (t < 14.2) {
-    const fade = clamp01((t - 13.5) / 0.7);
+  // 07: 10.70 - 11.50s (0.80s monochrome 1952 -> 1926 threshold blend)
+  if (t < 11.5) {
+    const fade = clamp01((t - 10.7) / 0.8);
     const eased = easeInOutCubic(fade);
     const eraFloat = 4 + eased;
     return {
@@ -487,8 +487,8 @@ export function computeStoryFrame(
     };
   }
 
-  // 08: 14.20 - 15.80s (1.60s dignified arrival beat on monochrome 1926년경 / 경성)
-  if (t < 15.8) {
+  // 08: 11.50 - 13.10s (1.60s dignified arrival beat on monochrome 1926년경 / 경성)
+  if (t < 13.1) {
     return {
       cut: "08",
       outerPhoto: "2026",
@@ -501,7 +501,7 @@ export function computeStoryFrame(
       dialAngleDeg: -300,
       eraFloatIndex: 5,
       eraProgress: 1,
-      eraLocalProgress: clamp01((t - 14.2) / 1.6),
+      eraLocalProgress: clamp01((t - 11.5) / 1.6),
       transitionPulse: 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -517,9 +517,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 08_expand: 15.80 - 18.20s (slow, majestic 2.40s cinematic zoom-in into 1926 Gyeongseong)
+  // 08_expand: 13.10 - 15.10s (smooth 2.00s cinematic zoom-in into 1926 Gyeongseong)
   if (t < STORY_END_SEC) {
-    const p = easeInOutCubic((t - 15.8) / ZOOM_IN_DURATION_SEC);
+    const p = easeInOutCubic((t - 13.1) / ZOOM_IN_DURATION_SEC);
     return {
       cut: "08_expand",
       outerPhoto: "2026",
@@ -548,7 +548,7 @@ export function computeStoryFrame(
     };
   }
 
-  // 09: 18.20s+ (monochrome full panorama + resident message)
+  // 09: 15.10s+ (monochrome full panorama + resident message)
   return {
     cut: "09",
     outerPhoto: "1926",
