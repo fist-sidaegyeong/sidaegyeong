@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_seongdang_clinic",
+  "canonical_id": "place_seongdang_clinic",
+  "place_id": "place_seongdang_clinic",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 □성당의원 (#7 돈화문로 동편 · 2층 회벽·목조 기와 의원 + 첫 글자 닳은 간판·약병 선반)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -6.0,
+      "maxY": 6.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/12_shops_police_clinic_auto.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#7",
+    "center_m": [
+      16.5,
+      105.0
+    ],
+    "rot_deg": 13.8,
+    "footprint_m": [
+      22.0,
+      12.0
+    ]
+  },
+  "included_entities": [
+    "item_clinic_waiting_shelf",
+    "item_clinic_weathered_sign",
+    "place_seongdang_clinic"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_seongdang_clinic_01",
+      "filename": "place_seongdang_clinic.v1.glb",
+      "git_path": "world/models/place_seongdang_clinic.v1.glb",
+      "r2_key": "models/place_seongdang_clinic.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 87300,
+      "size_kb": 85.3,
+      "size_mib": 0.083,
+      "draco_compressed": true,
+      "embedded_textures": 20,
+      "pbr_maps": {
+        "normal_map_materials": 6,
+        "roughness_map_materials": 6,
+        "max_texture_px": 512
+      },
+      "sha256": "ca3af59b4bd335814d1cfdb1f7f5968a55340a22e3b7bd61f806d419c85d45ef",
+      "nodes": [
+        "item_clinic_waiting_shelf",
+        "item_clinic_weathered_sign",
+        "place_seongdang_clinic",
+        "place_seongdang_clinic__body",
+        "place_seongdang_clinic__collider",
+        "place_seongdang_clinic__focus",
+        "place_seongdang_clinic__lamp_evening",
+        "place_seongdang_clinic__roof",
+        "place_seongdang_clinic__shutter_day",
+        "place_seongdang_clinic__shutter_evening",
+        "place_seongdang_clinic__signboard"
+      ],
+      "focus_point_blender_m": [
+        -12.4,
+        0,
+        2.4
+      ],
+      "focus_point_threejs_m": [
+        -12.4,
+        2.4,
+        0
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

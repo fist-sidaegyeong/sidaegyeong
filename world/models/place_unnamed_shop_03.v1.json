@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_unnamed_shop_03",
+  "canonical_id": "place_unnamed_shop_03",
+  "place_id": "place_unnamed_shop_03",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 단성사 앞 무표기 상점 동측 (#3 종로 북변 · 낮은 처마 리듬 1.5~2층 + 옷감 걸이대·신발 평상)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -9.5,
+      "maxX": 9.5,
+      "minY": -5.75,
+      "maxY": 5.75
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/13_shops_general_lumber.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#3",
+    "center_m": [
+      37.5,
+      25.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      19.0,
+      11.5
+    ]
+  },
+  "included_entities": [
+    "item_shop03_hanging_goods",
+    "item_shop03_weathered_sign",
+    "place_unnamed_shop_03"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_unnamed_shop_03_01",
+      "filename": "place_unnamed_shop_03.v1.glb",
+      "git_path": "world/models/place_unnamed_shop_03.v1.glb",
+      "r2_key": "models/place_unnamed_shop_03.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 70000,
+      "size_kb": 68.4,
+      "size_mib": 0.067,
+      "draco_compressed": true,
+      "embedded_textures": 19,
+      "pbr_maps": {
+        "normal_map_materials": 6,
+        "roughness_map_materials": 6,
+        "max_texture_px": 512
+      },
+      "sha256": "c6235ed4eea6af0adce7aa51d9496840e0d4b8f1ce6e961549c3eb3c8f11fd25",
+      "nodes": [
+        "item_shop03_hanging_goods",
+        "item_shop03_weathered_sign",
+        "place_unnamed_shop_03",
+        "place_unnamed_shop_03__body",
+        "place_unnamed_shop_03__collider",
+        "place_unnamed_shop_03__focus",
+        "place_unnamed_shop_03__lamp_evening",
+        "place_unnamed_shop_03__roof",
+        "place_unnamed_shop_03__shutter_day",
+        "place_unnamed_shop_03__shutter_evening",
+        "place_unnamed_shop_03__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        -7.35,
+        2
+      ],
+      "focus_point_threejs_m": [
+        0,
+        2,
+        7.35
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

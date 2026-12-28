@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_jinheung_shop",
+  "canonical_id": "place_jinheung_shop",
+  "place_id": "place_jinheung_shop",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 진흥상점 (#29 종로 남변 · 완독 4글자 鎭興商店 간판 + 2층 목조 난간·유리 진열창)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -9.0,
+      "maxX": 9.0,
+      "minY": -6.0,
+      "maxY": 6.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/13_shops_general_lumber.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#29",
+    "center_m": [
+      -97.0,
+      -26.5
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      18.0,
+      12.0
+    ]
+  },
+  "included_entities": [
+    "item_jinheung_signboard",
+    "item_jinheung_window_goods",
+    "place_jinheung_shop"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_jinheung_shop_01",
+      "filename": "place_jinheung_shop.v1.glb",
+      "git_path": "world/models/place_jinheung_shop.v1.glb",
+      "r2_key": "models/place_jinheung_shop.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 84016,
+      "size_kb": 82.0,
+      "size_mib": 0.08,
+      "draco_compressed": true,
+      "embedded_textures": 25,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 512
+      },
+      "sha256": "2d8f228b4cd1aafc2fb111659e199ce929fa72e6754bbaea354e2eaadd419713",
+      "nodes": [
+        "item_jinheung_signboard",
+        "item_jinheung_window_goods",
+        "place_jinheung_shop",
+        "place_jinheung_shop__body",
+        "place_jinheung_shop__collider",
+        "place_jinheung_shop__focus",
+        "place_jinheung_shop__lamp_evening",
+        "place_jinheung_shop__roof",
+        "place_jinheung_shop__shutter_day",
+        "place_jinheung_shop__shutter_evening",
+        "place_jinheung_shop__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        7.6,
+        2
+      ],
+      "focus_point_threejs_m": [
+        0,
+        2,
+        -7.6
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

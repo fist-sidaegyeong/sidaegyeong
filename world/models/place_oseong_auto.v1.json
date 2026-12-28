@@ -1,0 +1,107 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_oseong_auto",
+  "canonical_id": "place_oseong_auto",
+  "place_id": "place_oseong_auto",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 오성자동차부 (#12 종로 북변 · 1대 차고 겸 사무실 + 1920년대 포드 모델T 대절차·운전수)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -8.0,
+      "maxX": 8.0,
+      "minY": -4.75,
+      "maxY": 4.75
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/12_shops_police_clinic_auto.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#12",
+    "center_m": [
+      -62.0,
+      19.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      16.0,
+      9.5
+    ]
+  },
+  "included_entities": [
+    "item_oseong_ford_taxi",
+    "item_oseong_garage_phone",
+    "item_oseong_signboard",
+    "place_oseong_auto"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_oseong_auto_01",
+      "filename": "place_oseong_auto.v1.glb",
+      "git_path": "world/models/place_oseong_auto.v1.glb",
+      "r2_key": "models/place_oseong_auto.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 112556,
+      "size_kb": 109.9,
+      "size_mib": 0.107,
+      "draco_compressed": true,
+      "embedded_textures": 23,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 512
+      },
+      "sha256": "4e54f4ce470042e0da42d3b7b7fa76719d43f7eaee1c2a4a50108406c0d8eeea",
+      "nodes": [
+        "item_oseong_ford_taxi",
+        "item_oseong_garage_phone",
+        "item_oseong_signboard",
+        "place_oseong_auto",
+        "place_oseong_auto__body",
+        "place_oseong_auto__collider",
+        "place_oseong_auto__focus",
+        "place_oseong_auto__lamp_evening",
+        "place_oseong_auto__roof",
+        "place_oseong_auto__shutter_day",
+        "place_oseong_auto__shutter_evening",
+        "place_oseong_auto__signboard"
+      ],
+      "focus_point_blender_m": [
+        0,
+        -6.35,
+        2
+      ],
+      "focus_point_threejs_m": [
+        0,
+        2,
+        6.35
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

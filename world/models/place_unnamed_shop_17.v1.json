@@ -1,0 +1,105 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_unnamed_shop_17",
+  "canonical_id": "place_unnamed_shop_17",
+  "place_id": "place_unnamed_shop_17",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 돈의동 샛골목 무표기 상점 (#17 · 흐린 3자 먹물 번짐 간판 + 나무 상자·옹기 독)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -6.0,
+      "maxY": 6.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/13_shops_general_lumber.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#17",
+    "center_m": [
+      -60.0,
+      109.5
+    ],
+    "rot_deg": 6.0,
+    "footprint_m": [
+      22.0,
+      12.0
+    ]
+  },
+  "included_entities": [
+    "item_shop17_alley_crate",
+    "item_shop17_blurred_sign",
+    "place_unnamed_shop_17"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_unnamed_shop_17_01",
+      "filename": "place_unnamed_shop_17.v1.glb",
+      "git_path": "world/models/place_unnamed_shop_17.v1.glb",
+      "r2_key": "models/place_unnamed_shop_17.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "enterable": false,
+      "size_bytes": 74392,
+      "size_kb": 72.6,
+      "size_mib": 0.071,
+      "draco_compressed": true,
+      "embedded_textures": 25,
+      "pbr_maps": {
+        "normal_map_materials": 8,
+        "roughness_map_materials": 8,
+        "max_texture_px": 512
+      },
+      "sha256": "ac0b00165ffae2cb59992d7093fada4c348f190470fecbc18810740ff102f39d",
+      "nodes": [
+        "item_shop17_alley_crate",
+        "item_shop17_blurred_sign",
+        "place_unnamed_shop_17",
+        "place_unnamed_shop_17__body",
+        "place_unnamed_shop_17__collider",
+        "place_unnamed_shop_17__focus",
+        "place_unnamed_shop_17__lamp_evening",
+        "place_unnamed_shop_17__roof",
+        "place_unnamed_shop_17__shutter_day",
+        "place_unnamed_shop_17__shutter_evening",
+        "place_unnamed_shop_17__signboard"
+      ],
+      "focus_point_blender_m": [
+        12.6,
+        0,
+        2
+      ],
+      "focus_point_threejs_m": [
+        12.6,
+        2,
+        0
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "no_spawn_node_exterior_only": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
