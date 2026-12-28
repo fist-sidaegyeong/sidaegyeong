@@ -1,0 +1,104 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_samsan_shoes",
+  "canonical_id": "place_samsan_shoes",
+  "place_id": "place_samsan_shoes",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 삼산화점 (#6 三山靴店 · 돈화문로 동편 양화·고무신 상가)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -12.0,
+      "maxX": 12.0,
+      "minY": -6.0,
+      "maxY": 6.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/10_shops_fashion_dye.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#6",
+    "center_m": [
+      17.0,
+      90.0
+    ],
+    "rot_deg": 13.8,
+    "footprint_m": [
+      24.0,
+      12.0
+    ]
+  },
+  "included_entities": [
+    "item_samsan_foot_chart",
+    "item_samsan_shoe_display",
+    "place_samsan_shoes"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_samsan_shoes__i_01",
+      "filename": "place_samsan_shoes.v1.glb",
+      "git_path": "world/models/place_samsan_shoes.v1.glb",
+      "r2_key": "models/place_samsan_shoes.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "size_bytes": 3646420,
+      "size_kb": 3561.0,
+      "size_mib": 3.48,
+      "triangles": 4832,
+      "draco_compressed": true,
+      "embedded_textures": 24,
+      "pbr_maps": {
+        "normal_map_materials": 7,
+        "roughness_map_materials": 7,
+        "max_texture_px": 1024
+      },
+      "sha256": "d2d6ca023f38c4add8c7dc44c9c9a1a307970160102189719f1370591c8ad100",
+      "nodes": [
+        "item_samsan_foot_chart__i_01",
+        "item_samsan_shoe_display__i_01",
+        "place_samsan_shoes",
+        "place_samsan_shoes__body",
+        "place_samsan_shoes__collider",
+        "place_samsan_shoes__focus",
+        "place_samsan_shoes__lamp_evening",
+        "place_samsan_shoes__roof",
+        "place_samsan_shoes__shutter_day",
+        "place_samsan_shoes__shutter_evening",
+        "place_samsan_shoes__signboard"
+      ],
+      "focus_point_blender_m": [
+        -16.5,
+        -1.5,
+        2.5
+      ],
+      "focus_point_threejs_m": [
+        -16.5,
+        2.5,
+        1.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}

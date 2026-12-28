@@ -1,0 +1,106 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_boksu_dye",
+  "canonical_id": "place_boksu_dye",
+  "place_id": "place_boksu_dye",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 복수염료점 (#10 福壽染料店 · 종로 북변 아날린 염료·색견본 상가)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -4.75,
+      "maxX": 4.75,
+      "minY": -5.25,
+      "maxY": 5.25
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/10_shops_fashion_dye.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#10",
+    "center_m": [
+      -34.0,
+      21.0
+    ],
+    "rot_deg": 3.0,
+    "footprint_m": [
+      9.5,
+      10.5
+    ]
+  },
+  "included_entities": [
+    "item_boksu_color_swatches",
+    "item_boksu_dye_packages",
+    "item_boksu_dye_poster",
+    "place_boksu_dye"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_boksu_dye__i_01",
+      "filename": "place_boksu_dye.v1.glb",
+      "git_path": "world/models/place_boksu_dye.v1.glb",
+      "r2_key": "models/place_boksu_dye.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "size_bytes": 3271480,
+      "size_kb": 3194.8,
+      "size_mib": 3.12,
+      "triangles": 6148,
+      "draco_compressed": true,
+      "embedded_textures": 21,
+      "pbr_maps": {
+        "normal_map_materials": 6,
+        "roughness_map_materials": 6,
+        "max_texture_px": 1024
+      },
+      "sha256": "77f3175be7564a1ece2f100f6ab9ca1669456a33d9c389c612ccde1dfce246b1",
+      "nodes": [
+        "item_boksu_color_swatches__i_01",
+        "item_boksu_dye_packages__i_01",
+        "item_boksu_dye_poster__i_01",
+        "place_boksu_dye",
+        "place_boksu_dye__body",
+        "place_boksu_dye__collider",
+        "place_boksu_dye__focus",
+        "place_boksu_dye__lamp_evening",
+        "place_boksu_dye__roof",
+        "place_boksu_dye__shutter_day",
+        "place_boksu_dye__shutter_evening",
+        "place_boksu_dye__signboard"
+      ],
+      "focus_point_blender_m": [
+        -6.5,
+        -10.5,
+        2.8
+      ],
+      "focus_point_threejs_m": [
+        -6.5,
+        2.8,
+        10.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
