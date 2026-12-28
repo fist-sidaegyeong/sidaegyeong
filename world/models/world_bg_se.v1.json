@@ -1,0 +1,72 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "world_bg_se",
+  "canonical_id": "world_bg_se",
+  "place_id": "world_bg_se",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "SE 사분면 배경 건물 42동 (종로·남측대로 무명 상가 9동 + 장사동 한옥 33동)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/infill_buildings_1926.json",
+    "world/layout/roads_water_1927.json",
+    "world/detail-plans/14_background_modules.md"
+  ],
+  "included_entities": [
+    "world_bg_se"
+  ],
+  "variants": {
+    "main": {
+      "placement_id": "world_bg_se__cluster",
+      "filename": "world_bg_se.v1.glb",
+      "git_path": "world/models/world_bg_se.v1.glb",
+      "r2_key": "models/world_bg_se.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier3_quadrant_background",
+      "shops_count": 9,
+      "houses_count": 33,
+      "size_bytes": 764436,
+      "size_kb": 746.5,
+      "size_mib": 0.729,
+      "draco_compressed": true,
+      "embedded_textures": 44,
+      "pbr_maps": {
+        "normal_map_materials": 14,
+        "roughness_map_materials": 14,
+        "emissive_map_materials": 2,
+        "max_texture_px": 128
+      },
+      "sha256": "61cab3f8533596e15c42bd1ee2968a8a001c60215e7914b552a6d57c40419930",
+      "nodes": [
+        "world_bg_se__houses_body",
+        "world_bg_se__houses_roof",
+        "world_bg_se__lamp_evening",
+        "world_bg_se__shops_body",
+        "world_bg_se__shops_roof",
+        "world_bg_se__shops_shutter_day",
+        "world_bg_se__shops_shutter_evening",
+        "world_bg_se"
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true
+  }
+}

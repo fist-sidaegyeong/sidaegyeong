@@ -1,0 +1,74 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "world_horizon",
+  "canonical_id": "world_horizon",
+  "place_id": "world_horizon",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 원경 패키지 (창덕궁 돈화문 2층 누각·궁장 + 360도 북악산·인왕산·남산 초가을 능선 + 외곽 기와 스커트 461동)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/infill_buildings_1926.json",
+    "world/layout/roads_water_1927.json",
+    "world/detail-plans/14_background_modules.md"
+  ],
+  "included_entities": [
+    "world_horizon",
+    "zone_horizon_donhwamun"
+  ],
+  "variants": {
+    "main": {
+      "placement_id": "world_horizon__cluster",
+      "filename": "world_horizon.v1.glb",
+      "git_path": "world/models/world_horizon.v1.glb",
+      "r2_key": "models/world_horizon.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier3_horizon_package",
+      "shops_count": 0,
+      "houses_count": 0,
+      "size_bytes": 680520,
+      "size_kb": 664.6,
+      "size_mib": 0.649,
+      "draco_compressed": true,
+      "embedded_textures": 30,
+      "pbr_maps": {
+        "normal_map_materials": 10,
+        "roughness_map_materials": 10,
+        "emissive_map_materials": 0,
+        "max_texture_px": 128
+      },
+      "sha256": "e19e6a0d072fadf23f36c9e6c0b11371a0b62079d0c906213c8bfe60bff4a9a9",
+      "nodes": [
+        "world_horizon__skirt",
+        "zone_horizon_donhwamun__body",
+        "zone_horizon_donhwamun__collider",
+        "zone_horizon_donhwamun__focus",
+        "zone_horizon_donhwamun__ridge",
+        "zone_horizon_donhwamun__roof",
+        "zone_horizon_donhwamun",
+        "world_horizon"
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true
+  },
+  "notes": "조선총독부 원경(zone_horizon_ggc)은 PR #32의 독립 에셋 world/models/zone_horizon_ggc_lod.v1.glb ([-1320, 420, 0]) 및 근경 앞마당 world/models/zone_horizon_ggc.v1.glb와 중복 방지를 위해 의도적으로 분리됨."
+}
