@@ -1,0 +1,106 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_yeolbinru",
+  "canonical_id": "place_yeolbinru",
+  "place_id": "place_yeolbinru",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 지나요리 열빈루 (#16 支那料理 悅賓樓 · 2층 암적갈색 벽돌·목조 절충 + 2층 7칸 연회장 창줄)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -5.25,
+      "maxY": 5.25
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/09_shops_dining.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#16",
+    "center_m": [
+      -58.5,
+      93.8
+    ],
+    "rot_deg": -12.0,
+    "footprint_m": [
+      22.0,
+      10.5
+    ]
+  },
+  "included_entities": [
+    "item_yeolbinru_banquet_windows",
+    "item_yeolbinru_menu_board",
+    "item_yeolbinru_sign_lantern",
+    "place_yeolbinru"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_yeolbinru__i_01",
+      "filename": "place_yeolbinru.v1.glb",
+      "git_path": "world/models/place_yeolbinru.v1.glb",
+      "r2_key": "models/place_yeolbinru.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier2_exterior_place",
+      "size_bytes": 3096756,
+      "size_kb": 3024.2,
+      "size_mib": 2.95,
+      "triangles": 5130,
+      "draco_compressed": true,
+      "embedded_textures": 21,
+      "pbr_maps": {
+        "normal_map_materials": 6,
+        "roughness_map_materials": 6,
+        "max_texture_px": 1280
+      },
+      "sha256": "f3b72107400efeb771c00f6215c2a9a86b9dded17c3bffb19a7aa5e193a17a1a",
+      "nodes": [
+        "item_yeolbinru_banquet_windows__i_01",
+        "item_yeolbinru_menu_board__i_01",
+        "item_yeolbinru_sign_lantern__i_01",
+        "place_yeolbinru__body",
+        "place_yeolbinru__collider",
+        "place_yeolbinru__exterior_day",
+        "place_yeolbinru__exterior_evening",
+        "place_yeolbinru__focus",
+        "place_yeolbinru__lamp_evening",
+        "place_yeolbinru__roof",
+        "place_yeolbinru__signboard",
+        "place_yeolbinru"
+      ],
+      "focus_point_blender_m": [
+        9.5,
+        -11.5,
+        3.8
+      ],
+      "focus_point_threejs_m": [
+        9.5,
+        3.8,
+        11.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
