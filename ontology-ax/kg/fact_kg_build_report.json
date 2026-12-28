@@ -1,0 +1,209 @@
+{
+  "generated_at": "2026-12-28T14:31:48",
+  "raw_dir": "/Users/bae/Documents/27-1/해커톤/raw",
+  "outputs": {
+    "spatial_facts_kg": {
+      "path": "/Users/bae/.gemini/antigravity/scratch/historical-space-ax/kg/spatial_facts_kg.ttl",
+      "triples": 2833,
+      "counts": {
+        "local_map_sources": 12,
+        "ndl_surveyed_roads": 23,
+        "landmark_buildings": 4,
+        "alley_gap_parcels": 2,
+        "horizon_landmarks": 4
+      }
+    },
+    "stats_events_kg": {
+      "path": "/Users/bae/.gemini/antigravity/scratch/historical-space-ax/kg/stats_events_kg.ttl",
+      "triples": 110316,
+      "counts": {
+        "weather_days": 365,
+        "tram_survey_points": 20,
+        "stat_observations": 6849,
+        "demographic_groups": 4,
+        "historical_events": 1935,
+        "discontinuity_events": 8,
+        "regulatory_rules": 2,
+        "evidence_gaps": 24
+      }
+    },
+    "archive_evidence_kg": {
+      "path": "/Users/bae/.gemini/antigravity/scratch/historical-space-ax/kg/archive_evidence_kg.ttl",
+      "triples": 288868,
+      "counts": {
+        "verified_primary_sources": 293,
+        "magazine_publications": 60,
+        "emuseum_print_meta": 105,
+        "archive_photos_1910_1935": 4439,
+        "archive_maps_all": 453,
+        "photo_captions_1926": 232,
+        "seoul_museum_artifacts_all": 1862,
+        "museum_map_artifacts": 45,
+        "emuseum_artifacts_1926_all": 256,
+        "skydive_map_colophon_ads": 12,
+        "skydive_source_records": 49,
+        "heritage_all": 1359,
+        "encykorea_index_all": 2247,
+        "nmk_glass_plates_seoul_all": 1525,
+        "nl_books_seoul_and_printers": 3069,
+        "newspaper_headlines_1926_matched": 395,
+        "nl_newspaper_index_matched": 4534
+      }
+    },
+    "fact_kg_unified": {
+      "path": "/Users/bae/.gemini/antigravity/scratch/historical-space-ax/kg/fact_kg_unified.ttl",
+      "triples": 436463
+    }
+  },
+  "stage2_visual_extraction": {
+    "unparsed_maps_discovered": 90,
+    "discovered_map_samples": [
+      {
+        "archive_id": "서울역사051844",
+        "year": 1924,
+        "label": "경성시가지도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr/_repo/image/2021/06/bbdb4532-6cd6-4a43-98e0-1a6672f845f8-1623892273367.jpg"
+      },
+      {
+        "archive_id": "27c60294-3065-4188-9f1a-51ad5d90bca8",
+        "year": 1924,
+        "label": "경성시가지도 - 최신색인부영업안내",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2400&fileId=27c60294-3065-4188-9f1a-51ad5d90bca8&w=1200&h=1200"
+      },
+      {
+        "archive_id": "2510544c-42e1-4188-a093-e245328cd76e",
+        "year": 1927,
+        "label": "경성시가지도 - 점포위치게재최신색인부영업안내",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2400&fileId=2510544c-42e1-4188-a093-e245328cd76e&w=1200&h=1200"
+      },
+      {
+        "archive_id": "225b170e-2731-475a-a1c5-44b8567e3c31",
+        "year": 1917,
+        "label": "경성지형도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2397&fileId=225b170e-2731-475a-a1c5-44b8567e3c31&w=1200&h=1200"
+      },
+      {
+        "archive_id": "66ac74d6-a10f-4d15-8873-8e76ef27851d",
+        "year": 1917,
+        "label": "최신정각경성시가전도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2396&fileId=66ac74d6-a10f-4d15-8873-8e76ef27851d&w=1200&h=1200"
+      },
+      {
+        "archive_id": "f0fbacd3-2b63-41b2-accc-8d19a1e93495",
+        "year": 1917,
+        "label": "경성부남산공원예정설계도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2399&fileId=f0fbacd3-2b63-41b2-accc-8d19a1e93495&w=1200&h=1200"
+      },
+      {
+        "archive_id": "cd01fe98-59d9-4a7b-8d14-0f29fdd9c074",
+        "year": 1920,
+        "label": "경성도시계획도안",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2398&fileId=cd01fe98-59d9-4a7b-8d14-0f29fdd9c074&w=1200&h=1200"
+      },
+      {
+        "archive_id": "608cf7a6-901a-4dd6-9783-92da831373ba",
+        "year": 1920,
+        "label": "경성도시계획노선초안도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2398&fileId=608cf7a6-901a-4dd6-9783-92da831373ba&w=1200&h=1200"
+      },
+      {
+        "archive_id": "7da8c03d-2eca-4570-83ba-b8298cf1ec71",
+        "year": 1920,
+        "label": "경성시구개정 및 경성부시공개수선로기설미설선도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2398&fileId=7da8c03d-2eca-4570-83ba-b8298cf1ec71&w=1200&h=1200"
+      },
+      {
+        "archive_id": "aee65931-466e-4dd2-8714-b4ea2a96896e",
+        "year": 1920,
+        "label": "경성도시계획지역예정도",
+        "publish_ok": true,
+        "image_url": "https://museum.seoul.go.kr:8088/component/archv/data/ND_thumbnail.tmb?fileSn=2398&fileId=aee65931-466e-4dd2-8714-b4ea2a96896e&w=1200&h=1200"
+      }
+    ],
+    "transcriptions_applied": [
+      "map_1924_seo51844_sec28.json"
+    ],
+    "buildings_materialized": 26,
+    "buildings_merged_existing": 2,
+    "cross_confirmed_1926": 4,
+    "continuity_generalized_1924_to_1926": 21,
+    "event_conflicted_1926": 1,
+    "archive_cross_links_added": 66,
+    "interior_gaps_attached": 26
+  },
+  "entity_resolution": {
+    "alias_links_added": 23162,
+    "archive_id_merges": 255,
+    "same_as_links_added": 372,
+    "event_clusters_merged": 116,
+    "homonym_warnings": []
+  },
+  "audit": {
+    "total_triples": 436463,
+    "deprecated_json_blob_triples": 0,
+    "leakage_token_hits": [],
+    "zero_leakage_verified": true,
+    "zero_json_blobs_verified": true,
+    "has_1924_shop_map_seo51844": true,
+    "has_1927_shop_map_seo54699": true,
+    "class_instance_counts": {
+      "TargetBlock": 1,
+      "Road": 26,
+      "Alley": 2,
+      "Waterway": 1,
+      "Bridge": 1,
+      "TransitTrack": 1,
+      "EnterableBuilding": 1,
+      "ExteriorOnlyBuilding": 31,
+      "HorizonLandmark": 4,
+      "Roof": 4,
+      "Wall": 4,
+      "Window": 2,
+      "Entrance": 1,
+      "Signboard": 28,
+      "InteriorSpace": 3,
+      "WeatherObservation": 365,
+      "StatisticalObservation": 6828,
+      "MovementPattern": 20,
+      "DemographicGroup": 4,
+      "HistoricalEvent": 1945,
+      "RegulatoryRule": 2,
+      "EvidenceGap": 52,
+      "Publication": 60,
+      "MapSource": 522,
+      "PhotoSource": 6196,
+      "NewspaperSource": 5086,
+      "StatisticalSource": 18,
+      "LiterarySource": 3136,
+      "ArtifactSource": 2266
+    },
+    "replaces_structure_links": 2,
+    "discontinuity_events_flagged": 20,
+    "governance_counts": {
+      "kogl4_sources": 117,
+      "unknown_date_placeholder_sources": 4705,
+      "pii_flagged_sources": 1,
+      "unparsed_remote_maps_remaining": 496,
+      "visual_transcribed_sources": 14,
+      "publish_ok_true": 17948,
+      "publish_ok_false": 2919
+    },
+    "manifest_audit": {
+      "total_manifest_datasets": 61,
+      "found_count": 61,
+      "missing_count": 0,
+      "missing_datasets": [],
+      "blind_gt_blocklist_count": 15,
+      "excluded_raw_blocklist_count": 8
+    }
+  }
+}

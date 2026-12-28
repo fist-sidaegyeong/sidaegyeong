@@ -1,12 +1,19 @@
-"""Era- and Location-Agnostic Temporal Reasoner (Allen Intervals, Season/Hour Windows, Astronomy, EvidenceGap)."""
+"""Era- and Location-Agnostic Temporal Reasoner.
+
+Purely symbolic & KG-driven (ZERO hardcoded years, eras, or place names):
+- Allen point-interval temporal validity
+- Seasonal month & hourly activity windows
+- NOAA/Spencer solar astronomy & synodic lunar phase calculator
+- KG-driven EvidenceGap, DiscontinuityEvent, and Structure Replacement queries
+"""
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from rdflib import Graph, Namespace, RDF, RDFS
+from rdflib import Graph, Literal, Namespace, RDF, RDFS, XSD
 
 HSO = Namespace("https://w3id.org/hso/core#")
 
@@ -31,7 +38,7 @@ class AstronomicalState:
 @dataclass
 class TemporalEvaluation:
     is_valid: bool
-    allen_relation: str  # during, before, after, meets, open
+    allen_relation: str  # during, before, after, starts, finishes, open, invalid_inverted_interval
     seasonal_active: bool = True
     hourly_active: bool = True
     exclusion_reason: Optional[str] = None
@@ -39,7 +46,7 @@ class TemporalEvaluation:
 
 
 class TemporalReasoner:
-    """Computes Allen interval validity, seasonal/hourly windows, astronomy, and EvidenceGap checks."""
+    """Computes Allen interval validity, seasonal/hourly windows, astronomy, and KG temporal queries."""
 
     def __init__(self, graph: Optional[Graph] = None):
         self.g = graph
@@ -61,14 +68,14 @@ class TemporalReasoner:
             return None
 
     @staticmethod
-    def parse_scene_datetime(scene_dt: str) -> Tuple[date, float, float]:
+    def parse_scene_datetime(scene_dt: str, default_tz_offset: float = 0.0) -> Tuple[date, float, float]:
         """Parse ISO-8601 datetime string -> (date, local_hour_float, tz_offset_hours)."""
         s = scene_dt.strip()
         if len(s) == 10:
             d = date.fromisoformat(s)
-            return d, 12.0, 9.0
+            return d, 12.0, float(default_tz_offset)
         dt = datetime.fromisoformat(s)
-        tz_off = 9.0
+        tz_off = float(default_tz_offset)
         if dt.tzinfo is not None and dt.utcoffset() is not None:
             tz_off = dt.utcoffset().total_seconds() / 3600.0
         hour_f = dt.hour + dt.minute / 60.0 + dt.second / 3600.0
@@ -192,14 +199,14 @@ class TemporalReasoner:
     @staticmethod
     def compute_astronomy(
         scene_dt: str,
-        latitude: float = 37.571,
-        longitude: float = 126.992,
+        latitude: float,
+        longitude: float,
     ) -> AstronomicalState:
-        """NOAA-style solar sunrise/sunset + synodic lunar phase calculator for any era and location."""
-        target_d, local_h, tz_off = TemporalReasoner.parse_scene_datetime(scene_dt)
+        """NOAA-style solar sunrise/sunset + synodic lunar phase calculator for any era and coordinates."""
+        inferred_tz = float(round(longitude / 15.0))
+        target_d, local_h, tz_off = TemporalReasoner.parse_scene_datetime(scene_dt, default_tz_offset=inferred_tz)
         doy = target_d.timetuple().tm_yday
 
-        # Solar declination & equation of time (Spencer approximation, accurate to ~2-3 min across centuries)
         gamma = 2.0 * math.pi * (doy - 1) / 365.0
         eqtime = 229.18 * (
             0.000075
@@ -241,7 +248,6 @@ class TemporalReasoner:
             phase = "night"
             lux = 1.5
 
-        # Synodic lunar cycle relative to known New Moon: 2000-01-06 18:14 UTC
         dt_utc = datetime(target_d.year, target_d.month, target_d.day, int(local_h) % 24, int((local_h % 1) * 60), tzinfo=timezone.utc)
         epoch_nm = datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)
         days_since = (dt_utc - epoch_nm).total_seconds() / 86400.0 - (tz_off / 24.0)
@@ -266,7 +272,6 @@ class TemporalReasoner:
         else:
             phase_name = "그믐달"
 
-        # Approximate moon rise/set hours: New moon rises ~06:00 sets ~18:00; each day shifts +0.81h
         moon_rise = (6.0 + lunar_age * (24.0 / synodic)) % 24.0
         moon_set = (moon_rise + 12.0) % 24.0
         if moon_rise < moon_set:
@@ -294,14 +299,100 @@ class TemporalReasoner:
             ambient_light_lux_est=round(lux, 2),
         )
 
-    def check_evidence_gaps(self, year: int) -> List[Dict[str, Any]]:
-        """Query KG for historical EvidenceGaps (missing/confiscated newspapers) around a target year."""
-        if self.g is None:
+    def check_evidence_gaps(
+        self,
+        year: int,
+        window_years: int = 2,
+        graph: Optional[Graph] = None,
+    ) -> List[Dict[str, Any]]:
+        """Query KG for EvidenceGap records overlapping [year - window_years, year + window_years] or timeless parcel gaps."""
+        g = graph if graph is not None else self.g
+        if g is None:
             return []
+        lo_y, hi_y = year - window_years, year + window_years
         gaps: List[Dict[str, Any]] = []
-        for s in self.g.subjects(RDF.type, HSO.EvidenceGap):
-            lbl = str(self.g.value(s, RDFS.label) or "")
-            note = str(self.g.value(s, HSO.limitationNote) or "")
-            if str(year) in lbl or abs(year - 1924) <= 2:
-                gaps.append({"uri": str(s), "label": lbl, "note": note})
+        for s in g.subjects(RDF.type, HSO.EvidenceGap):
+            lbl = str(g.value(s, RDFS.label) or "")
+            cause = str(g.value(s, HSO.gapCause) or g.value(s, HSO.limitationNote) or "")
+            vf = self.parse_iso_date(g.value(s, HSO.validFrom))
+            vt = self.parse_iso_date(g.value(s, HSO.validTo))
+            located = g.value(s, HSO.locatedIn)
+            missing = g.value(s, HSO.gapMissingIssues)
+
+            if vf is None and vt is None:
+                # Spatial / parcel-level timeless evidence gap
+                overlaps = True
+            else:
+                g_start = vf.year if vf else -9999
+                g_end = vt.year if vt else 9999
+                overlaps = not (g_end < lo_y or g_start > hi_y)
+
+            if overlaps:
+                gaps.append(
+                    {
+                        "uri": str(s),
+                        "label": lbl,
+                        "cause": cause,
+                        "valid_from": vf.isoformat() if vf else None,
+                        "valid_to": vt.isoformat() if vt else None,
+                        "located_in": str(located) if located else None,
+                        "missing_issues": int(missing) if missing is not None else None,
+                    }
+                )
         return gaps
+
+    def query_discontinuity_events(self, graph: Optional[Graph] = None) -> List[Dict[str, Any]]:
+        """Extract structural/institutional discontinuity barriers purely from KG triples."""
+        g = graph if graph is not None else self.g
+        if g is None:
+            return []
+        barriers: List[Dict[str, Any]] = []
+        seen: set[Tuple[int, str, str]] = set()
+
+        # 1. Explicit hso:isDiscontinuityEvent true on HistoricalEvent
+        for ev in g.subjects(HSO.isDiscontinuityEvent, Literal(True, datatype=XSD.boolean)):
+            vf = self.parse_iso_date(g.value(ev, HSO.validFrom))
+            if vf is None:
+                continue
+            dom = str(g.value(ev, HSO.discontinuityDomain) or "general")
+            lbl = str(g.value(ev, RDFS.label) or str(ev))
+            key = (vf.year, dom, lbl)
+            if key not in seen:
+                seen.add(key)
+                barriers.append(
+                    {
+                        "year": vf.year,
+                        "date": vf.isoformat(),
+                        "domain": dom,
+                        "label": lbl,
+                        "source_uri": str(ev),
+                        "kind": "discontinuity_event",
+                    }
+                )
+
+        # 2. Structural replacement links: ?new hso:replacesStructure ?old
+        for new_s, _, old_s in g.triples((None, HSO.replacesStructure, None)):
+            vf = self.parse_iso_date(g.value(new_s, HSO.validFrom))
+            if vf is None:
+                continue
+            role = str(g.value(new_s, HSO.buildingRole) or g.value(old_s, HSO.buildingRole) or "structure")
+            new_lbl = str(g.value(new_s, RDFS.label) or str(new_s))
+            old_lbl = str(g.value(old_s, RDFS.label) or str(old_s))
+            lbl = f"{new_lbl} replaces {old_lbl}"
+            key = (vf.year, role, lbl)
+            if key not in seen:
+                seen.add(key)
+                barriers.append(
+                    {
+                        "year": vf.year,
+                        "date": vf.isoformat(),
+                        "domain": role,
+                        "label": lbl,
+                        "source_uri": str(new_s),
+                        "replaces_uri": str(old_s),
+                        "kind": "structure_replacement",
+                    }
+                )
+
+        barriers.sort(key=lambda b: (b["year"], b["domain"]))
+        return barriers

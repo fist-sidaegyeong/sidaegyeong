@@ -18,6 +18,9 @@ hso:Prefixes a owl:Ontology ;
     ] , [
         sh:prefix "rdfs" ;
         sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ;
+    ] , [
+        sh:prefix "rdf" ;
+        sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ;
     ] .
 
 # ==============================================================================
@@ -205,6 +208,30 @@ hso:PrivacyPIIGateShape a sh:NodeShape ;
         sh:select """
             SELECT $this WHERE {
                 $this hso:exposesRealPersonPII true .
+                FILTER NOT EXISTS { $this rdf:type/rdfs:subClassOf* hso:HistoricalSource . }
+                FILTER NOT EXISTS { $this a hso:ArtifactSource . }
+                FILTER NOT EXISTS { $this a hso:PhotoSource . }
+                FILTER NOT EXISTS { $this a hso:NewspaperSource . }
+                FILTER NOT EXISTS { $this a hso:LiterarySource . }
+                FILTER NOT EXISTS { $this a hso:MapSource . }
+                FILTER NOT EXISTS { $this a hso:StatisticalSource . }
+            }
+        """ ;
+    ] .
+
+hso:SceneSourcePIIGateShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:placedInScene ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "Ethics/Privacy Violation: Scene entity directly exposes a source flagged with real person PII ({?src})." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?src WHERE {
+                $this hso:placedInScene ?scene ;
+                      hso:usesDerivative3DTexture true ;
+                      hso:supportedBy ?src .
+                ?src hso:exposesRealPersonPII true .
             }
         """ ;
     ] .
@@ -230,4 +257,148 @@ hso:HistoricalSourceShape a sh:NodeShape ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:message "HistoricalSource must declare hso:hasLicensePolicy." ;
+    ] .
+
+# ==============================================================================
+# 8. FIRST-CLASS RDF NORMALIZATION SHAPES (v2.0)
+#    - StatisticalObservation numeric & provenance completeness
+#    - InteractionFunction standard 7-type membership + open_source publishOk gate
+#    - Zero deprecated JSON blob properties
+# ==============================================================================
+hso:StatisticalObservationShape a sh:NodeShape ;
+    sh:targetClass hso:StatisticalObservation ;
+    sh:property [
+        sh:path hso:statCategory ;
+        sh:minCount 1 ;
+        sh:message "StatisticalObservation must declare hso:statCategory." ;
+    ] ;
+    sh:property [
+        sh:path hso:statYear ;
+        sh:minCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:message "StatisticalObservation must declare integer hso:statYear." ;
+    ] ;
+    sh:property [
+        sh:path hso:statValue ;
+        sh:minCount 1 ;
+        sh:message "StatisticalObservation must declare numeric hso:statValue." ;
+    ] ;
+    sh:property [
+        sh:path hso:supportedBy ;
+        sh:minCount 1 ;
+        sh:message "StatisticalObservation must link to a primary hso:HistoricalSource via hso:supportedBy." ;
+    ] .
+
+hso:InteractionFunctionShape a sh:NodeShape ;
+    sh:targetClass hso:InteractionFunction ;
+    sh:property [
+        sh:path hso:hasFunctionType ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class hso:InteractionFunctionType ;
+        sh:message "InteractionFunction must declare exactly one standard hso:InteractionFunctionType." ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "License/PII Gate Violation: open_source function bound to non-publishable or PII-flagged source ({?src})." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this ?src WHERE {
+                $this hso:hasFunctionType hso:open_source ;
+                      hso:supportedBy ?src .
+                { ?src hso:publishOk false . }
+                UNION
+                { ?src hso:exposesRealPersonPII true . }
+            }
+        """ ;
+    ] .
+
+hso:NoDeprecatedJsonBlobShape a sh:NodeShape ;
+    sh:targetClass hso:HistoricalEntity ;
+    sh:property [
+        sh:path hso:facadeSpecJson ;
+        sh:maxCount 0 ;
+        sh:severity sh:Violation ;
+        sh:message "Normalization Violation: Deprecated JSON blob property hso:facadeSpecJson is forbidden." ;
+    ] ;
+    sh:property [
+        sh:path hso:interiorSpecJson ;
+        sh:maxCount 0 ;
+        sh:severity sh:Violation ;
+        sh:message "Normalization Violation: Deprecated JSON blob property hso:interiorSpecJson is forbidden." ;
+    ] ;
+    sh:property [
+        sh:path hso:costumeSpecJson ;
+        sh:maxCount 0 ;
+        sh:severity sh:Violation ;
+        sh:message "Normalization Violation: Deprecated JSON blob property hso:costumeSpecJson is forbidden." ;
+    ] ;
+    sh:property [
+        sh:path hso:behaviorSpecJson ;
+        sh:maxCount 0 ;
+        sh:severity sh:Violation ;
+        sh:message "Normalization Violation: Deprecated JSON blob property hso:behaviorSpecJson is forbidden." ;
+    ] ;
+    sh:property [
+        sh:path hso:varianceSpecJson ;
+        sh:maxCount 0 ;
+        sh:severity sh:Violation ;
+        sh:message "Normalization Violation: Deprecated JSON blob property hso:varianceSpecJson is forbidden." ;
+    ] .
+
+# ==============================================================================
+# 9. CANONICAL EXPORT ID & GLB ASSET CONVENTION SHAPE (Aligned with PR #8)
+# ==============================================================================
+hso:CanonicalExportIdShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:canonicalExportId ;
+    sh:property [
+        sh:path hso:canonicalExportId ;
+        sh:pattern "^(place|item|bg|infra|zone|actor|src)_[a-z0-9_]+$" ;
+        sh:severity sh:Violation ;
+        sh:message "Export ID Violation: hso:canonicalExportId must match ^[a-z][a-z0-9_]*$ with one of the 7 standard prefixes (place_|item_|bg_|infra_|zone_|actor_|src_)." ;
+    ] .
+
+hso:GlbAssetNameShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:glbAssetName ;
+    sh:property [
+        sh:path hso:glbAssetName ;
+        sh:pattern "^(place|item|bg|infra|zone|actor|world)_[a-z0-9_]+\\.glb$" ;
+        sh:severity sh:Violation ;
+        sh:message "GLB Asset Violation: hso:glbAssetName must be lowercase <canonical_id>.glb without .001/spaces/hyphens." ;
+    ] .
+
+# ==============================================================================
+# 9. OBJECT STATE & PER-SPACE ENVIRONMENT SHAPES (v2.1 — Section 1-1)
+# ==============================================================================
+hso:ObjectStateShape a sh:NodeShape ;
+    sh:targetClass hso:ObjectState ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "ObjectState must have at least one rdfs:label." ;
+    ] ;
+    sh:property [
+        sh:path hso:stateKey ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+        sh:message "ObjectState must declare exactly one non-empty hso:stateKey." ;
+    ] .
+
+hso:ChangeStateBindingShape a sh:NodeShape ;
+    sh:targetSubjectsOf hso:hasFunctionType ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:severity sh:Violation ;
+        sh:message "State Consistency Violation: Object bound to change_state interaction MUST declare at least one hso:ObjectState via hso:hasState." ;
+        sh:prefixes hso:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this hso:hasFunctionType hso:change_state .
+                ?obj hso:hasInteraction $this .
+                FILTER NOT EXISTS { ?obj hso:hasState ?st . }
+            }
+        """ ;
     ] .
