@@ -1,0 +1,144 @@
+{
+  "schema_version": "sidaegyeong-model-handoff-1.0",
+  "entity_id": "place_danseongsa",
+  "canonical_id": "place_danseongsa",
+  "place_id": "place_danseongsa",
+  "era_variant": "1926-10-01",
+  "asset_version": "v1",
+  "title_ko": "1926-10-01 단성사 (#1 團成社 · 1918 본관 + 1926 아치 현관채 + 〈아리랑〉 개봉 9종 상호작용 소품)",
+  "credit_line": "시대경 시각화팀",
+  "publish_ok": true,
+  "units_and_axes": {
+    "blender_unit": "1 BU = 1 meter",
+    "blender_axes": "+X East, +Y North, +Z Up",
+    "gltf_export_axes": "+Y Up (Three.js +X East, +Z South, +Y Up)",
+    "pivot_origin": [
+      0,
+      0,
+      0
+    ],
+    "bounds_m": {
+      "minX": -11.0,
+      "maxX": 11.0,
+      "minY": -13.5,
+      "maxY": 7.0
+    },
+    "transforms_applied": true
+  },
+  "layout_sources": [
+    "world/layout/shops_1924.json",
+    "world/detail-plans/02_danseongsa.md",
+    "world/id_registry.json"
+  ],
+  "layout_placement": {
+    "layout_id": "#1",
+    "center_m": [
+      21.0,
+      57.5
+    ],
+    "rot_deg": 4.0,
+    "footprint_m": [
+      21.5,
+      13.5
+    ]
+  },
+  "included_entities": [
+    "item_arirang_flyer",
+    "item_censorship_notice",
+    "item_danseong_band_car",
+    "item_danseong_jubo",
+    "item_danseong_police_seat",
+    "item_danseong_projector",
+    "item_danseong_seating",
+    "item_danseong_signboards",
+    "item_danseong_ticket_booth",
+    "place_danseongsa"
+  ],
+  "variants": {
+    "main_place": {
+      "placement_id": "place_danseongsa__i_01",
+      "filename": "place_danseongsa.v1.glb",
+      "git_path": "world/models/place_danseongsa.v1.glb",
+      "r2_key": "models/place_danseongsa.v1.glb",
+      "access_mode": "public_cdn",
+      "role": "tier1_hero_place",
+      "size_bytes": 667944,
+      "size_kb": 652.3,
+      "size_mib": 0.637,
+      "triangles": 15680,
+      "draco_compressed": true,
+      "embedded_textures": 29,
+      "pbr_maps": {
+        "normal_map_materials": 9,
+        "roughness_map_materials": 8,
+        "max_texture_px": 1024
+      },
+      "sha256": "e81bb628466a2d8ee170951af0fad14460dd249d5643f2171b611fc51f300f20",
+      "nodes": [
+        "item_arirang_flyer__i_01__p_cut",
+        "item_arirang_flyer__i_01__p_intact",
+        "item_arirang_flyer__i_01",
+        "item_censorship_notice__i_01__p_frame",
+        "item_censorship_notice__i_01",
+        "item_danseong_band_car__i_01__p_band_props",
+        "item_danseong_band_car__i_01__p_vehicle",
+        "item_danseong_band_car__i_01",
+        "item_danseong_jubo__i_01__p_pages",
+        "item_danseong_jubo__i_01",
+        "item_danseong_police_seat__i_01__p_dais",
+        "item_danseong_police_seat__i_01",
+        "item_danseong_projector__i_01__p_booth",
+        "item_danseong_projector__i_01",
+        "item_danseong_seating__i_01__p_benches",
+        "item_danseong_seating__i_01",
+        "item_danseong_signboards__i_01__p_medallion",
+        "item_danseong_signboards__i_01__p_panels",
+        "item_danseong_signboards__i_01",
+        "item_danseong_ticket_booth__i_01__p_window",
+        "item_danseong_ticket_booth__i_01",
+        "place_danseongsa__balcony_seats",
+        "place_danseongsa__balcony_tatami",
+        "place_danseongsa__beam_evening",
+        "place_danseongsa__body",
+        "place_danseongsa__collider",
+        "place_danseongsa__exterior_day",
+        "place_danseongsa__exterior_evening",
+        "place_danseongsa__focus",
+        "place_danseongsa__lamp_evening",
+        "place_danseongsa__roof",
+        "place_danseongsa__signboard",
+        "place_danseongsa__spawn",
+        "place_danseongsa"
+      ],
+      "spawn_point_blender_m": [
+        0.0,
+        -8.2,
+        0.34
+      ],
+      "spawn_point_threejs_m": [
+        0.0,
+        0.34,
+        8.2
+      ],
+      "focus_point_blender_m": [
+        0.0,
+        -8.5,
+        4.2
+      ],
+      "focus_point_threejs_m": [
+        0.0,
+        4.2,
+        8.5
+      ]
+    }
+  },
+  "compliance": {
+    "pr8_node_regex_passed": true,
+    "pr20_extras_all_present": true,
+    "no_blender_dot_suffixes": true,
+    "under_25mib_limit": true,
+    "historical_1926_10_01_prohibitions_checked": true,
+    "binary_stored_in_git": true,
+    "binary_stored_outside_git": false
+  }
+}
