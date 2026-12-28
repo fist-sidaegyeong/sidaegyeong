@@ -1,0 +1,63 @@
+{
+  "schema_version": "sidaegyeong-cutscene-handoff-1.0",
+  "media_id": "media_cutscene_zone_horizon_ggc_v1",
+  "entity_id": "zone_horizon_ggc",
+  "canonical_id": "zone_horizon_ggc",
+  "media_type": "cutscene",
+  "asset_version": "v1",
+  "r2_key": "cutscene/zone_horizon_ggc.v1.mp4",
+  "access_mode": "public_cdn",
+  "trigger_interaction": "trigger_event",
+  "title_ko": "그 터의 백 년 (경복궁 광화문 · 조선총독부 청사 타임랩스)",
+  "caption": "1910년대 광화문에서 1926년 10월 1일 조선총독부 완공, 1995년 중앙 돔 철거, 2026년 복원까지 한 자리의 100년 (AI로 재현한 영상 · 무음)",
+  "credit_line": "시대경 시각화팀 (Track B · 이준엽)",
+  "publish_ok": true,
+  "video_spec": {
+    "filename": "zone_horizon_ggc.v1.mp4",
+    "container": "mp4",
+    "video_codec": "h264",
+    "profile": "High@L4.1",
+    "pix_fmt": "yuv420p",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frame_count": 487,
+    "duration_sec": 16.233,
+    "size_bytes": 12737716,
+    "size_mib": 12.15,
+    "bitrate_kbps": 6277,
+    "audio_streams": 0,
+    "faststart": true,
+    "sha256": "a37a2e835b4e78b21e8bd7b65ecb7481034e7284b0ded0b3108d119ede506dd8"
+  },
+  "compliance": {
+    "ai_disclosure_label": "AI로 재현한 영상",
+    "ai_disclosure_baked_in": true,
+    "audio_excluded": true,
+    "real_person_face_modified": false,
+    "under_25mib_limit": true,
+    "binary_stored_outside_git": true
+  },
+  "historical_beats": [
+    {
+      "period": "1910s",
+      "headline": "광화문과 육조거리, 조선 궁궐의 정면이 열려 있던 시절"
+    },
+    {
+      "period": "1916-1925",
+      "headline": "1916년, 경복궁 앞마당에 조선총독부 청사가 착공되었다"
+    },
+    {
+      "period": "1926-10-01",
+      "headline": "1926년 10월 1일, 조선총독부 청사 완공"
+    },
+    {
+      "period": "1995-08-15",
+      "headline": "1995년 8월 15일, 광복 50주년 중앙 돔 철거"
+    },
+    {
+      "period": "2026",
+      "headline": "광화문과 월대, 흥례문이 제자리를 되찾은 오늘"
+    }
+  ]
+}
