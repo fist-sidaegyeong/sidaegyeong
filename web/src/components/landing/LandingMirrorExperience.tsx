@@ -47,6 +47,12 @@ const ALL_PHOTO_KEYS: readonly TimelinePhotoKey[] = [
   "1926",
 ];
 
+const BRONZE_MIRROR_FRAME_SRC = "/images/bronze_mirror_frame.webp";
+const BRONZE_MIRROR_MASK_SRC = "/images/bronze_mirror_aperture_mask.png";
+// Pole of inaccessibility (widest open center) of the shattered bronze mirror aperture
+const BRONZE_HOLE_OFFSET_X_PCT = 0.39; // 50% - 49.61%
+const BRONZE_HOLE_OFFSET_Y_PCT = 2.64; // 50% - 47.36%
+
 const PREVIEW_CUT_TIME: Record<string, number> = {
   "00": 0.1,
   "01_draw": 1.5,
@@ -100,105 +106,35 @@ const ORGANIC_RING_PATH_240 =
   "M 122 16 C 178 13, 222 58, 224 118 C 226 179, 176 226, 118 224 C 56 222, 14 176, 16 122 C 18 60, 66 19, 122 16 Z";
 
 /**
- * Crisp pure-white organic hand-brushed circle faithful to Rakkojae's minimal
- * white calligraphic contour (100% original geometry, expressive top/bottom
- * brush-tip overlap).
+ * Ancient excavated broken bronze mirror frame layered directly over the
+ * shattered-aperture-masked era photos.
  */
-function RakkojaeOrganicRingSvg({
-  isMirror,
-  drawProgress = 1,
+function BronzeMirrorFrameLayer({
   opacity = 1,
+  transitionPulse = 0,
 }: {
-  isMirror: boolean;
-  drawProgress?: number;
   opacity?: number;
+  transitionPulse?: number;
 }) {
-  const p = clamp01Local(drawProgress);
-  if (p <= 0.001 || opacity <= 0.001) return null;
+  if (opacity <= 0.001) return null;
 
-  const mainDraw = clamp01Local(p / 0.94);
-  const rightPressDraw = clamp01Local((p - 0.2) / 0.34);
-  const bottomWispDraw = clamp01Local((p - 0.46) / 0.24);
-  const leftPressDraw = clamp01Local((p - 0.6) / 0.28);
-  const topWispDraw = clamp01Local((p - 0.78) / 0.22);
-  const entryFade = clamp01Local(p / 0.05);
-
+  const brightness = 1 + transitionPulse * 0.14;
   return (
-    <svg
-      className={`mirror-brush-svg ${isMirror ? "is-mirror" : "is-opening"}`}
-      viewBox="0 0 240 240"
-      style={{ opacity: opacity * entryFade }}
+    <img
+      src={BRONZE_MIRROR_FRAME_SRC}
+      alt=""
+      decoding="async"
+      loading="eager"
+      className="bronze-mirror-frame-img"
+      style={{
+        opacity,
+        filter:
+          transitionPulse > 0.02
+            ? `brightness(${brightness.toFixed(3)}) drop-shadow(0 18px 42px rgba(3, 6, 12, 0.74)) drop-shadow(0 0 ${(18 + transitionPulse * 14).toFixed(1)}px rgba(178, 152, 98, ${(0.18 + transitionPulse * 0.18).toFixed(3)}))`
+            : undefined,
+      }}
       aria-hidden="true"
-    >
-      {/* Primary crisp pure-white Rakkojae brush contour drawn smoothly over 3s */}
-      <path
-        d={ORGANIC_RING_PATH_240}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.96)"
-        strokeWidth={isMirror ? "2.5" : "3.4"}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        strokeDashoffset={1 - mainDraw}
-      />
-      {/* Natural brush pressure emphasis along right/lower-right sweep */}
-      {rightPressDraw > 0.001 && (
-        <path
-          d="M 223 112 C 226 168, 184 218, 126 224"
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.92)"
-          strokeWidth={isMirror ? "3.1" : "4.2"}
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={1}
-          strokeDashoffset={1 - rightPressDraw}
-          strokeOpacity={clamp01Local(rightPressDraw / 0.08)}
-        />
-      )}
-      {/* Expressive fine white brush-tip closure wisp at bottom */}
-      {bottomWispDraw > 0.001 && (
-        <path
-          d="M 152 219 C 126 230, 96 229, 76 218"
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.64)"
-          strokeWidth={isMirror ? "1.15" : "1.55"}
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={1}
-          strokeDashoffset={1 - bottomWispDraw}
-          strokeOpacity={clamp01Local(bottomWispDraw / 0.1)}
-        />
-      )}
-      {/* Natural brush pressure emphasis along left sweep */}
-      {leftPressDraw > 0.001 && (
-        <path
-          d="M 24 156 C 12 118, 22 68, 58 36"
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.88)"
-          strokeWidth={isMirror ? "2.9" : "3.9"}
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={1}
-          strokeDashoffset={1 - leftPressDraw}
-          strokeOpacity={clamp01Local(leftPressDraw / 0.08)}
-        />
-      )}
-      {/* Expressive fine white brush-tip closure wisp at top */}
-      {topWispDraw > 0.001 && (
-        <path
-          d="M 88 21 C 114 10, 146 11, 169 24"
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.72)"
-          strokeWidth={isMirror ? "1.3" : "1.75"}
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={1}
-          strokeDashoffset={1 - topWispDraw}
-          strokeOpacity={clamp01Local(topWispDraw / 0.1)}
-        />
-      )}
-    </svg>
+    />
   );
 }
 
@@ -611,7 +547,11 @@ export function LandingMirrorExperience() {
         if (img.complete) done();
       });
 
-    void loadAndDecode(PHOTO_SRC["2026"]).then(() => {
+    void Promise.all([
+      loadAndDecode(PHOTO_SRC["2026"]),
+      loadAndDecode(BRONZE_MIRROR_FRAME_SRC),
+      loadAndDecode(BRONZE_MIRROR_MASK_SRC),
+    ]).then(() => {
       if (!cancelled) setFirstImageReady(true);
     });
 
@@ -622,7 +562,11 @@ export function LandingMirrorExperience() {
       }
     }, 4500);
 
-    void Promise.all(ALL_PHOTO_KEYS.map((key) => loadAndDecode(PHOTO_SRC[key]))).then(() => {
+    void Promise.all([
+      ...ALL_PHOTO_KEYS.map((key) => loadAndDecode(PHOTO_SRC[key])),
+      loadAndDecode(BRONZE_MIRROR_FRAME_SRC),
+      loadAndDecode(BRONZE_MIRROR_MASK_SRC),
+    ]).then(() => {
       window.clearTimeout(fallbackTimer);
       if (!cancelled) {
         setFirstImageReady(true);
@@ -990,39 +934,55 @@ export function LandingMirrorExperience() {
           : "종로를 준비하고 있습니다"
         : "종로로 들어갑니다";
 
-  // Lens interior awakens gently as the white organic brush circle closes (45% -> 100%)
+  // Broken bronze mirror emerges smoothly from the dusk right in opening cut 01
+  const bronzeRevealProgress =
+    frame.cut === "01" ? clamp01Local(frame.circleDrawProgress / 0.88) : 1;
   const lensAwakenProgress =
     frame.cut === "01"
-      ? clamp01Local((frame.circleDrawProgress - 0.45) / 0.55)
+      ? clamp01Local((frame.circleDrawProgress - 0.18) / 0.72)
       : 1;
 
-  // Smooth exponential aperture expansion past all four viewport corners
+  // Smooth exponential zoom straight through the shattered center hole past all 4 viewport corners
   const isExpandingOut = frame.ringScaleState === "expanding_out";
   const expandZoomScale = isExpandingOut
-    ? 1.08 * Math.pow(5.0, frame.ringTransitionProgress)
+    ? 1.08 * Math.pow(9.2, frame.ringTransitionProgress)
     : 1;
   // Continuous gentle aperture breath during rewind (02..08)
   const rewindZoomBreath =
     frame.ringScaleState === "mirror" ? 1 + 0.08 * frame.eraProgress : 1;
-  // Active CSS scale applied to .mirror-ring-frame (counter-scaled on photo stage so photo scale is decoupled from circle size)
+  const openingMirrorScale =
+    frame.cut === "01" ? 0.9 + 0.1 * bronzeRevealProgress : 1;
+
+  // Center the widest shattered hollow opening during 08_expand so no bronze shard hits screen center
+  const expandCenterShift = isExpandingOut
+    ? clamp01Local(frame.ringTransitionProgress / 0.45)
+    : 0;
+  const frameShiftXPct = BRONZE_HOLE_OFFSET_X_PCT * expandCenterShift;
+  const frameShiftYPct = BRONZE_HOLE_OFFSET_Y_PCT * expandCenterShift;
+
+  // Active CSS scale applied to .mirror-ring-frame (exact inverse matrix applied on photo counter-wrapper)
   const frameApertureScale = isExpandingOut
     ? expandZoomScale
     : frame.ringScaleState === "mirror"
       ? rewindZoomBreath
-      : 1;
-  const brushStrokeOpacity = isExpandingOut
-    ? 1 - clamp01Local((frame.ringTransitionProgress - 0.42) / 0.44)
-    : 1;
+      : openingMirrorScale;
+
+  const bronzeFrameOpacity =
+    bronzeRevealProgress *
+    (isExpandingOut
+      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.72) / 0.24)
+      : 1);
   const glassSheenOpacity =
     lensAwakenProgress *
+    0.55 *
     (isExpandingOut
-      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.3) / 0.5)
+      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.35) / 0.45)
       : 1);
   const outer1926Opacity =
     frame.outerPhoto === "1926"
       ? 1
       : isExpandingOut
-        ? clamp01Local((frame.ringTransitionProgress - 0.52) / 0.48)
+        ? clamp01Local((frame.ringTransitionProgress - 0.6) / 0.36)
         : 0;
 
   // Outer 2026 camera motion (shared seamlessly with inside-lens 2026 during 01/01b/02)
@@ -1039,8 +999,8 @@ export function LandingMirrorExperience() {
           ? 1.04 + 0.03 * frame.eraLocalProgress
           : 1.04;
 
-  // Vertical anchor offset matching .mirror-portal-anchor top (44% in cut 01 -> 50% in 01b..08_expand)
-  const anchorOffsetVh = frame.cut === "01" ? 6 : 0;
+  // Vertical anchor offset matching .mirror-portal-anchor top (40% in cut 01 -> 50% in 01b..08_expand)
+  const anchorOffsetVh = frame.cut === "01" ? 10 : 0;
 
   // Decoupled photo scale inside the viewport-matched lens stage
   const isModernInner =
@@ -1069,6 +1029,9 @@ export function LandingMirrorExperience() {
     "--ring-progress": String(frame.ringTransitionProgress),
     "--expand-zoom": expandZoomScale.toFixed(4),
     "--rewind-zoom": rewindZoomBreath.toFixed(4),
+    "--opening-zoom": openingMirrorScale.toFixed(4),
+    "--frame-shift-x": `${frameShiftXPct.toFixed(3)}%`,
+    "--frame-shift-y": `${frameShiftYPct.toFixed(3)}%`,
   } as React.CSSProperties;
 
   return (
@@ -1212,83 +1175,92 @@ export function LandingMirrorExperience() {
                 className={`mirror-ring-frame mirror-state--${frame.ringScaleState}`}
                 style={ringProgressStyle}
               >
-                {/* Soft atmospheric halation aura behind the lens */}
+                {/* Soft antique bronze-gold halation aura behind the relic */}
                 <div
                   className="mirror-halation"
                   style={{
                     opacity:
-                      lensAwakenProgress *
-                      (0.28 + frame.transitionPulse * 0.34) *
-                      brushStrokeOpacity,
+                      bronzeRevealProgress *
+                      (0.32 + frame.transitionPulse * 0.38) *
+                      bronzeFrameOpacity,
                   }}
                   aria-hidden="true"
                 />
 
-                {/* Borderless convex glass lens clipped seamlessly inside Rakkojae's white contour */}
+                {/* Era photos clipped cleanly to the jagged broken center aperture of the bronze mirror */}
                 <div
                   className="mirror-lens"
                   style={{ opacity: lensAwakenProgress }}
                   aria-hidden="true"
                 >
-                  {/* Full-viewport photo stage with all 6 era photos persistently mounted for zero-flicker GPU crossfade */}
+                  {/* Exact inverse transform of .mirror-ring-frame so the photo stage never drifts or scales with the aperture */}
                   <div
-                    className="mirror-photo-viewport"
+                    className="mirror-photo-counter"
                     style={{
-                      transform: `translate3d(-50%, calc(-50% + ${anchorOffsetVh}vh), 0) scale(${(1 / frameApertureScale).toFixed(5)})`,
+                      transform: `translate3d(${(-frameShiftXPct).toFixed(3)}%, ${(-frameShiftYPct).toFixed(3)}%, 0) scale(${(1 / frameApertureScale).toFixed(5)})`,
                     }}
                   >
-                    {ALL_PHOTO_KEYS.map((photoKey) => {
-                      const isCurr = frame.innerPhoto === photoKey;
-                      const isPrev = frame.prevInnerPhoto === photoKey;
-                      const opacity = isCurr
-                        ? frame.prevInnerPhoto
-                          ? frame.crossfadeProgress
-                          : 1
-                        : isPrev
-                          ? 1 - frame.crossfadeProgress
-                          : 0;
-                      const transform = isCurr
-                        ? `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`
-                        : isPrev
-                          ? `scale(${prevLensScale.toFixed(4)})`
-                          : "scale(1.04)";
-                      return (
-                        <img
-                          key={photoKey}
-                          src={PHOTO_SRC[photoKey]}
-                          alt=""
-                          loading="eager"
-                          decoding="async"
-                          className={`mirror-photo ${
-                            isCurr
-                              ? "mirror-photo--curr"
-                              : isPrev
-                                ? "mirror-photo--prev"
-                                : "mirror-photo--standby"
-                          } ${photoKey === "1926" ? "is-mono" : ""}`}
-                          style={{
-                            opacity,
-                            transform,
-                            zIndex: isCurr ? 2 : isPrev ? 1 : 0,
-                            visibility: opacity > 0.001 ? "visible" : "hidden",
-                          }}
-                        />
-                      );
-                    })}
+                    {/* Full-viewport photo stage with all 6 era photos persistently mounted for zero-flicker GPU crossfade */}
+                    <div
+                      className="mirror-photo-viewport"
+                      style={{
+                        transform: `translate3d(-50%, calc(-50% + ${anchorOffsetVh}vh), 0)`,
+                      }}
+                    >
+                      {ALL_PHOTO_KEYS.map((photoKey) => {
+                        const isCurr = frame.innerPhoto === photoKey;
+                        const isPrev = frame.prevInnerPhoto === photoKey;
+                        const opacity = isCurr
+                          ? frame.prevInnerPhoto
+                            ? frame.crossfadeProgress
+                            : 1
+                          : isPrev
+                            ? 1 - frame.crossfadeProgress
+                            : 0;
+                        const transform = isCurr
+                          ? `scale(${currLensScale.toFixed(4)}) translate3d(0, ${currLensPanY.toFixed(2)}%, 0)`
+                          : isPrev
+                            ? `scale(${prevLensScale.toFixed(4)})`
+                            : "scale(1.04)";
+                        return (
+                          <img
+                            key={photoKey}
+                            src={PHOTO_SRC[photoKey]}
+                            alt=""
+                            loading="eager"
+                            decoding="async"
+                            className={`mirror-photo ${
+                              isCurr
+                                ? "mirror-photo--curr"
+                                : isPrev
+                                  ? "mirror-photo--prev"
+                                  : "mirror-photo--standby"
+                            } ${photoKey === "1926" ? "is-mono" : ""}`}
+                            style={{
+                              opacity,
+                              transform,
+                              zIndex: isCurr ? 2 : isPrev ? 1 : 0,
+                              visibility: opacity > 0.001 ? "visible" : "hidden",
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
-                {/* Borderless glass sheen aligned 1:1 with the 240x240 organic brush contour */}
-                <GlassLensOverlaySvg
-                  transitionPulse={frame.transitionPulse}
-                  opacity={glassSheenOpacity}
-                />
+                {/* Subtle glass glint confined inside the shattered aperture */}
+                <div className="mirror-sheen-clip" aria-hidden="true">
+                  <GlassLensOverlaySvg
+                    transitionPulse={frame.transitionPulse}
+                    opacity={glassSheenOpacity}
+                  />
+                </div>
 
-                {/* Pure crisp white Rakkojae organic brush circle */}
-                <RakkojaeOrganicRingSvg
-                  isMirror={frame.cut !== "01"}
-                  drawProgress={frame.circleDrawProgress}
-                  opacity={brushStrokeOpacity}
+                {/* Ancient excavated broken bronze mirror frame directly over the aperture */}
+                <BronzeMirrorFrameLayer
+                  opacity={bronzeFrameOpacity}
+                  transitionPulse={frame.transitionPulse}
                 />
               </div>
 
