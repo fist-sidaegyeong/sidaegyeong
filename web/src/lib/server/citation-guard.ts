@@ -23,12 +23,26 @@ const SALES_OR_EXISTENCE_PATTERNS = [
 
 const PRICE_PATTERNS = [
   /가격/,
-  /얼마/,
+  /얼마(?!나)/,
   /정가/,
   /값[이은는을]/,
   /price/i,
   /cost/i,
 ];
+
+const NON_RETAIL_COST_PATTERNS = [
+  /제작\s*비용/,
+  /제작비/,
+  /촬영\s*비용/,
+  /촬영비/,
+  /입장료/,
+  /관람료/,
+  /production\s*cost/i,
+  /admission\s*fee/i,
+];
+
+const EXPLICIT_MONETARY_RECORD_PATTERN =
+  /(?:\d[\d,\s]*(?:만|천|백)?\s*(?:원|전|圓|錢)|일만\s*오천\s*원|一萬五千圓|사십\s*전|이십\s*전|四十錢|二十錢)/;
 
 const PRICE_COMPARISON_PATTERNS = [
   /몇\s*그릇/,
@@ -142,15 +156,30 @@ export function hasDirectPlaceSaleClaim(
   });
 }
 
-/** Checks whether there is a direct `price` claim with at least one citation. */
+/**
+ * Checks whether there is a direct `price` claim with at least one citation.
+ * When the visitor specifically asks about production cost or theater admission fee
+ * (e.g., `『아리랑』 제작 비용`, `단성사 입장료`), a verified grounded claim whose
+ * canonical text explicitly records that monetary figure also satisfies the guard.
+ */
 export function hasDirectPriceClaim(
   claims: readonly GroundedClaimBundle[],
+  question?: string,
 ): boolean {
-  return claims.some(
+  const hasRetailPrice = claims.some(
     (claim) =>
       (claim.claim_type === "price" || claim.claim_type === "retail_price") &&
       claim.citations.length > 0,
   );
+  if (hasRetailPrice) return true;
+  if (question && NON_RETAIL_COST_PATTERNS.some((re) => re.test(question))) {
+    return claims.some(
+      (claim) =>
+        claim.citations.length > 0 &&
+        EXPLICIT_MONETARY_RECORD_PATTERN.test(claim.statement_ko),
+    );
+  }
+  return false;
 }
 
 export interface VerifiedLlmResult {
@@ -208,6 +237,7 @@ export function verifyAndFilterLlmSegments(params: {
   const sourceCitationMap = new Map<string, CitationRecord>();
   const claimSourceCitationMap = new Map<string, CitationRecord>();
   const claimAllowedSources = new Map<string, Set<string>>();
+  const revokedClaimSourceKeys = new Set<string>();
   const retrievedSourceIds = new Set<string>();
 
   for (const claim of claims) {
@@ -219,9 +249,15 @@ export function verifyAndFilterLlmSegments(params: {
     const allowed = new Set<string>();
     for (const c of claim.citations) {
       retrievedSourceIds.add(c.source_id);
+      const claimSrcKey = `${claim.claim_id}::${c.source_id}`;
+      // If a claim citation is bound to a specific chunk_id that became inactive/ablated,
+      // block it and prevent another chunk/unit on the same source_id from substituting for it.
+      if (c.chunk_id && activeChunkIds && !activeChunkIds.has(c.chunk_id)) {
+        revokedClaimSourceKeys.add(claimSrcKey);
+        continue;
+      }
       if (activeSourceIds.has(c.source_id)) {
         allowed.add(c.source_id);
-        const claimSrcKey = `${claim.claim_id}::${c.source_id}`;
         if (!claimSourceCitationMap.has(claimSrcKey)) {
           claimSourceCitationMap.set(claimSrcKey, c);
         }
@@ -307,18 +343,28 @@ export function verifyAndFilterLlmSegments(params: {
     }
     for (const cid of chunk.claim_ids) {
       if (activeClaimIds && !activeClaimIds.has(cid)) continue;
+      const claimSrcKey = `${cid}::${chunk.source_id}`;
+      // Never let a sibling unit/chunk on the same source_id backfill a claim whose bound chunk was revoked/ablated.
+      if (revokedClaimSourceKeys.has(claimSrcKey)) continue;
+
+      const existingClaimCit = claimSourceCitationMap.get(claimSrcKey);
+      if (
+        existingClaimCit &&
+        ((existingClaimCit.chunk_id && existingClaimCit.chunk_id !== chunk.chunk_id) ||
+          (existingClaimCit.unit_id &&
+            chunk.unit_id &&
+            existingClaimCit.unit_id !== chunk.unit_id))
+      ) {
+        continue;
+      }
+
       const set = claimAllowedSources.get(cid) ?? new Set<string>();
       set.add(chunk.source_id);
       claimAllowedSources.set(cid, set);
 
-      const claimSrcKey = `${cid}::${chunk.source_id}`;
-      const existingClaimCit = claimSourceCitationMap.get(claimSrcKey);
       if (!existingClaimCit) {
         claimSourceCitationMap.set(claimSrcKey, chunkCit);
-      } else if (
-        !existingClaimCit.chunk_id ||
-        existingClaimCit.chunk_id === chunk.chunk_id
-      ) {
+      } else {
         claimSourceCitationMap.set(claimSrcKey, mergeIntoCitation(existingClaimCit));
       }
     }
@@ -387,10 +433,18 @@ export function verifyAndFilterLlmSegments(params: {
       }
       if (!seen.has(rawSrcId)) {
         seen.add(rawSrcId);
-        const exactClaimCit = claimedId
-          ? claimSourceCitationMap.get(`${claimedId}::${rawSrcId}`)
-          : undefined;
-        verifiedCitations.push(exactClaimCit ?? sourceCitationMap.get(rawSrcId)!);
+        if (claimedId) {
+          const exactClaimCit = claimSourceCitationMap.get(
+            `${claimedId}::${rawSrcId}`,
+          );
+          if (!exactClaimCit) {
+            rejectedCitationsCount += 1;
+            continue;
+          }
+          verifiedCitations.push(exactClaimCit);
+        } else {
+          verifiedCitations.push(sourceCitationMap.get(rawSrcId)!);
+        }
       }
     }
 

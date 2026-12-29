@@ -744,7 +744,7 @@ export async function handlePostChat(
     // Step 4c: Price verification guard — no direct price claim -> insufficient_evidence, exclude irrelevant author source.
     if (
       isPriceVerificationQuestion(req.question) &&
-      !hasDirectPriceClaim(publicClaims)
+      !hasDirectPriceClaim(publicClaims, req.question)
     ) {
       const irrelevantSources = Array.from(
         new Set(
@@ -1005,7 +1005,16 @@ export async function handlePostChat(
           ...matchedChunks.map((ch) => ch.source_id),
         ]),
       );
-      const candidateChunkIds = matchedChunks.map((ch) => ch.chunk_id);
+      const candidateChunkIds = Array.from(
+        new Set([
+          ...matchedChunks.map((ch) => ch.chunk_id),
+          ...modelEligibleClaims.flatMap((c) =>
+            c.citations
+              .map((cit) => cit.chunk_id)
+              .filter((id): id is string => Boolean(id)),
+          ),
+        ]),
+      );
 
       // Re-verify live entity, active sources, live claims, and active chunks right before returning
       // to catch any in-flight revocations across the full chain.

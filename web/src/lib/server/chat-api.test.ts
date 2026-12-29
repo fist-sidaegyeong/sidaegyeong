@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { ChatResponse } from "../../types/sidaegyeong.ts";
 import { handlePostChat } from "./chat-service.ts";
+import {
+  hasDirectPriceClaim,
+  isPriceVerificationQuestion,
+  verifyAndFilterLlmSegments,
+} from "./citation-guard.ts";
 import type {
   ChatRepository,
   ChatServiceDeps,
@@ -1144,4 +1149,138 @@ test("19. RAG retrieval includes directly linked public actor relations while st
   assert.ok(seenAllowedEntities.includes("actor_han_yongun"));
   assert.equal(seenAllowedEntities.includes("actor_secret_draft"), false);
   assert.deepEqual(seenRelations, ["actor_han_yongun:created:item_book_nim"]);
+});
+
+test("20. production-cost/admission '얼마' questions and '얼마나' queries do not false-positive into retail price guard", () => {
+  // '얼마나' (audience count / degree) is never a retail price question
+  assert.equal(
+    isPriceVerificationQuestion("작년 단성사 관람객은 얼마나 왔나요?"),
+    false,
+  );
+  // Retail price question still triggers price verification
+  assert.equal(
+    isPriceVerificationQuestion("『님의 침묵』 가격은 얼마인가요?"),
+    true,
+  );
+
+  const arirangAdClaim = {
+    claim_id: "cl_pri_arirang_ad_credits_01",
+    claim_type: "screening_record",
+    statement_ko:
+      "1926년 10월 3일 매일신보 5면 단성사 개봉 광고에 따르면 『아리랑』 전 8권은 촬영 기간 3개월, 제작비용 1만 5천 원으로 홍보되었습니다.",
+    evidence_level: "verified_primary" as const,
+    origin_type: "raw_fact" as const,
+    scene_date_scope: null,
+    place_scope_id: "place_danseongsa",
+    model_ok: true,
+    citations: [
+      {
+        source_id: "src_nl_cnts_00094295867",
+        archive_name: "국립중앙도서관 대한민국 신문 아카이브",
+        title: "아리랑 개봉 광고 (매일신보 1926-10-03 5면)",
+        locator: { page: "5면", section_column: "하단 전면 광고" },
+        credit_line: "이미지 출처: 국립중앙도서관",
+        chunk_id: "chk_nl_cnts_00094295867_p005_ad_02_v1_01",
+        unit_id: "unit_nl_cnts_00094295867_p005_ad_02",
+        evidence_basis: "primary_text" as const,
+      },
+    ],
+  };
+
+  // Production cost question succeeds when verified claim explicitly records monetary cost
+  assert.equal(
+    hasDirectPriceClaim(
+      [arirangAdClaim],
+      "『아리랑』 광고에 적힌 촬영 기간과 제작 비용은 얼마인가요?",
+    ),
+    true,
+  );
+  // Unrelated retail price question on the same non-price claim still blocks
+  assert.equal(
+    hasDirectPriceClaim([arirangAdClaim], "이 전단 정가가 얼마인가요?"),
+    false,
+  );
+});
+
+test("21. strict unit-scoped citation guard blocks sibling unit fallback on same source_id when bound chunk is ablated", () => {
+  const sameNewspaperSource = "src_nl_cnts_00094295867";
+  const adChunkId = "chk_nl_cnts_00094295867_p005_ad_02_v1_01";
+  const seizureChunkId = "chk_nl_cnts_00094295867_p005_col09_01_v1_01";
+
+  const adClaim = {
+    claim_id: "cl_pri_arirang_ad_credits_01",
+    claim_type: "screening_record",
+    statement_ko:
+      "단성사 개봉 광고에 따르면 『아리랑』 제작비용은 1만 5천 원입니다.",
+    evidence_level: "verified_primary" as const,
+    origin_type: "raw_fact" as const,
+    scene_date_scope: null,
+    place_scope_id: "place_danseongsa",
+    model_ok: true,
+    citations: [
+      {
+        source_id: sameNewspaperSource,
+        archive_name: "국립중앙도서관 대한민국 신문 아카이브",
+        title: "매일신보 1926-10-03 5면",
+        locator: { page: "5면", section_column: "하단 전면 광고" },
+        credit_line: "이미지 출처: 국립중앙도서관",
+        chunk_id: adChunkId,
+        unit_id: "unit_nl_cnts_00094295867_p005_ad_02",
+        evidence_basis: "primary_text" as const,
+      },
+    ],
+  };
+
+  // Sibling chunk on the EXACT SAME newspaper source_id (9-column seizure article),
+  // even if tagged with the ad claim_id, MUST NOT substitute for the ablated ad chunk.
+  const siblingSeizureChunk: MatchedRagChunk = {
+    chunk_id: seizureChunkId,
+    source_id: sameNewspaperSource,
+    chunk_type: "primary_text",
+    archive_name: "국립중앙도서관 대한민국 신문 아카이브",
+    source_title: "매일신보 1926-10-03 5면",
+    year_label: "1926",
+    public_url:
+      "https://www.nl.go.kr/newspaper/detail.do?content_id=CNTS-00094295867",
+    credit_line: "이미지 출처: 국립중앙도서관",
+    entity_ids: ["item_arirang_flyer"],
+    claim_ids: ["cl_pri_arirang_seizure_01", "cl_pri_arirang_ad_credits_01"],
+    content: "경찰당국에서는 구월 삼십일에 선전지 일만매를 압수하얏다더라",
+    locator_json: { page: "5면", section_column: "9단" },
+    similarity: 0.91,
+    artifact_id: "art_src_nl_cnts_00094295867_v1",
+    artifact_version: "v1",
+    unit_id: "unit_nl_cnts_00094295867_p005_col09_01",
+    chunk_origin_kind: "primary_text",
+    edition_label: "매일신보 1926-10-03 제6755호 5면",
+    page_label: "5면",
+    article_title: "아리랑 宣傳紙 押收 내용이 불온",
+    section_column: "9단",
+    paragraph_no: 1,
+    char_start: 0,
+    char_end: 146,
+  };
+
+  const verified = verifyAndFilterLlmSegments({
+    output: {
+      segments: [
+        {
+          text: "『아리랑』 제작비용은 1만 5천 원입니다.",
+          claim_id: "cl_pri_arirang_ad_credits_01",
+          source_ids: [sameNewspaperSource],
+          kind: "archive",
+        },
+      ],
+    },
+    claims: [adClaim],
+    chunks: [siblingSeizureChunk],
+    activeSourceIds: new Set([sameNewspaperSource]),
+    activeClaimIds: new Set(["cl_pri_arirang_ad_credits_01"]),
+    // Ablation: adChunkId is INACTIVE; only sibling seizureChunkId is active!
+    activeChunkIds: new Set([seizureChunkId]),
+    question: "『아리랑』 광고에 적힌 제작 비용은 얼마인가요?",
+  });
+
+  assert.equal(verified.archive_answer.length, 0);
+  assert.ok(verified.rejected_citations_count >= 1);
 });
