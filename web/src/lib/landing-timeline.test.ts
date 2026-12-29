@@ -4,11 +4,14 @@ import {
   computeExitFrame,
   computeStoryFrame,
   createInitialLandingState,
+  ERA_CUT_END_SEC,
   ERA_LEAP_DURATIONS_SEC,
+  ERA_STEP_DURATIONS_SEC,
   EXIT_END_SEC,
   REDUCED_MOTION_EXIT_END_SEC,
   reduceLandingSession,
   RESIDENT_MIN_VISIBLE_MS,
+  STORY_END_SEC,
 } from "./landing-timeline.ts";
 
 describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
@@ -46,18 +49,27 @@ describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
     assert.equal(f01b.openingTitleOpacity, 0);
     assert.equal(f01b.ringScaleState, "expanding_to_mirror");
 
-    const f02 = computeStoryFrame(4.7, false);
+    // Accelerating era rewind durations: slower early, faster toward 1926
+    assert.ok(ERA_STEP_DURATIONS_SEC.cut02_2026 > ERA_STEP_DURATIONS_SEC.cut03_2008);
+    assert.ok(ERA_STEP_DURATIONS_SEC.cut03_2008 > ERA_STEP_DURATIONS_SEC.cut04_1998);
+    assert.ok(ERA_STEP_DURATIONS_SEC.cut04_1998 > ERA_STEP_DURATIONS_SEC.cut05_1984);
+    assert.ok(ERA_STEP_DURATIONS_SEC.cut05_1984 > ERA_STEP_DURATIONS_SEC.cut06_1952);
+    assert.ok(
+      ERA_STEP_DURATIONS_SEC.cut06_1952 > ERA_STEP_DURATIONS_SEC.cut07_1926Blend,
+    );
+
+    const f02 = computeStoryFrame(5.1, false);
     assert.equal(f02.cut, "02");
     assert.equal(f02.yearLabel, "2026");
     assert.equal(f02.eraFloatIndex, 0);
 
-    const f03Fade = computeStoryFrame(5.3, false);
+    const f03Fade = computeStoryFrame(6.15, false);
     assert.equal(f03Fade.cut, "03");
     assert.equal(f03Fade.yearLabel, null);
     assert.equal(f03Fade.prevInnerPhoto, "2026");
     assert.ok(f03Fade.transitionPulse > 0);
 
-    const f03Settled = computeStoryFrame(6.4, false);
+    const f03Settled = computeStoryFrame(6.8, false);
     assert.equal(f03Settled.cut, "03");
     assert.equal(f03Settled.yearLabel, "2008");
     assert.equal(f03Settled.cityLabel, "서울");
@@ -71,46 +83,46 @@ describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
       );
     }
 
-    const f04Settled = computeStoryFrame(8.2, false);
+    const f04Settled = computeStoryFrame(8.0, false);
     assert.equal(f04Settled.cut, "04");
     assert.equal(f04Settled.yearLabel, "1998");
 
-    const f05Settled = computeStoryFrame(9.5, false);
+    const f05Settled = computeStoryFrame(9.0, false);
     assert.equal(f05Settled.cut, "05");
     assert.equal(f05Settled.yearLabel, "1984");
 
-    const f06Settled = computeStoryFrame(10.5, false);
+    const f06Settled = computeStoryFrame(9.75, false);
     assert.equal(f06Settled.cut, "06");
     assert.equal(f06Settled.yearLabel, "1952");
 
-    const f07 = computeStoryFrame(11.15, false);
+    const f07 = computeStoryFrame(10.22, false);
     assert.equal(f07.cut, "07");
     assert.equal(f07.yearLabel, null);
     assert.equal(f07.cityLabel, null);
     assert.ok(f07.eraFloatIndex > 4 && f07.eraFloatIndex < 5);
 
-    const f08 = computeStoryFrame(12.3, false);
+    const f08 = computeStoryFrame(10.95, false);
     assert.equal(f08.cut, "08");
     assert.equal(f08.yearLabel, "1926");
     assert.equal(f08.yearSuffix, "년경");
     assert.equal(f08.cityLabel, "경성");
     assert.equal(f08.eraFloatIndex, 5);
 
-    // Smooth 2.0s zoom-in (13.1s -> 15.1s)
-    const f08ExpandEarly = computeStoryFrame(13.6, false);
+    // Smooth 1.8s zoom-in (11.5s -> 13.3s)
+    const f08ExpandEarly = computeStoryFrame(ERA_CUT_END_SEC.cut08 + 0.4, false);
     assert.equal(f08ExpandEarly.cut, "08_expand");
     assert.equal(f08ExpandEarly.yearLabel, null);
     assert.equal(f08ExpandEarly.showTicks, false);
     assert.ok(f08ExpandEarly.ringTransitionProgress < 0.25);
 
-    const f08ExpandMid = computeStoryFrame(14.1, false);
+    const f08ExpandMid = computeStoryFrame(ERA_CUT_END_SEC.cut08 + 0.9, false);
     assert.equal(f08ExpandMid.cut, "08_expand");
     assert.ok(
       f08ExpandMid.ringTransitionProgress > 0.4 &&
         f08ExpandMid.ringTransitionProgress < 0.6,
     );
 
-    const f09 = computeStoryFrame(15.3, false);
+    const f09 = computeStoryFrame(STORY_END_SEC + 0.2, false);
     assert.equal(f09.cut, "09");
     assert.equal(f09.outerPhoto, "1926");
     assert.equal(f09.showResidentMessage, true);
@@ -201,7 +213,7 @@ describe("landing session state machine (검증.md criteria)", () => {
     s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
     s = reduceLandingSession(s, {
       type: "TICK_RESIDENT_VISIBLE",
-      deltaMs: 1500,
+      deltaMs: RESIDENT_MIN_VISIBLE_MS - 500,
       now: 10900,
     });
     assert.equal(s.entered, false);
@@ -255,7 +267,7 @@ describe("landing session state machine (검증.md criteria)", () => {
     s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
     s = reduceLandingSession(s, {
       type: "TICK_RESIDENT_VISIBLE",
-      deltaMs: 2000,
+      deltaMs: RESIDENT_MIN_VISIBLE_MS,
       now: 11400,
     });
     s = reduceLandingSession(s, {
@@ -330,7 +342,7 @@ describe("landing session state machine (검증.md criteria)", () => {
     s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
     s = reduceLandingSession(s, {
       type: "TICK_RESIDENT_VISIBLE",
-      deltaMs: 2000,
+      deltaMs: RESIDENT_MIN_VISIBLE_MS,
       now: 11400,
     });
     assert.equal(s.entered, false);
@@ -354,7 +366,7 @@ describe("landing session state machine (검증.md criteria)", () => {
     s = reduceLandingSession(s, { type: "STORY_REACHED_RESIDENT", now: 9400 });
     s = reduceLandingSession(s, {
       type: "TICK_RESIDENT_VISIBLE",
-      deltaMs: 2000,
+      deltaMs: RESIDENT_MIN_VISIBLE_MS,
       now: 11400,
     });
     s = reduceLandingSession(s, {

@@ -8,11 +8,10 @@ import type { WorldRenderMode } from "./world-bridge.ts";
 export const CROSSFADE_SEC = 0.48;
 /**
  * Accelerating era-rewind leap durations (2026->2008, 2008->1998, 1998->1984, 1984->1952, 1952->1926).
- * First leap is deliberate and longest; each subsequent leap speeds up (~0.74x) to create
- * a rushing pull deeper into 1926 Gyeongseong. Sum = 6.40s (5.10s -> 11.50s).
+ * Each subsequent leap speeds up toward 1926 Gyeongseong.
  */
-export const ERA_LEAP_DURATIONS_SEC = [2.15, 1.6, 1.15, 0.85, 0.65] as const;
-export const RESIDENT_MIN_VISIBLE_MS = 2_000;
+export const ERA_LEAP_DURATIONS_SEC = [1.45, 1.15, 0.85, 0.6, 0.45] as const;
+export const RESIDENT_MIN_VISIBLE_MS = 2_900;
 export const CIRCLE_DRAW_START_SEC = 0.3;
 export const CIRCLE_DRAW_DURATION_SEC = 1.8;
 export const HANJA_DRAW_START_SEC = 0.8;
@@ -21,8 +20,34 @@ export const OPENING_PAUSE_AFTER_DRAW_SEC = 0.7;
 export const OPENING_HOLD_SEC =
   HANJA_DRAW_START_SEC + HANJA_DRAW_DURATION_SEC + OPENING_PAUSE_AFTER_DRAW_SEC; // 3.3s
 export const ZOOM_TO_MIRROR_DURATION_SEC = 1.0;
-export const ZOOM_IN_DURATION_SEC = 2.0;
-export const STORY_END_SEC = 15.1;
+
+/**
+ * Accelerating era rewind pacing (cuts 02 -> 07): starts deliberate in 2026
+ * and progressively speeds up as time rushes back toward 1926.
+ */
+export const ERA_STEP_DURATIONS_SEC = {
+  cut02_2026: 1.65,
+  cut03_2008: 1.45,
+  cut04_1998: 1.15,
+  cut05_1984: 0.85,
+  cut06_1952: 0.6,
+  cut07_1926Blend: 0.45,
+  cut08_1926Hold: 1.05,
+} as const;
+
+export const ERA_CUT_END_SEC = {
+  cut01b: 4.3,
+  cut02: 5.95, // 4.30 + 1.65
+  cut03: 7.4, // 5.95 + 1.45
+  cut04: 8.55, // 7.40 + 1.15
+  cut05: 9.4, // 8.55 + 0.85
+  cut06: 10.0, // 9.40 + 0.60
+  cut07: 10.45, // 10.00 + 0.45
+  cut08: 11.5, // 10.45 + 1.05
+} as const;
+
+export const ZOOM_IN_DURATION_SEC = 1.8;
+export const STORY_END_SEC = ERA_CUT_END_SEC.cut08 + ZOOM_IN_DURATION_SEC; // 13.3s
 export const REDUCED_MOTION_STORY_END_SEC = 5.2;
 
 export const EXIT_FADE_IN_SEC = 0.42;
@@ -304,10 +329,11 @@ export function computeStoryFrame(
     };
   }
 
-  // 02: 4.30 - 5.10s (2026 / 서울)
-  if (t < 5.1) {
-    const local = clamp01((t - 4.3) / 0.8);
-    const hideBeforeNext = t >= 5.02;
+  // 02: 4.30 - 5.95s (2026 / 서울, 1.65s — deliberate opening pace)
+  if (t < ERA_CUT_END_SEC.cut02) {
+    const dur = ERA_STEP_DURATIONS_SEC.cut02_2026;
+    const local = clamp01((t - ERA_CUT_END_SEC.cut01b) / dur);
+    const hideBeforeNext = t >= ERA_CUT_END_SEC.cut02 - 0.08;
     return {
       cut: "02",
       outerPhoto: "2026",
@@ -336,12 +362,15 @@ export function computeStoryFrame(
     };
   }
 
-  // 03: 5.10 - 7.25s (2.15s — deliberate first leap 2026 -> 2008, 0.66s optical dolly transition)
-  if (t < 7.25) {
-    const fade = clamp01((t - 5.1) / 0.66);
+  // 03: 5.95 - 7.40s (2008 / 서울, 1.45s, 0.50s crossfade)
+  if (t < ERA_CUT_END_SEC.cut03) {
+    const start = ERA_CUT_END_SEC.cut02;
+    const dur = ERA_STEP_DURATIONS_SEC.cut03_2008;
+    const fadeSec = 0.5;
+    const fade = clamp01((t - start) / fadeSec);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 7.17;
+    const hideBeforeNext = t >= ERA_CUT_END_SEC.cut03 - 0.08;
     const eraFloat = eased;
     return {
       cut: "03",
@@ -355,7 +384,7 @@ export function computeStoryFrame(
       dialAngleDeg: -60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 5.1) / 2.15),
+      eraLocalProgress: clamp01((t - start) / dur),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -371,12 +400,15 @@ export function computeStoryFrame(
     };
   }
 
-  // 04: 7.25 - 8.85s (1.60s — accelerating leap 2008 -> 1998, 0.50s transition)
-  if (t < 8.85) {
-    const fade = clamp01((t - 7.25) / 0.5);
+  // 04: 7.40 - 8.55s (1998 / 서울, 1.15s — picking up speed, 0.40s crossfade)
+  if (t < ERA_CUT_END_SEC.cut04) {
+    const start = ERA_CUT_END_SEC.cut03;
+    const dur = ERA_STEP_DURATIONS_SEC.cut04_1998;
+    const fadeSec = 0.4;
+    const fade = clamp01((t - start) / fadeSec);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 8.77;
+    const hideBeforeNext = t >= ERA_CUT_END_SEC.cut04 - 0.06;
     const eraFloat = 1 + eased;
     return {
       cut: "04",
@@ -390,7 +422,7 @@ export function computeStoryFrame(
       dialAngleDeg: -60 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 7.25) / 1.6),
+      eraLocalProgress: clamp01((t - start) / dur),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -406,12 +438,15 @@ export function computeStoryFrame(
     };
   }
 
-  // 05: 8.85 - 10.00s (1.15s — faster leap 1998 -> 1984, 0.38s transition)
-  if (t < 10.0) {
-    const fade = clamp01((t - 8.85) / 0.38);
+  // 05: 8.55 - 9.40s (1984 / 서울, 0.85s — faster, 0.32s crossfade)
+  if (t < ERA_CUT_END_SEC.cut05) {
+    const start = ERA_CUT_END_SEC.cut04;
+    const dur = ERA_STEP_DURATIONS_SEC.cut05_1984;
+    const fadeSec = 0.32;
+    const fade = clamp01((t - start) / fadeSec);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 9.93;
+    const hideBeforeNext = t >= ERA_CUT_END_SEC.cut05 - 0.05;
     const eraFloat = 2 + eased;
     return {
       cut: "05",
@@ -425,7 +460,7 @@ export function computeStoryFrame(
       dialAngleDeg: -120 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 8.85) / 1.15),
+      eraLocalProgress: clamp01((t - start) / dur),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -441,12 +476,15 @@ export function computeStoryFrame(
     };
   }
 
-  // 06: 10.00 - 10.85s (0.85s — swift pull 1984 -> 1952, 0.30s transition)
-  if (t < 10.85) {
-    const fade = clamp01((t - 10.0) / 0.3);
+  // 06: 9.40 - 10.00s (1952 / 서울, 0.60s — rapid rewind, 0.24s crossfade)
+  if (t < ERA_CUT_END_SEC.cut06) {
+    const start = ERA_CUT_END_SEC.cut05;
+    const dur = ERA_STEP_DURATIONS_SEC.cut06_1952;
+    const fadeSec = 0.24;
+    const fade = clamp01((t - start) / fadeSec);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 10.78;
+    const hideBeforeNext = t >= ERA_CUT_END_SEC.cut06 - 0.04;
     const eraFloat = 3 + eased;
     return {
       cut: "06",
@@ -460,7 +498,7 @@ export function computeStoryFrame(
       dialAngleDeg: -180 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 10.0) / 0.85),
+      eraLocalProgress: clamp01((t - start) / dur),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -476,9 +514,11 @@ export function computeStoryFrame(
     };
   }
 
-  // 07: 10.85 - 11.50s (0.65s — fastest plunge 1952 -> 1926 threshold blend)
-  if (t < 11.5) {
-    const fade = clamp01((t - 10.85) / 0.65);
+  // 07: 10.00 - 10.45s (0.45s rapid monochrome 1952 -> 1926 threshold rush)
+  if (t < ERA_CUT_END_SEC.cut07) {
+    const start = ERA_CUT_END_SEC.cut06;
+    const dur = ERA_STEP_DURATIONS_SEC.cut07_1926Blend;
+    const fade = clamp01((t - start) / dur);
     const eased = easeInOutCubic(fade);
     const eraFloat = 4 + eased;
     return {
@@ -509,8 +549,10 @@ export function computeStoryFrame(
     };
   }
 
-  // 08: 11.50 - 13.10s (1.60s dignified arrival beat on monochrome 1926년경 / 경성)
-  if (t < 13.1) {
+  // 08: 10.45 - 11.50s (1.05s arrival beat on monochrome 1926년경 / 경성)
+  if (t < ERA_CUT_END_SEC.cut08) {
+    const start = ERA_CUT_END_SEC.cut07;
+    const dur = ERA_STEP_DURATIONS_SEC.cut08_1926Hold;
     return {
       cut: "08",
       outerPhoto: "2026",
@@ -523,7 +565,7 @@ export function computeStoryFrame(
       dialAngleDeg: -300,
       eraFloatIndex: 5,
       eraProgress: 1,
-      eraLocalProgress: clamp01((t - 11.5) / 1.6),
+      eraLocalProgress: clamp01((t - start) / dur),
       transitionPulse: 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -539,9 +581,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 08_expand: 13.10 - 15.10s (smooth 2.00s cinematic zoom-in into 1926 Gyeongseong)
+  // 08_expand: 11.50 - 13.30s (smooth 1.80s cinematic zoom-in into 1926 Gyeongseong)
   if (t < STORY_END_SEC) {
-    const p = easeInOutCubic((t - 13.1) / ZOOM_IN_DURATION_SEC);
+    const p = easeInOutCubic((t - ERA_CUT_END_SEC.cut08) / ZOOM_IN_DURATION_SEC);
     return {
       cut: "08_expand",
       outerPhoto: "2026",
@@ -570,7 +612,7 @@ export function computeStoryFrame(
     };
   }
 
-  // 09: 15.10s+ (monochrome full panorama + resident message)
+  // 09: 13.30s+ (monochrome full panorama + centered 1926 Gyeongseong awakening card)
   return {
     cut: "09",
     outerPhoto: "1926",

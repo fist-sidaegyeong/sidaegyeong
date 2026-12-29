@@ -14,6 +14,10 @@ import {
 import type { ResolvedGlbSelection } from "../../lib/id-validation.ts";
 import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
 import { resolveJongnoBuildingCollision } from "../../lib/world-colliders.ts";
+import {
+  applyFreeLookDelta,
+  isDoubleClickTap,
+} from "../../lib/world-freelook.ts";
 import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
   resolvePlayerNpcCollision,
@@ -44,6 +48,7 @@ import { PlacementMesh, type PlacementModelStatus } from "./PlacementMesh.tsx";
 import {
   WorldModelNode,
   type EmbeddedPlacementInfo,
+  type HoveredWorldItemInfo,
   type WorldAssetLoadStatus,
 } from "./WorldModelNode.tsx";
 
@@ -72,6 +77,7 @@ interface WorldCanvasProps {
     placement: WorldPlacementItem,
   ) => void;
   onSelectEmbeddedItem: (selection: ResolvedGlbSelection) => void;
+  onHoverItemChange?: (item: HoveredWorldItemInfo | null) => void;
   onEnterPlace: (asset: WorldModelAsset) => void;
   onFocusExterior: (asset: WorldModelAsset) => void;
   onPlayGgcCutscene?: () => void;
@@ -93,6 +99,7 @@ interface WorldCanvasProps {
     pos: [number, number, number],
     target: [number, number, number],
   ) => void;
+  onFreeLookChange?: (active: boolean) => void;
   sceneReady?: boolean;
   onFirstFrameVerified?: (info: VerifiedFirstFrameInfo) => void;
   onRenderLost?: (reason: string) => void;
@@ -255,7 +262,10 @@ function isBackgroundWallMesh(obj: Object3D): obj is Mesh {
 
 /**
  * True First-Person Look-in-Place & Collision-Safe Pedestrian Controller:
- * - Dragging rotates only the protagonist's head (yaw + pitch) while keeping position 100% fixed.
+ * - Double-click toggles Free-Look (mouse-follow) mode: moving the mouse turns the camera directly
+ *   without holding a button (PointerLock with seamless cursor-delta fallback); double-click again
+ *   or press Esc to release the cursor and click HUD buttons.
+ * - Dragging while unlocked still rotates the protagonist's head in place (position 100% fixed).
  * - Mouse wheel smoothly zooms FOV (32..58 deg) without moving through walls.
  * - WASD / Arrow keys walk smoothly along the facing direction while preventing clipping through
  *   all 37 building OBBs (Layer A) and Tier-3 background wall meshes (Layer B).
@@ -266,17 +276,21 @@ function CameraController({
   isModalOpen,
   activePlaceId,
   npcCollidersRef,
+  freeLookActiveRef,
   onCameraSettled,
+  onFreeLookChange,
 }: {
   preset: CameraPreset;
   nonce: number;
   isModalOpen: boolean;
   activePlaceId: string | null;
   npcCollidersRef: MutableRefObject<NpcColliderBody[]>;
+  freeLookActiveRef: MutableRefObject<boolean>;
   onCameraSettled?: (
     pos: [number, number, number],
     target: [number, number, number],
   ) => void;
+  onFreeLookChange?: (active: boolean) => void;
 }) {
   const { camera, gl, scene } = useThree();
   const isInterior = activePlaceId !== null && preset.zone === "jongno";
@@ -306,6 +320,10 @@ function CameraController({
     fov: number;
   } | null>(null);
   const prevModalOpenRef = useRef(isModalOpen);
+  const pointerLockGrantedRef = useRef(false);
+  const freeLookLastPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const lastLeftDownRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const lastFreeLookToggleMsRef = useRef(0);
 
   const forwardVecRef = useRef(new Vector3());
   const rightVecRef = useRef(new Vector3());
@@ -378,6 +396,63 @@ function CameraController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, nonce, camera]);
 
+  const setFreeLookMode = (
+    next: boolean,
+    opts?: {
+      requestLock?: boolean;
+      skipExitLock?: boolean;
+      initialPointer?: { x: number; y: number };
+    },
+  ) => {
+    const canvas = gl.domElement;
+    const prev = freeLookActiveRef.current;
+    freeLookActiveRef.current = next;
+    freeLookLastPointerRef.current = next ? (opts?.initialPointer ?? null) : null;
+    draggingRef.current = false;
+    dragPointerIdRef.current = null;
+
+    if (next) {
+      animatingRef.current = false;
+      lastFreeLookToggleMsRef.current = performance.now();
+      canvas.style.cursor = "crosshair";
+      if (opts?.requestLock !== false && typeof canvas.requestPointerLock === "function") {
+        try {
+          const maybePromise = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+          if (maybePromise && typeof maybePromise.catch === "function") {
+            maybePromise.catch(() => {
+              // Seamless fallback: cursor-delta mouse-follow remains active even if PointerLock is blocked.
+            });
+          }
+        } catch {
+          // Fallback mouse-follow stays active.
+        }
+      }
+    } else {
+      lastFreeLookToggleMsRef.current = performance.now();
+      pointerLockGrantedRef.current = false;
+      canvas.style.cursor = isModalOpen ? "default" : "grab";
+      if (
+        !opts?.skipExitLock &&
+        typeof document !== "undefined" &&
+        document.pointerLockElement === canvas &&
+        typeof document.exitPointerLock === "function"
+      ) {
+        try {
+          document.exitPointerLock();
+        } catch {
+          // Ignore exit errors.
+        }
+      }
+      if (prev) {
+        reportCamera();
+      }
+    }
+
+    if (prev !== next) {
+      onFreeLookChange?.(next);
+    }
+  };
+
   // Snapshot & restore exact camera pose across modal open/close transitions and clear stuck inputs.
   useEffect(() => {
     const wasOpen = prevModalOpenRef.current;
@@ -399,6 +474,9 @@ function CameraController({
       wasMovingRef.current = false;
       draggingRef.current = false;
       dragPointerIdRef.current = null;
+      if (freeLookActiveRef.current) {
+        setFreeLookMode(false);
+      }
       gl.domElement.style.cursor = "default";
     } else {
       if (wasOpen && savedModalPoseRef.current && !animatingRef.current) {
@@ -416,16 +494,20 @@ function CameraController({
         }
       }
       savedModalPoseRef.current = null;
-      gl.domElement.style.cursor = "grab";
+      gl.domElement.style.cursor = freeLookActiveRef.current ? "crosshair" : "grab";
     }
     reportCamera();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen, gl]);
 
-  // Pointer drag for true 1st-person in-place head rotation + wheel FOV zoom + WASD/Arrow walking
+  // Pointer drag + double-click Free-Look mouse-follow + wheel FOV zoom + WASD/Arrow walking
   useEffect(() => {
     const canvas = gl.domElement;
-    canvas.style.cursor = isModalOpen ? "default" : "grab";
+    canvas.style.cursor = isModalOpen
+      ? "default"
+      : freeLookActiveRef.current
+        ? "crosshair"
+        : "grab";
     canvas.style.touchAction = "none";
 
     const clearInputs = () => {
@@ -442,11 +524,40 @@ function CameraController({
         canvas.style.cursor = isModalOpen ? "default" : "grab";
         reportCamera();
       }
+      if (freeLookActiveRef.current) {
+        setFreeLookMode(false);
+      }
     };
 
     const onPointerDown = (event: PointerEvent) => {
       if (isModalOpen) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
+
+      // Detect rapid double-click directly in pointerdown so exiting Free-Look works
+      // reliably even in browsers that suppress native dblclick during PointerLock.
+      if (event.pointerType === "mouse") {
+        const now = performance.now();
+        const isDbl = isDoubleClickTap(
+          lastLeftDownRef.current,
+          now,
+          event.clientX,
+          event.clientY,
+          freeLookActiveRef.current,
+        );
+        if (isDbl && now - lastFreeLookToggleMsRef.current > 220) {
+          lastLeftDownRef.current = null;
+          setFreeLookMode(!freeLookActiveRef.current, {
+            initialPointer: { x: event.clientX, y: event.clientY },
+          });
+          return;
+        }
+        lastLeftDownRef.current = { time: now, x: event.clientX, y: event.clientY };
+      }
+
+      if (freeLookActiveRef.current) {
+        return;
+      }
+
       if (
         document.activeElement instanceof HTMLElement &&
         document.activeElement !== canvas
@@ -461,7 +572,74 @@ function CameraController({
       dragDistanceRef.current = 0;
     };
 
+    const onDoubleClick = (event: MouseEvent) => {
+      if (isModalOpen) return;
+      const now = performance.now();
+      if (now - lastFreeLookToggleMsRef.current <= 260) {
+        return;
+      }
+      event.preventDefault();
+      lastLeftDownRef.current = null;
+      setFreeLookMode(!freeLookActiveRef.current, {
+        initialPointer: { x: event.clientX, y: event.clientY },
+      });
+    };
+
+    const onFreeLookMouseMove = (event: MouseEvent) => {
+      if (!freeLookActiveRef.current || isModalOpen) return;
+
+      const isLocked = document.pointerLockElement === canvas;
+      let dx = 0;
+      let dy = 0;
+      if (isLocked) {
+        dx = event.movementX || 0;
+        dy = event.movementY || 0;
+      } else {
+        if (!freeLookLastPointerRef.current) {
+          freeLookLastPointerRef.current = { x: event.clientX, y: event.clientY };
+          return;
+        }
+        dx = event.clientX - freeLookLastPointerRef.current.x;
+        dy = event.clientY - freeLookLastPointerRef.current.y;
+        freeLookLastPointerRef.current = { x: event.clientX, y: event.clientY };
+      }
+
+      if (dx === 0 && dy === 0) return;
+      animatingRef.current = false;
+
+      const fovScale =
+        camera instanceof PerspectiveCamera
+          ? camera.fov / DEFAULT_CAMERA_FOV
+          : 1;
+      const sensitivity = 0.0024 * fovScale;
+      const next = applyFreeLookDelta(
+        targetYawRef.current,
+        targetPitchRef.current,
+        dx,
+        dy,
+        sensitivity,
+        MIN_LOOK_PITCH_RAD,
+        MAX_LOOK_PITCH_RAD,
+      );
+      targetYawRef.current = next.yaw;
+      targetPitchRef.current = next.pitch;
+    };
+
+    const onPointerLockChange = () => {
+      const lockedToCanvas = document.pointerLockElement === canvas;
+      if (lockedToCanvas) {
+        pointerLockGrantedRef.current = true;
+        canvas.style.cursor = "none";
+      } else if (pointerLockGrantedRef.current) {
+        pointerLockGrantedRef.current = false;
+        if (freeLookActiveRef.current) {
+          setFreeLookMode(false, { skipExitLock: true });
+        }
+      }
+    };
+
     const onPointerMove = (event: PointerEvent) => {
+      if (freeLookActiveRef.current) return;
       if (
         !draggingRef.current ||
         isModalOpen ||
@@ -506,7 +684,11 @@ function CameraController({
       const moved = dragDistanceRef.current > 4;
       draggingRef.current = false;
       dragPointerIdRef.current = null;
-      canvas.style.cursor = isModalOpen ? "default" : "grab";
+      canvas.style.cursor = isModalOpen
+        ? "default"
+        : freeLookActiveRef.current
+          ? "crosshair"
+          : "grab";
       if (moved) {
         reportCamera();
       }
@@ -523,6 +705,11 @@ function CameraController({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (isModalOpen) return;
+      if (event.key === "Escape" && freeLookActiveRef.current) {
+        event.preventDefault();
+        setFreeLookMode(false);
+        return;
+      }
       if (event.isComposing || event.keyCode === 229) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableKeyboardTarget(event.target)) return;
@@ -545,23 +732,29 @@ function CameraController({
     };
 
     canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("dblclick", onDoubleClick);
     canvas.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("mousemove", onFreeLookMouseMove);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", clearInputs);
+    document.addEventListener("pointerlockchange", onPointerLockChange);
     document.addEventListener("visibilitychange", clearInputs);
     return () => {
       canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("dblclick", onDoubleClick);
       canvas.removeEventListener("wheel", onWheel);
+      window.removeEventListener("mousemove", onFreeLookMouseMove);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearInputs);
+      document.removeEventListener("pointerlockchange", onPointerLockChange);
       document.removeEventListener("visibilitychange", clearInputs);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -946,6 +1139,7 @@ export function WorldCanvas({
   placementRetryNonce,
   onSelectManifestPlacement,
   onSelectEmbeddedItem,
+  onHoverItemChange,
   onEnterPlace,
   onFocusExterior,
   onPlayGgcCutscene,
@@ -954,12 +1148,14 @@ export function WorldCanvas({
   onModelStatusChange,
   onGlbError,
   onCameraSettled,
+  onFreeLookChange,
   sceneReady = false,
   onFirstFrameVerified,
   onRenderLost,
 }: WorldCanvasProps) {
   const isDay = diurnalPhase === "day";
   const npcCollidersRef = useRef<NpcColliderBody[]>([]);
+  const freeLookActiveRef = useRef(false);
 
   // Never double-place a standalone book GLB when that placement_id is already embedded inside a loaded building GLB,
   // and never mount a standalone PlacementMesh for embedded-only placements that have no standalone GLB URL.
@@ -1118,8 +1314,10 @@ export function WorldCanvas({
               selectedPlacementId={selectedPlacementId}
               activePlaceId={activePlaceId}
               inspectablePlacementIds={inspectablePlacementIds}
+              isFreeLookActiveRef={freeLookActiveRef}
               onStatusChange={onAssetStatusChange}
               onSelectItem={onSelectEmbeddedItem}
+              onHoverItemChange={onHoverItemChange}
               onEnterPlace={onEnterPlace}
               onFocusExterior={onFocusExterior}
             />
@@ -1135,9 +1333,11 @@ export function WorldCanvas({
               selectedPlacementId={selectedPlacementId}
               activePlaceId={activePlaceId}
               inspectablePlacementIds={inspectablePlacementIds}
+              isFreeLookActiveRef={freeLookActiveRef}
               onStatusChange={onAssetStatusChange}
               onEmbeddedPlacements={onEmbeddedPlacements}
               onSelectItem={onSelectEmbeddedItem}
+              onHoverItemChange={onHoverItemChange}
               onEnterPlace={onEnterPlace}
               onFocusExterior={onFocusExterior}
             />
@@ -1150,7 +1350,9 @@ export function WorldCanvas({
               placement={placement}
               retryNonce={placementRetryNonce}
               isSelected={placement.placement_id === selectedPlacementId}
+              isFreeLookActiveRef={freeLookActiveRef}
               onSelect={onSelectManifestPlacement}
+              onHoverItemChange={onHoverItemChange}
               onModelStatusChange={onModelStatusChange}
               onGlbError={onGlbError}
             />
@@ -1183,6 +1385,7 @@ export function WorldCanvas({
             inspectablePlacementIds={inspectablePlacementIds}
             onStatusChange={onAssetStatusChange}
             onSelectItem={onSelectEmbeddedItem}
+            onHoverItemChange={onHoverItemChange}
             onEnterPlace={onEnterPlace}
             onFocusExterior={onFocusExterior}
           />
@@ -1247,7 +1450,9 @@ export function WorldCanvas({
         isModalOpen={isModalOpen}
         activePlaceId={activePlaceId}
         npcCollidersRef={npcCollidersRef}
+        freeLookActiveRef={freeLookActiveRef}
         onCameraSettled={onCameraSettled}
+        onFreeLookChange={onFreeLookChange}
       />
 
       <FirstFrameReporter
