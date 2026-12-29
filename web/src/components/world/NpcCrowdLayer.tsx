@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   AnimationMixer,
@@ -14,6 +14,16 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import type { GLTF } from "three-stdlib";
 import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
+  PLAYER_NPC_COLLISION_RADIUS_M,
+  buildStaticNpcColliders,
+  createNpcWalkerSimStates,
+  stepNpcCrowdSimulation,
+  syncLiveNpcColliderBodies,
+  type NpcColliderBody,
+  type NpcWalkerSimState,
+  type PlayerObstacle2D,
+} from "../../lib/world-npc-collision.ts";
+import {
   WORLD_ACTOR_ASSETS_BY_ID,
   getActiveNpcCrowd,
   type NpcActorId,
@@ -21,9 +31,11 @@ import {
   type NpcSeatPedestalSpec,
   type ResolvedNpcSeatInstance,
   type ResolvedNpcSpotInstance,
-  type ResolvedNpcWalkerInstance,
 } from "../../lib/world-npc-schedule.ts";
-import type { Vec3Tuple } from "../../lib/world-scene-catalog.ts";
+import {
+  FIRST_PERSON_EYE_HEIGHT_M,
+  type Vec3Tuple,
+} from "../../lib/world-scene-catalog.ts";
 import type { DiurnalPhase } from "../../types/sidaegyeong.ts";
 
 const NOOP_RAYCAST = () => {};
@@ -55,64 +67,6 @@ function findAnimationClip(
   if (exact) return exact;
   const lower = clips.find((c) => c.name.toLowerCase().includes(desired));
   return lower ?? clips[0] ?? null;
-}
-
-function normalizeAngleDelta(delta: number): number {
-  let d = delta;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return d;
-}
-
-interface PolylineMetrics {
-  segmentLengths: number[];
-  cumulative: number[];
-  totalLength: number;
-}
-
-function buildPolylineMetrics(waypoints: readonly Vec3Tuple[]): PolylineMetrics {
-  const segmentLengths: number[] = [];
-  const cumulative: number[] = [0];
-  let total = 0;
-  for (let i = 0; i < waypoints.length - 1; i += 1) {
-    const a = waypoints[i];
-    const b = waypoints[i + 1];
-    const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    segmentLengths.push(len);
-    total += len;
-    cumulative.push(total);
-  }
-  return { segmentLengths, cumulative, totalLength: Math.max(total, 0.001) };
-}
-
-function samplePolyline(
-  waypoints: readonly Vec3Tuple[],
-  metrics: PolylineMetrics,
-  distanceAlong: number,
-  movingForward: boolean,
-): { x: number; y: number; z: number; yaw: number } {
-  const d = Math.min(Math.max(distanceAlong, 0), metrics.totalLength);
-  let segIdx = 0;
-  while (
-    segIdx < metrics.segmentLengths.length - 1 &&
-    metrics.cumulative[segIdx + 1] < d
-  ) {
-    segIdx += 1;
-  }
-  const a = waypoints[segIdx];
-  const b = waypoints[segIdx + 1] ?? a;
-  const segLen = Math.max(metrics.segmentLengths[segIdx] ?? 0.001, 0.001);
-  const t = Math.min(Math.max((d - metrics.cumulative[segIdx]) / segLen, 0), 1);
-
-  const x = a[0] + (b[0] - a[0]) * t;
-  const y = a[1] + (b[1] - a[1]) * t;
-  const z = a[2] + (b[2] - a[2]) * t;
-
-  // Characters face +Z at rotY = 0, so yaw = atan2(dx, dz)
-  const dx = movingForward ? b[0] - a[0] : a[0] - b[0];
-  const dz = movingForward ? b[2] - a[2] : a[2] - b[2];
-  const yaw = Math.atan2(dx, dz);
-  return { x, y, z, yaw };
 }
 
 function StaticNpcInstance({
@@ -234,32 +188,16 @@ function StaticNpcInstance({
 
 function WalkingNpcInstance({
   gltf,
-  walker,
+  simState,
+  animOffset,
 }: {
   gltf: GLTF;
-  walker: ResolvedNpcWalkerInstance;
+  simState: NpcWalkerSimState;
+  animOffset: number;
 }) {
   const { camera } = useThree();
   const groupRef = useRef<Group | null>(null);
-  const metrics = useMemo(
-    () => buildPolylineMetrics(walker.waypoints),
-    [walker.waypoints],
-  );
-  const initialSample = useMemo(
-    () =>
-      samplePolyline(
-        walker.waypoints,
-        metrics,
-        walker.initialProgress * metrics.totalLength,
-        walker.direction === 1,
-      ),
-    [walker.waypoints, metrics, walker.initialProgress, walker.direction],
-  );
-
-  const distRef = useRef(walker.initialProgress * metrics.totalLength);
-  const dirRef = useRef<1 | -1>(walker.direction);
-  const yawRef = useRef(initialSample.yaw);
-  const frameCounterRef = useRef(Math.floor(walker.animOffset * 23));
+  const frameCounterRef = useRef(Math.floor(animOffset * 23));
   const pendingAnimDtRef = useRef(0);
 
   const clonedScene = useMemo(() => prepareActorClone(gltf.scene), [gltf.scene]);
@@ -272,11 +210,11 @@ function WalkingNpcInstance({
       action.setLoop(LoopRepeat, Infinity);
       action.play();
       if (clip.duration > 0) {
-        m.setTime(walker.animOffset * clip.duration);
+        m.setTime(animOffset * clip.duration);
       }
     }
     return m;
-  }, [clonedScene, gltf.animations, walker.animOffset]);
+  }, [clonedScene, gltf.animations, animOffset]);
 
   useEffect(() => {
     return () => {
@@ -287,35 +225,16 @@ function WalkingNpcInstance({
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
-    let nextDist = distRef.current + dirRef.current * walker.speedMps * dt;
-    if (nextDist >= metrics.totalLength) {
-      nextDist = metrics.totalLength - (nextDist - metrics.totalLength);
-      dirRef.current = -1;
-    } else if (nextDist <= 0) {
-      nextDist = -nextDist;
-      dirRef.current = 1;
-    }
-    distRef.current = Math.min(Math.max(nextDist, 0), metrics.totalLength);
-
-    const sample = samplePolyline(
-      walker.waypoints,
-      metrics,
-      distRef.current,
-      dirRef.current === 1,
-    );
-
-    const yawDiff = normalizeAngleDelta(sample.yaw - yawRef.current);
-    yawRef.current += yawDiff * Math.min(1, dt * 8);
 
     if (groupRef.current) {
-      groupRef.current.position.set(sample.x, sample.y, sample.z);
-      groupRef.current.rotation.y = yawRef.current;
+      groupRef.current.position.set(simState.x, simState.y, simState.z);
+      groupRef.current.rotation.y = simState.yaw;
     }
 
-    pendingAnimDtRef.current += dt;
+    pendingAnimDtRef.current += dt * simState.animSpeedRatio;
     frameCounterRef.current += 1;
-    const dx = sample.x - camera.position.x;
-    const dz = sample.z - camera.position.z;
+    const dx = simState.x - camera.position.x;
+    const dz = simState.z - camera.position.z;
     const distSq = dx * dx + dz * dz;
     const stride = distSq > 165 * 165 ? 6 : distSq > 95 * 95 ? 3 : 1;
     if (frameCounterRef.current % stride === 0) {
@@ -327,8 +246,8 @@ function WalkingNpcInstance({
   return (
     <group
       ref={groupRef}
-      position={[initialSample.x, initialSample.y, initialSample.z]}
-      rotation={[0, initialSample.yaw, 0]}
+      position={[simState.x, simState.y, simState.z]}
+      rotation={[0, simState.yaw, 0]}
     >
       <primitive object={clonedScene} />
     </group>
@@ -337,13 +256,121 @@ function WalkingNpcInstance({
 
 export interface NpcCrowdLayerProps {
   diurnalPhase: DiurnalPhase;
+  npcCollidersRef?: MutableRefObject<NpcColliderBody[]>;
 }
 
-export function NpcCrowdLayer({ diurnalPhase }: NpcCrowdLayerProps) {
+export function NpcCrowdLayer({
+  diurnalPhase,
+  npcCollidersRef,
+}: NpcCrowdLayerProps) {
+  const { camera } = useThree();
   const crowd = useMemo(() => getActiveNpcCrowd(diurnalPhase), [diurnalPhase]);
   const [loadedActors, setLoadedActors] = useState<
     Partial<Record<NpcActorId, GLTF>>
   >({});
+
+  // Persistent walker simulation state map for the current diurnal phase so newly downloaded
+  // actor GLBs join the crowd smoothly without resetting already-walking NPCs.
+  const simMapRef = useRef<Map<string, NpcWalkerSimState>>(new Map());
+  const simPhaseRef = useRef<DiurnalPhase>(diurnalPhase);
+  if (simPhaseRef.current !== diurnalPhase) {
+    simPhaseRef.current = diurnalPhase;
+    simMapRef.current.clear();
+  }
+
+  const activeStaticBodies = useMemo(() => {
+    const loadedSpots = crowd.spots.filter((s) => Boolean(loadedActors[s.actorId]));
+    const loadedSeats = crowd.seats.filter((s) => Boolean(loadedActors[s.actorId]));
+    return buildStaticNpcColliders(loadedSpots, loadedSeats);
+  }, [crowd.spots, crowd.seats, loadedActors]);
+
+  const activeWalkerEntries = useMemo(() => {
+    const simMap = simMapRef.current;
+    const loadedWalkers = crowd.walkers.filter((w) =>
+      Boolean(loadedActors[w.actorId]),
+    );
+    const missing = loadedWalkers.filter((w) => !simMap.has(w.id));
+    if (missing.length > 0) {
+      const freshStates = createNpcWalkerSimStates(missing, activeStaticBodies);
+      for (const st of freshStates) {
+        simMap.set(st.id, st);
+      }
+    }
+
+    const entries: Array<{
+      id: string;
+      gltf: GLTF;
+      simState: NpcWalkerSimState;
+      animOffset: number;
+    }> = [];
+    for (const w of loadedWalkers) {
+      const gltf = loadedActors[w.actorId];
+      const simState = simMap.get(w.id);
+      if (gltf && simState) {
+        entries.push({
+          id: w.id,
+          gltf,
+          simState,
+          animOffset: w.animOffset,
+        });
+      }
+    }
+    return entries;
+  }, [crowd.walkers, loadedActors, activeStaticBodies]);
+
+  const activeWalkerSims = useMemo(
+    () => activeWalkerEntries.map((entry) => entry.simState),
+    [activeWalkerEntries],
+  );
+
+  const playerObstacleRef = useRef<PlayerObstacle2D>({
+    x: 0,
+    y: 0,
+    z: 0,
+    radius: PLAYER_NPC_COLLISION_RADIUS_M,
+  });
+
+  // Immediately publish loaded static + walker colliders to WorldCanvas, and clear on unmount
+  useEffect(() => {
+    if (!npcCollidersRef) return;
+    syncLiveNpcColliderBodies(
+      activeWalkerSims,
+      activeStaticBodies,
+      npcCollidersRef.current,
+    );
+  }, [activeWalkerSims, activeStaticBodies, npcCollidersRef]);
+
+  useEffect(() => {
+    return () => {
+      if (npcCollidersRef) {
+        npcCollidersRef.current.length = 0;
+      }
+    };
+  }, [npcCollidersRef]);
+
+  // Single centralized per-frame crowd avoidance & non-penetration step
+  useFrame((_, rawDelta) => {
+    const playerObs = playerObstacleRef.current;
+    playerObs.x = camera.position.x;
+    playerObs.y = Math.max(0, camera.position.y - FIRST_PERSON_EYE_HEIGHT_M);
+    playerObs.z = camera.position.z;
+    playerObs.radius = PLAYER_NPC_COLLISION_RADIUS_M;
+
+    stepNpcCrowdSimulation(
+      activeWalkerSims,
+      activeStaticBodies,
+      playerObs,
+      rawDelta,
+    );
+
+    if (npcCollidersRef) {
+      syncLiveNpcColliderBodies(
+        activeWalkerSims,
+        activeStaticBodies,
+        npcCollidersRef.current,
+      );
+    }
+  });
 
   useEffect(() => {
     let active = true;
@@ -390,17 +417,14 @@ export function NpcCrowdLayer({ diurnalPhase }: NpcCrowdLayerProps) {
 
   return (
     <group name="world_npc_crowd_1926">
-      {crowd.walkers.map((walker) => {
-        const gltf = loadedActors[walker.actorId];
-        if (!gltf) return null;
-        return (
-          <WalkingNpcInstance
-            key={`${diurnalPhase}:${walker.id}`}
-            gltf={gltf}
-            walker={walker}
-          />
-        );
-      })}
+      {activeWalkerEntries.map((entry) => (
+        <WalkingNpcInstance
+          key={`${diurnalPhase}:${entry.id}`}
+          gltf={entry.gltf}
+          simState={entry.simState}
+          animOffset={entry.animOffset}
+        />
+      ))}
 
       {crowd.spots.map((spot: ResolvedNpcSpotInstance) => {
         const gltf = loadedActors[spot.actorId];
