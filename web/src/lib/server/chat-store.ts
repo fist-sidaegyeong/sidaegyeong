@@ -110,6 +110,41 @@ export class SupabaseChatRepository
     return (await res.json()) as MatchedRagChunk[];
   }
 
+  async searchRagChunksLexical(params: {
+    terms: string[];
+    entityId: string | null;
+    allowedEntityIds?: string[] | null;
+    matchCount: number;
+  }): Promise<MatchedRagChunk[]> {
+    const cleanTerms = Array.from(
+      new Set(params.terms.map((t) => t.trim()).filter((t) => t.length >= 2)),
+    ).slice(0, 12);
+    if (cleanTerms.length === 0) return [];
+    const url = `${this.chatBaseUrl}/rest/v1/rpc/search_rag_chunks_lexical`;
+    const body: Record<string, unknown> = {
+      p_terms: cleanTerms,
+      p_entity_id: params.entityId,
+      p_allowed_entity_ids:
+        params.allowedEntityIds === undefined
+          ? params.entityId
+            ? [params.entityId]
+            : null
+          : params.allowedEntityIds,
+      p_match_count: params.matchCount,
+    };
+    const res = await this.chatFetchImpl(url, {
+      method: "POST",
+      headers: this.chatHeaders(),
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      // Non-fatal fallback if lexical RPC is unavailable in an older DB.
+      return [];
+    }
+    return (await res.json()) as MatchedRagChunk[];
+  }
+
   async getActiveSourceIds(sourceIds: readonly string[]): Promise<Set<string>> {
     const rows = await this.getSourcesByIds(sourceIds);
     const active = new Set<string>();

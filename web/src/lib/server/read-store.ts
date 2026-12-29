@@ -216,7 +216,7 @@ export class SupabaseReadRepository implements ReadRepository {
     if (ids.length === 0) return [];
     return this.select<DbClaimEvidenceRow>(
       "claim_evidence",
-      `select=evidence_id,claim_id,source_id,chunk_id,support_role,biblio_field,locator_json,excerpt_public,review_status,publish_ok,model_ok,revoked_at` +
+      `select=evidence_id,claim_id,source_id,chunk_id,artifact_version,unit_id,support_role,biblio_field,locator_json,excerpt_public,review_status,publish_ok,model_ok,revoked_at` +
         `&claim_id=in.${encodeURIComponent(formatInFilter(ids))}&order=evidence_id.asc`,
     );
   }
@@ -236,7 +236,7 @@ export class SupabaseReadRepository implements ReadRepository {
     if (ids.length === 0) return [];
     return this.select<DbRagChunkRow>(
       "rag_chunks",
-      `select=chunk_id,source_id,is_active` +
+      `select=chunk_id,source_id,is_active,chunk_type,chunk_origin_kind,artifact_id,artifact_version,unit_id,char_start,char_end` +
         `&chunk_id=in.${encodeURIComponent(formatInFilter(ids))}`,
     );
   }

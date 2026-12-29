@@ -29,6 +29,22 @@ export interface MatchedRagChunk {
   entity_ids: string[];
   claim_ids: string[];
   chunk_type: "primary_text" | "biblio_caption" | "claim_summary";
+  chunk_origin_kind?:
+    | "primary_text"
+    | "biblio_caption"
+    | "claim_summary"
+    | "unverified_legacy";
+  artifact_id?: string | null;
+  artifact_version?: string | null;
+  unit_id?: string | null;
+  char_start?: number | null;
+  char_end?: number | null;
+  edition_label?: string | null;
+  catalog_id?: string | null;
+  page_label?: string | null;
+  article_title?: string | null;
+  section_column?: string | null;
+  paragraph_no?: number | null;
   content: string;
   locator_json: CitationLocator;
   archive_name: string;
@@ -59,6 +75,12 @@ export interface ChatRepository extends ReadRepository {
     allowedEntityIds?: string[] | null;
     embeddingModel?: string;
     matchThreshold: number;
+    matchCount: number;
+  }): Promise<MatchedRagChunk[]>;
+  searchRagChunksLexical?(params: {
+    terms: string[];
+    entityId: string | null;
+    allowedEntityIds?: string[] | null;
     matchCount: number;
   }): Promise<MatchedRagChunk[]>;
   getActiveSourceIds(sourceIds: readonly string[]): Promise<Set<string>>;

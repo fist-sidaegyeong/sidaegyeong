@@ -923,12 +923,49 @@ export const BOOKSTORE_EMBEDDED_ITEMS: readonly EmbeddedItemCatalogEntry[] = [
   },
 ];
 
+/** Verified Danseongsa embedded items extracted from `place_danseongsa.v1.glb`. */
+export const DANSEONGSA_EMBEDDED_ITEMS: readonly EmbeddedItemCatalogEntry[] = [
+  {
+    entity_id: "item_arirang_flyer",
+    placement_id: "item_arirang_flyer__i_01",
+    place_id: "place_danseongsa",
+    label_ko: "〈아리랑〉 개봉 선전지 · 전단",
+    localPosition: [0.25, 0.015, 10.35],
+  },
+  {
+    entity_id: "item_danseong_signboards",
+    placement_id: "item_danseong_signboards__i_01",
+    place_id: "place_danseongsa",
+    label_ko: "단성사 현관 위 5칸 그림 간판 · 별 장식판",
+    localPosition: [0.0, 4.55, 9.42],
+  },
+  {
+    entity_id: "item_danseong_ticket_booth",
+    placement_id: "item_danseong_ticket_booth__i_01",
+    place_id: "place_danseongsa",
+    label_ko: "현관 좌우 네모 매표 창구",
+    localPosition: [-4.35, 0.34, 9.28],
+  },
+  {
+    entity_id: "item_danseong_seating",
+    placement_id: "item_danseong_seating__i_01",
+    place_id: "place_danseongsa",
+    label_ko: "1층 나무 의자열 · 2층 객석",
+    localPosition: [0.0, 0.34, 1.5],
+  },
+];
+
+export const ALL_EMBEDDED_ITEMS: readonly EmbeddedItemCatalogEntry[] = [
+  ...BOOKSTORE_EMBEDDED_ITEMS,
+  ...DANSEONGSA_EMBEDDED_ITEMS,
+];
+
 const ASSET_BY_ENTITY = new Map<string, WorldModelAsset>(
   ALL_WORLD_ASSETS.map((a) => [a.entity_id, a]),
 );
 
 const EMBEDDED_ITEM_BY_ENTITY = new Map<string, EmbeddedItemCatalogEntry>(
-  BOOKSTORE_EMBEDDED_ITEMS.map((i) => [i.entity_id, i]),
+  ALL_EMBEDDED_ITEMS.map((i) => [i.entity_id, i]),
 );
 
 export function findWorldAssetByEntityId(

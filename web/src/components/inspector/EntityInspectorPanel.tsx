@@ -39,6 +39,8 @@ interface CitationDisplayItem {
 function buildCitationKey(cit: CitationRecord): string {
   return [
     cit.source_id,
+    cit.artifact_version ?? cit.locator.artifact_version ?? "",
+    cit.chunk_id ?? "",
     cit.claim_id ?? "",
     cit.evidence_id ?? "",
     cit.locator.field ?? "",
@@ -48,10 +50,12 @@ function buildCitationKey(cit: CitationRecord): string {
 
 function formatEvidenceBasisLabel(basis?: EvidenceBasis): string {
   switch (basis) {
+    case "primary_text":
+      return "사료 원문 발췌";
     case "biblio_field":
-      return "서지 근거";
+      return "소장품 정보 · 서지";
     case "chunk_excerpt":
-      return "본문 발췌";
+      return "청크 요약";
     case "direct_primary":
       return "1차 사료";
     default:
@@ -197,6 +201,10 @@ function formatClaimTypeKo(claimType: string): string {
 function formatPlacementLocationKo(placementId: string): string {
   if (placementId === "item_book_nim__i_01") return "책방 중앙 평대";
   if (placementId === "item_book_nim__i_02") return "책방 서가 진열본";
+  if (placementId === "item_arirang_flyer__i_01") return "단성사 앞 마당";
+  if (placementId === "item_danseong_signboards__i_01") return "단성사 현관 위 처마";
+  if (placementId === "item_danseong_ticket_booth__i_01") return "단성사 현관 매표 창구";
+  if (placementId === "item_danseong_seating__i_01") return "단성사 상영관 객석";
   const suffixMatch = /__i_(\d+)$/.exec(placementId);
   if (suffixMatch) {
     return `전시 위치 #${Number.parseInt(suffixMatch[1], 10)}`;
@@ -1311,6 +1319,12 @@ export function EntityInspectorPanel({
                             <div className="hanji-citation-meta">
                               <span>
                                 {cit.credit_line}
+                                {(cit.edition_label ?? cit.locator.edition_label)
+                                  ? ` · 판본: ${cit.edition_label ?? cit.locator.edition_label}`
+                                  : ""}
+                                {(cit.artifact_version ?? cit.locator.artifact_version)
+                                  ? ` (${cit.artifact_version ?? cit.locator.artifact_version})`
+                                  : ""}
                                 {cit.locator.field
                                   ? ` · 항목: ${cit.locator.field}`
                                   : ""}

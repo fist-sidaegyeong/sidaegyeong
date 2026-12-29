@@ -105,6 +105,8 @@ export interface DbClaimEvidenceRow {
   claim_id: string;
   source_id: string;
   chunk_id: string | null;
+  artifact_version?: string | null;
+  unit_id?: string | null;
   support_role: "direct_primary" | "biblio_field" | "contextual" | "contradicts";
   biblio_field: string | null;
   locator_json: CitationLocator;
@@ -119,6 +121,17 @@ export interface DbRagChunkRow {
   chunk_id: string;
   source_id: string;
   is_active: boolean;
+  chunk_type?: "primary_text" | "biblio_caption" | "claim_summary";
+  chunk_origin_kind?:
+    | "primary_text"
+    | "biblio_caption"
+    | "claim_summary"
+    | "unverified_legacy";
+  artifact_id?: string | null;
+  artifact_version?: string | null;
+  unit_id?: string | null;
+  char_start?: number | null;
+  char_end?: number | null;
 }
 
 export interface DbRelationSummaryRow {

@@ -17,6 +17,7 @@ import {
 } from "../../lib/world-glb-loader.ts";
 import {
   ALL_WORLD_ASSETS,
+  ALL_EMBEDDED_ITEMS,
   BOOKSTORE_EMBEDDED_ITEMS,
   DANSEONGSA_FRONT_PRESET,
   GGC_PLAZA_PRESET,
@@ -388,7 +389,7 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
   const embeddedPlacementIds = useMemo(() => {
     const ids = new Set<string>(
-      BOOKSTORE_EMBEDDED_ITEMS.map((item) => item.placement_id),
+      ALL_EMBEDDED_ITEMS.map((item) => item.placement_id),
     );
     for (const list of Object.values(embeddedByAsset)) {
       for (const item of list) {
@@ -412,6 +413,8 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
 
     if (match.place_id === "place_bookstore") {
       moveCameraTo(PLACE_BOOKSTORE_INTERIOR_PRESET);
+    } else if (match.place_id === "place_danseongsa") {
+      moveCameraTo(DANSEONGSA_FRONT_PRESET);
     }
 
     openModalWithSelection({

@@ -159,8 +159,19 @@ function tailorCuratedNoteForPlacement(
   return statementKo;
 }
 
-function inferEvidenceBasis(ev: DbClaimEvidenceRow): EvidenceBasis {
+function inferEvidenceBasis(
+  ev: DbClaimEvidenceRow,
+  chunk?: DbRagChunkRow,
+): EvidenceBasis {
   if (ev.support_role === "biblio_field") return "biblio_field";
+  if (
+    ev.chunk_id &&
+    chunk?.chunk_origin_kind === "primary_text" &&
+    chunk.artifact_id &&
+    chunk.unit_id
+  ) {
+    return "primary_text";
+  }
   if (ev.chunk_id) return "chunk_excerpt";
   return "direct_primary";
 }
@@ -169,20 +180,40 @@ function buildCitationFromEvidence(
   ev: DbClaimEvidenceRow,
   src: DbRagSourceRow,
   claimId: string,
+  chunk?: DbRagChunkRow,
 ): CitationRecord {
+  const artifactVersion = ev.artifact_version ?? chunk?.artifact_version ?? undefined;
+  const unitId = ev.unit_id ?? chunk?.unit_id ?? undefined;
+  const baseLocator = sanitizeLocator(ev.locator_json, src.public_url);
   return {
     source_id: src.source_id,
     archive_name: src.archive_name,
     title: src.title,
     ...(src.year_label ? { year_label: src.year_label } : {}),
     ...(ev.excerpt_public ? { excerpt_public: ev.excerpt_public } : {}),
-    locator: sanitizeLocator(ev.locator_json, src.public_url),
+    locator: {
+      ...baseLocator,
+      ...(artifactVersion ? { artifact_version: artifactVersion } : {}),
+      ...(unitId ? { unit_id: unitId } : {}),
+      ...(chunk?.char_start != null && baseLocator.char_start === undefined
+        ? { char_start: chunk.char_start }
+        : {}),
+      ...(chunk?.char_end != null && baseLocator.char_end === undefined
+        ? { char_end: chunk.char_end }
+        : {}),
+    },
     credit_line: src.credit_line,
     claim_id: claimId,
     evidence_id: ev.evidence_id,
+    ...(ev.chunk_id ? { chunk_id: ev.chunk_id } : {}),
+    ...(artifactVersion ? { artifact_version: artifactVersion } : {}),
+    ...(unitId ? { unit_id: unitId } : {}),
+    ...(chunk?.chunk_origin_kind
+      ? { chunk_origin_kind: chunk.chunk_origin_kind }
+      : {}),
     support_role:
       ev.support_role === "contradicts" ? "contextual" : ev.support_role,
-    evidence_basis: inferEvidenceBasis(ev),
+    evidence_basis: inferEvidenceBasis(ev, chunk),
   };
 }
 
@@ -1004,7 +1035,12 @@ export async function handleGetEntityCard(
           : validEvidence;
 
       const citations = relevantEvidence.map((ev) =>
-        buildCitationFromEvidence(ev, sourceMap.get(ev.source_id)!, claim.claim_id),
+        buildCitationFromEvidence(
+          ev,
+          sourceMap.get(ev.source_id)!,
+          claim.claim_id,
+          ev.chunk_id ? chunkMap.get(ev.chunk_id) : undefined,
+        ),
       );
       verifiedClaimBundleMap.set(claim.claim_id, {
         evidence_level: effectiveLevel,
@@ -1036,7 +1072,12 @@ export async function handleGetEntityCard(
             ev.support_role === "biblio_field",
         );
         const citations: CitationRecord[] = primaryEvidence.map((ev) =>
-          buildCitationFromEvidence(ev, sourceMap.get(ev.source_id)!, claim.claim_id),
+          buildCitationFromEvidence(
+            ev,
+            sourceMap.get(ev.source_id)!,
+            claim.claim_id,
+            ev.chunk_id ? chunkMap.get(ev.chunk_id) : undefined,
+          ),
         );
 
         const factRecord: EntityFactRecord = {
