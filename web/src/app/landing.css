@@ -10,8 +10,8 @@
    ========================================================================== */
 
 .sidaegyeong-root {
-  --ring-small: min(26vh, 46vw);
-  --ring-mirror: min(50vh, 42vw);
+  --ring-small: min(34vh, 52vw);
+  --ring-mirror: min(68vh, 58vw);
   --pad-x: max(3.6vw, 24px, env(safe-area-inset-left, 0px));
   --pad-top: max(4.2vh, 24px, env(safe-area-inset-top, 0px));
   --pad-bottom: max(4.4vh, 28px, env(safe-area-inset-bottom, 0px));
@@ -279,7 +279,7 @@
 .mirror-portal-anchor {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 40%;
   transform: translate(-50%, -50%);
   z-index: 24;
   display: flex;
@@ -303,6 +303,11 @@
   will-change: width, height, transform;
 }
 
+.mirror-state--small {
+  transform: scale(var(--opening-zoom, 1));
+  will-change: transform;
+}
+
 .mirror-state--expanding_to_mirror {
   width: calc(
     var(--ring-small) + (var(--ring-mirror) - var(--ring-small)) *
@@ -324,43 +329,77 @@
 .mirror-state--expanding_out {
   width: var(--ring-mirror);
   height: var(--ring-mirror);
-  transform: scale(var(--expand-zoom, 1));
+  transform: scale(var(--expand-zoom, 1))
+    translate3d(var(--frame-shift-x, 0%), var(--frame-shift-y, 0%), 0);
   will-change: transform;
 }
 
 .mirror-halation {
   position: absolute;
-  inset: -16%;
+  inset: -14%;
   z-index: 1;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 250, 240, 0.22) 0%,
-    rgba(215, 228, 242, 0.08) 46%,
+    rgba(218, 192, 134, 0.24) 0%,
+    rgba(96, 152, 134, 0.14) 44%,
     transparent 72%
   );
   pointer-events: none;
 }
 
-/* Pure white Rakkojae organic contour sits directly over the clipped glass edge */
-.mirror-brush-svg {
+/* Excavated ancient broken bronze mirror frame sits cleanly over the jagged aperture mask */
+.bronze-mirror-frame-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   z-index: 4;
   pointer-events: none;
+  filter: drop-shadow(0 18px 42px rgba(3, 6, 12, 0.74))
+    drop-shadow(0 0 18px rgba(178, 152, 98, 0.18));
+  will-change: opacity, filter;
 }
 
-/* GPU-composited borderless optical glass lens nested cleanly inside the white brush contour */
+/* Era photo layer clipped to the exact jagged hollow opening inside the bronze mirror */
 .mirror-lens {
   position: absolute;
-  inset: 6.6%;
+  inset: 0;
   z-index: 2;
-  border-radius: 49% 51% 50% 50% / 50% 49% 51% 50%;
   overflow: hidden;
   background: transparent;
   transform: translateZ(0);
+  mask-image: url("/images/bronze_mirror_aperture_mask.png");
+  -webkit-mask-image: url("/images/bronze_mirror_aperture_mask.png");
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+}
+
+.mirror-photo-counter {
+  position: absolute;
+  inset: 0;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.mirror-sheen-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  mask-image: url("/images/bronze_mirror_aperture_mask.png");
+  -webkit-mask-image: url("/images/bronze_mirror_aperture_mask.png");
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
 }
 
 .mirror-photo-viewport {
@@ -667,7 +706,7 @@
 
 .opening-emblem-caption {
   position: absolute;
-  top: calc(100% + var(--ring-small) * 0.045);
+  top: calc(100% + 1.4vh);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -688,7 +727,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.24em;
-  font-size: calc(var(--ring-small) * 0.3);
+  font-size: clamp(42px, 7.6vh, 76px);
   letter-spacing: 0;
   padding-left: 0;
 }
@@ -987,8 +1026,8 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
   .sidaegyeong-root {
-    --ring-small: min(24vh, 46vw);
-    --ring-mirror: min(35vh, 55vw);
+    --ring-small: min(30vh, 62vw);
+    --ring-mirror: min(50vh, 84vw);
   }
 
   .rk-brand-ko-stack {
@@ -1001,10 +1040,14 @@
     width: 108px;
   }
 
-  .mirror-portal-anchor,
+  .mirror-portal-anchor {
+    left: 50%;
+    top: 43%;
+  }
+
   .mirror-portal-anchor.is-rewind-mirror {
     left: 50%;
-    top: 55%;
+    top: 52%;
   }
 
   .radial-era-year {
