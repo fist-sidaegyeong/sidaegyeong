@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  computeExitFrame,
   computeStoryFrame,
   createInitialLandingState,
   ERA_LEAP_DURATIONS_SEC,
+  EXIT_END_SEC,
+  REDUCED_MOTION_EXIT_END_SEC,
   reduceLandingSession,
   RESIDENT_MIN_VISIBLE_MS,
 } from "./landing-timeline.ts";
@@ -130,6 +133,55 @@ describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
     const s3 = computeStoryFrame(5.5, true);
     assert.equal(s3.cut, "09");
     assert.equal(s3.showResidentMessage, true);
+  });
+
+  it("reverses the bronze-mirror portal pull-out cleanly back to the 2026 opening screen", () => {
+    // 0.0s: curtain starts dissolving over live 3D Jongno at full zoom (ringTransitionProgress === 1)
+    const eStart = computeExitFrame(0, false);
+    assert.equal(eStart.cut, "08_expand");
+    assert.equal(eStart.ringScaleState, "expanding_out");
+    assert.equal(eStart.ringTransitionProgress, 1);
+    assert.equal(eStart.curtainOpacity, 0);
+
+    // 1.1s: mid pull-out through shattered bronze mirror
+    const eMidPull = computeExitFrame(1.1, false);
+    assert.equal(eMidPull.cut, "08_expand");
+    assert.ok(
+      eMidPull.ringTransitionProgress > 0.3 &&
+        eMidPull.ringTransitionProgress < 0.7,
+    );
+    assert.equal(eMidPull.curtainOpacity, 1);
+
+    // 2.9s: mid forward time-return across eras (between 1926 and 2026)
+    const eMidEras = computeExitFrame(2.9, false);
+    assert.equal(eMidEras.ringScaleState, "mirror");
+    assert.equal(eMidEras.showTicks, true);
+    assert.ok(eMidEras.eraFloatIndex > 1 && eMidEras.eraFloatIndex < 4);
+
+    // 4.5s: reverse 01b gliding back up to opening emblem size while `時代鏡` fades in
+    const eSettle = computeExitFrame(4.5, false);
+    assert.equal(eSettle.cut, "01b");
+    assert.equal(eSettle.ringScaleState, "expanding_to_mirror");
+    assert.ok(
+      eSettle.ringTransitionProgress > 0.2 &&
+        eSettle.ringTransitionProgress < 0.8,
+    );
+    assert.ok(eSettle.openingTitleOpacity > 0);
+
+    // 5.0s+: settled on exact initial 2026 opening screen
+    const eDone = computeExitFrame(EXIT_END_SEC + 0.1, false);
+    assert.equal(eDone.cut, "01");
+    assert.equal(eDone.outerPhoto, "2026");
+    assert.equal(eDone.innerPhoto, "2026");
+    assert.equal(eDone.ringScaleState, "small");
+    assert.equal(eDone.openingTitleOpacity, 1);
+    assert.equal(eDone.showOpeningTitle, true);
+
+    // Reduced motion settles cleanly on 2026 opening screen without mirror zoom
+    const eReduced = computeExitFrame(REDUCED_MOTION_EXIT_END_SEC, true);
+    assert.equal(eReduced.cut, "01");
+    assert.equal(eReduced.ringScaleState, "small");
+    assert.equal(eReduced.curtainOpacity, 1);
   });
 });
 
@@ -334,7 +386,7 @@ describe("landing session state machine (검증.md criteria)", () => {
     });
     assert.equal(s.phase, "world");
 
-    // Fresh non-repeat input -> completes once and locks next-screen action until input release
+    // Fresh non-repeat input -> enters reverse pull-out ("exiting") and locks next-screen action until input release
     s = reduceLandingSession(s, {
       type: "COMPLETE_WALK",
       inputId: "pointer:finish",
@@ -342,18 +394,41 @@ describe("landing session state machine (검증.md criteria)", () => {
       isRepeat: false,
       now: 12500,
     });
-    assert.equal(s.phase, "after_walk");
+    assert.equal(s.phase, "exiting");
     assert.equal(s.awaitingReleaseAfterComplete, true);
 
-    // Return blocked before input release
+    // Return blocked during exiting and before input release
     s = reduceLandingSession(s, { type: "RETURN_TO_JONGNO", now: 12550 });
+    assert.equal(s.phase, "exiting");
+
+    // Reverse pull-out completes -> arrives at resting initial screen ("after_walk")
+    s = reduceLandingSession(s, { type: "EXIT_COMPLETE", now: 17500 });
+    assert.equal(s.phase, "after_walk");
+
+    // Still blocked before input release
+    s = reduceLandingSession(s, { type: "RETURN_TO_JONGNO", now: 17550 });
     assert.equal(s.phase, "after_walk");
 
     // Release unlocks return, which resumes live Jongno without replaying story
     s = reduceLandingSession(s, { type: "AFTER_WALK_INPUT_RELEASED" });
-    s = reduceLandingSession(s, { type: "RETURN_TO_JONGNO", now: 13000 });
+    s = reduceLandingSession(s, { type: "RETURN_TO_JONGNO", now: 18000 });
     assert.equal(s.phase, "world");
     assert.equal(s.entered, true);
     assert.equal(s.entryCount, 1);
+
+    // Also verify REPLAY_INTRO restarts story cleanly while keeping world ready
+    s = reduceLandingSession(s, {
+      type: "COMPLETE_WALK",
+      inputId: "pointer:finish",
+      freshInput: true,
+      isRepeat: false,
+      now: 19000,
+    });
+    s = reduceLandingSession(s, { type: "AFTER_WALK_INPUT_RELEASED" });
+    s = reduceLandingSession(s, { type: "EXIT_COMPLETE", now: 24000 });
+    s = reduceLandingSession(s, { type: "REPLAY_INTRO", now: 25000 });
+    assert.equal(s.phase, "story");
+    assert.equal(s.entered, false);
+    assert.equal(s.firstFrameValid, true);
   });
 });

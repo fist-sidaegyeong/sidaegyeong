@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { ThreeEvent } from "@react-three/fiber";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Color, Material, Mesh, MeshStandardMaterial, Object3D } from "three";
 import type { GLTF } from "three-stdlib";
+import {
+  createGgcSkyEnvMap,
+  enhanceGgcSceneMaterials,
+  type GgcEnhancementHandle,
+} from "../../lib/ggc-material-enhance.ts";
 import {
   resolveGlbNodeSelection,
   type NodeLike,
@@ -166,6 +171,7 @@ export function WorldModelNode({
   onEnterPlace,
   onFocusExterior,
 }: WorldModelNodeProps) {
+  const { gl } = useThree();
   const [loadedGltf, setLoadedGltf] = useState<GLTF | null>(() =>
     getWorldGlbLoadManager().getCached(asset.url) ?? null,
   );
@@ -176,6 +182,8 @@ export function WorldModelNode({
     WeakMap<Material, { color: Color; intensity: number }>
   >(new WeakMap());
   const clonedMaterialsRef = useRef<WeakSet<Mesh>>(new WeakSet());
+  const ggcEnhancerRef = useRef<GgcEnhancementHandle | null>(null);
+  const isGgcHero = asset.entity_id === "zone_horizon_ggc";
 
   // Enqueue asset through the shared priority queue + frame-spliced mount scheduler
   useEffect(() => {
@@ -250,6 +258,36 @@ export function WorldModelNode({
     if (!clonedScene) return;
     applyHandoffVisibilityRules(clonedScene, diurnalPhase);
   }, [clonedScene, diurnalPhase]);
+
+  // Procedural sky reflection PMREM environment map for GGC daylight glass & pale granite
+  const ggcEnvMap = useMemo(() => {
+    if (!isGgcHero) return null;
+    return createGgcSkyEnvMap(gl, diurnalPhase);
+  }, [isGgcHero, gl, diurnalPhase]);
+
+  useEffect(() => {
+    return () => {
+      ggcEnvMap?.dispose();
+    };
+  }, [ggcEnvMap]);
+
+  // Apply GGC PBR pale-granite & translucent sky-reflective glass enhancement once per cloned scene
+  useEffect(() => {
+    if (!isGgcHero || !clonedScene) return;
+    const handle = enhanceGgcSceneMaterials(clonedScene, diurnalPhase, ggcEnvMap);
+    ggcEnhancerRef.current = handle;
+    return () => {
+      handle.dispose();
+      ggcEnhancerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- diurnal updates handled via handle.updateDiurnal below
+  }, [isGgcHero, clonedScene]);
+
+  // Sync GGC glass/granite sky reflection intensity when toggling day/evening
+  useEffect(() => {
+    if (!isGgcHero || !ggcEnhancerRef.current) return;
+    ggcEnhancerRef.current.updateDiurnal(diurnalPhase, ggcEnvMap);
+  }, [isGgcHero, diurnalPhase, ggcEnvMap]);
 
   // Report loaded status and discover embedded items once scene mounts
   useEffect(() => {

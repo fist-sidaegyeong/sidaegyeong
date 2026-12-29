@@ -12,6 +12,7 @@
  */
 
 import {
+  isInsideSolidBuilding,
   resolveJongnoBuildingCollision,
 } from "./world-colliders.ts";
 import type {
@@ -83,6 +84,11 @@ export interface NpcWalkerSimState {
   yaw: number;
   /** Ratio of actual displacement speed to nominal walk speed, for walk-cycle animation scaling. */
   animSpeedRatio: number;
+  /** Anti-stuck tracking so a cornered walker smoothly sidesteps or turns around instead of oscillating. */
+  stuckSec: number;
+  checkElapsedSec: number;
+  checkX: number;
+  checkZ: number;
 }
 
 export function normalizeAngleDelta(delta: number): number {
@@ -318,6 +324,10 @@ export function createNpcWalkerSimStates(
       vz: Math.cos(sample.yaw) * walker.speedMps,
       yaw: sample.yaw,
       animSpeedRatio: 1,
+      stuckSec: 0,
+      checkElapsedSec: 0,
+      checkX: sample.x,
+      checkZ: sample.z,
     };
   });
 
@@ -355,8 +365,8 @@ function accumulateAvoidanceSteer(
   const personalSpace = minDist + 0.45;
   if (dist < personalSpace) {
     const pushWeight = (personalSpace - dist) / 0.45;
-    steerOut[0] -= toX * invDist * speedMps * 1.15 * pushWeight;
-    steerOut[1] -= toZ * invDist * speedMps * 1.15 * pushWeight;
+    steerOut[0] -= toX * invDist * speedMps * 0.8 * pushWeight;
+    steerOut[1] -= toZ * invDist * speedMps * 0.8 * pushWeight;
   }
 
   // Forward-cone predictive sidestep with right-hand passing preference
@@ -367,17 +377,37 @@ function accumulateAvoidanceSteer(
   const rightX = -fz;
   const rightZ = fx;
   const lateral = toX * rightX + toZ * rightZ;
-  const corridorHalfWidth = minDist + 0.55;
+  const corridorHalfWidth = minDist + 0.65;
   if (Math.abs(lateral) >= corridorHalfWidth) return;
 
-  // If obstacle is clearly on our right, pass left (-1); otherwise pass right (+1) so oncoming pairs diverge.
-  const passSide = lateral > 0.14 ? -1 : 1;
+  // Prefer passing on the right unless obstacle is clearly on our right;
+  // if that sidestep direction leads into a solid building wall, choose the open street side instead.
+  let passSide = lateral > 0.14 ? -1 : 1;
+  const wallProbe = wRadius + 1.15;
+  const preferredHitsWall = isInsideSolidBuilding(
+    wx + rightX * passSide * wallProbe,
+    wz + rightZ * passSide * wallProbe,
+    null,
+    wRadius + 0.1,
+  );
+  if (preferredHitsWall) {
+    const altHitsWall = isInsideSolidBuilding(
+      wx - rightX * passSide * wallProbe,
+      wz - rightZ * passSide * wallProbe,
+      null,
+      wRadius + 0.1,
+    );
+    if (!altHitsWall) {
+      passSide = -passSide;
+    }
+  }
+
   const closeness = Math.min(
     1,
     Math.max(0, 1 - (dist - minDist) / AVOIDANCE_LOOKAHEAD_M),
   );
   const lateralUrgency = 1 - Math.abs(lateral) / corridorHalfWidth;
-  const steerMag = speedMps * 1.05 * closeness * (0.45 + 0.55 * lateralUrgency);
+  const steerMag = speedMps * 1.35 * closeness * (0.45 + 0.55 * lateralUrgency);
 
   steerOut[0] += rightX * passSide * steerMag;
   steerOut[1] += rightZ * passSide * steerMag;
@@ -507,6 +537,23 @@ export function stepNpcCrowdSimulation(
       );
     }
 
+    // Anti-stuck perpendicular escape boost toward the building-free side if progress stalls
+    if (w.stuckSec > 0.45) {
+      const rightX = -fz;
+      const rightZ = fx;
+      const probe = w.radius + 0.75;
+      const rightBlocked = isInsideSolidBuilding(
+        w.x + rightX * probe,
+        w.z + rightZ * probe,
+        null,
+        w.radius + 0.1,
+      );
+      const escapeSide = rightBlocked ? -1 : 1;
+      const escapeStrength = w.speedMps * Math.min(1.1, w.stuckSec * 0.9);
+      steerScratch[0] += rightX * escapeSide * escapeStrength;
+      steerScratch[1] += rightZ * escapeSide * escapeStrength;
+    }
+
     // Cap steering speed so detours stay natural and never burst faster than brisk walking
     const maxSpeed = w.speedMps * 1.18;
     const mag = Math.hypot(steerScratch[0], steerScratch[1]);
@@ -528,8 +575,8 @@ export function stepNpcCrowdSimulation(
   // Phase 2: Multi-pass hard non-penetration projection (walkers, static NPCs, player, buildings)
   resolveWalkerCrowdNonPenetration(walkers, staticBodies, playerObstacle);
 
-  // Phase 3: Update facing yaw and walk-cycle speed from actual resolved displacement
-  const yawBlend = Math.min(1, dt * 8);
+  // Phase 3: Update facing yaw, walk-cycle speed, and anti-stuck detection from resolved motion
+  const yawBlend = 1 - Math.exp(-dt * 7);
   for (let i = 0; i < walkers.length; i += 1) {
     const w = walkers[i];
     const stepX = w.x - prevX[i];
@@ -539,12 +586,37 @@ export function stepNpcCrowdSimulation(
 
     w.animSpeedRatio = Math.min(
       1.2,
-      Math.max(0.15, actualSpeed / Math.max(w.speedMps, 0.2)),
+      Math.max(0.12, actualSpeed / Math.max(w.speedMps, 0.2)),
     );
 
-    const desiredYaw =
-      stepLen > 0.004 ? Math.atan2(stepX, stepZ) : lookYaw[i];
+    // Deadband yaw: ignore micro push-backs or backward bounce so NPCs never spin/jitter in place
+    let desiredYaw = lookYaw[i];
+    if (actualSpeed > w.speedMps * 0.35 && stepLen > 0.004) {
+      const moveYaw = Math.atan2(stepX, stepZ);
+      if (Math.abs(normalizeAngleDelta(moveYaw - lookYaw[i])) < 1.85) {
+        desiredYaw = moveYaw;
+      }
+    }
     w.yaw += normalizeAngleDelta(desiredYaw - w.yaw) * yawBlend;
+
+    // Periodic net-displacement check to detect pinning against a corner or player
+    w.checkElapsedSec += dt;
+    if (w.checkElapsedSec >= 0.45) {
+      const netMoved = Math.hypot(w.x - w.checkX, w.z - w.checkZ);
+      if (netMoved < 0.14) {
+        w.stuckSec += w.checkElapsedSec;
+        // If genuinely cornered for >1.6s, politely reverse direction instead of oscillating
+        if (w.stuckSec >= 1.6) {
+          w.dir = w.dir === 1 ? -1 : 1;
+          w.stuckSec = 0;
+        }
+      } else {
+        w.stuckSec = Math.max(0, w.stuckSec - w.checkElapsedSec * 1.5);
+      }
+      w.checkElapsedSec = 0;
+      w.checkX = w.x;
+      w.checkZ = w.z;
+    }
   }
 }
 

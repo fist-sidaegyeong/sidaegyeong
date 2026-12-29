@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   PLAYER_NPC_COLLISION_RADIUS_M,
+  buildPolylineMetrics,
   buildStaticNpcColliders,
   createNpcWalkerSimStates,
   getNpcCollisionRadius,
   resolvePlayerNpcCollision,
+  samplePolyline,
   stepNpcCrowdSimulation,
   syncLiveNpcColliderBodies,
   type NpcColliderBody,
 } from "./world-npc-collision.ts";
+import { isInsideSolidBuilding } from "./world-colliders.ts";
 import {
   getActiveNpcCrowd,
   type ResolvedNpcWalkerInstance,
@@ -192,6 +195,64 @@ describe("world-npc-collision (NPC-to-NPC & Player-to-NPC non-overlap)", () => {
 
       syncLiveNpcColliderBodies(walkers, staticBodies, liveBodies);
       assert.equal(liveBodies.length, walkers.length + staticBodies.length);
+    }
+  });
+
+  it("keeps every walker polyline clear of solid buildings and prevents stuck/oscillating walkers over 30s", () => {
+    for (const phase of ["day", "evening"] as const) {
+      const crowd = getActiveNpcCrowd(phase);
+
+      for (const walker of crowd.walkers) {
+        const metrics = buildPolylineMetrics(walker.waypoints);
+        const radius = getNpcCollisionRadius(walker.actorId);
+        for (let d = 0; d <= metrics.totalLength; d += 0.5) {
+          const sample = samplePolyline(walker.waypoints, metrics, d, true);
+          assert.equal(
+            isInsideSolidBuilding(sample.x, sample.z, null, radius),
+            false,
+            `[${phase}] Walker ${walker.id} route enters solid building at (${sample.x.toFixed(2)}, ${sample.z.toFixed(2)})`,
+          );
+        }
+      }
+
+      const staticBodies = buildStaticNpcColliders(crowd.spots, crowd.seats);
+      const player = {
+        x: JONGNO_INTERSECTION_PRESET.position[0],
+        y: 0,
+        z: JONGNO_INTERSECTION_PRESET.position[2],
+        radius: PLAYER_NPC_COLLISION_RADIUS_M,
+      };
+      const walkers = createNpcWalkerSimStates(
+        crowd.walkers,
+        staticBodies,
+        player,
+      );
+      const history = new Map(
+        walkers.map((w) => [w.id, [] as Array<{ x: number; z: number }>]),
+      );
+
+      for (let f = 0; f < 900; f += 1) {
+        stepNpcCrowdSimulation(walkers, staticBodies, player, 1 / 30);
+        if (f % 15 === 0) {
+          for (const w of walkers) {
+            history.get(w.id)?.push({ x: w.x, z: w.z });
+          }
+        }
+      }
+
+      for (const w of walkers) {
+        const pts = history.get(w.id) ?? [];
+        let stuckWindows = 0;
+        for (let i = 4; i < pts.length; i += 1) {
+          if (Math.hypot(pts[i].x - pts[i - 4].x, pts[i].z - pts[i - 4].z) < 0.35) {
+            stuckWindows += 1;
+          }
+        }
+        assert.ok(
+          stuckWindows <= 2,
+          `[${phase}] Walker ${w.id} (${w.actorId}) got stuck/oscillating (${stuckWindows} windows)`,
+        );
+      }
     }
   });
 

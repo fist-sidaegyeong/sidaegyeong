@@ -1209,7 +1209,14 @@ export function WorldCanvas({
               </button>
             </Html>
           )}
-          {!isDay && (
+          {isDay ? (
+            /* Soft southern sunlit plaza bounce fill so the pale 1926 granite colonnade & portico stay luminous without losing balcony shadows */
+            <directionalLight
+              position={[-28, 22, 95]}
+              intensity={0.32}
+              color="#f2f7ff"
+            />
+          ) : (
             <pointLight
               position={[0, 14, 38]}
               intensity={10.5}

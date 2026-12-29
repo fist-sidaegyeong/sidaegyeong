@@ -10,8 +10,11 @@ import {
   useState,
 } from "react";
 import {
+  computeExitFrame,
   computeStoryFrame,
   createInitialLandingState,
+  EXIT_END_SEC,
+  REDUCED_MOTION_EXIT_END_SEC,
   REDUCED_MOTION_STORY_END_SEC,
   reduceLandingSession,
   RESIDENT_MIN_VISIBLE_MS,
@@ -461,8 +464,14 @@ function RakkojaeBrandHeader({ subCaption }: { subCaption?: string }) {
 export function LandingMirrorExperience() {
   const searchParams = useSearchParams();
   const previewCut = searchParams.get("previewCut");
+  const previewExitParam = searchParams.get("previewExit");
+  const parsedPreviewExit =
+    previewExitParam !== null && Number.isFinite(Number(previewExitParam))
+      ? Math.max(0, Number(previewExitParam))
+      : null;
   const isStaticPreview = Boolean(
-    previewCut && (previewCut in PREVIEW_CUT_TIME || previewCut === "11"),
+    parsedPreviewExit !== null ||
+      (previewCut && (previewCut in PREVIEW_CUT_TIME || previewCut === "11")),
   );
 
   const configuredWorldUrl =
@@ -478,6 +487,7 @@ export function LandingMirrorExperience() {
   const [firstImageReady, setFirstImageReady] = useState(false);
   const [allImagesReady, setAllImagesReady] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [exitElapsedSec, setExitElapsedSec] = useState(0);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [fallbackCardOpen, setFallbackCardOpen] = useState(false);
   const [clientOrigin, setClientOrigin] = useState("");
@@ -724,6 +734,7 @@ export function LandingMirrorExperience() {
           setCreditsOpen(true);
           break;
         case "world:requestFinish":
+          setExitElapsedSec(0);
           dispatch({
             type: "COMPLETE_WALK",
             inputId: "world:finish",
@@ -731,6 +742,7 @@ export function LandingMirrorExperience() {
             isRepeat: false,
             now,
           });
+          dispatch({ type: "AFTER_WALK_INPUT_RELEASED" });
           break;
       }
     };
@@ -757,7 +769,7 @@ export function LandingMirrorExperience() {
         iframeRef.current?.contentWindow?.focus();
       });
       return () => window.cancelAnimationFrame(focusId);
-    } else if (session.phase === "after_walk") {
+    } else if (session.phase === "exiting" || session.phase === "after_walk") {
       iframeRef.current?.contentWindow?.postMessage(
         {
           type: "parent:pause",
@@ -784,7 +796,7 @@ export function LandingMirrorExperience() {
     return () => window.cancelAnimationFrame(id);
   }, [session.retryInFlight, session.attemptId]);
 
-  // Story & resident visible clock (starts once first image 2026 is visible, pauses when tab hidden)
+  // Story, resident, and reverse-exit visible clock (pauses when tab hidden)
   useEffect(() => {
     if (isStaticPreview || !firstImageReady) return;
     if (session.phase === "world" || session.phase === "after_walk") return;
@@ -794,6 +806,9 @@ export function LandingMirrorExperience() {
     const storyLimit = reducedMotion
       ? REDUCED_MOTION_STORY_END_SEC
       : STORY_END_SEC;
+    const exitLimit = reducedMotion
+      ? REDUCED_MOTION_EXIT_END_SEC
+      : EXIT_END_SEC;
 
     const tick = (nowTs: number) => {
       const deltaMs = Math.min(100, Math.max(0, nowTs - lastTs));
@@ -821,6 +836,15 @@ export function LandingMirrorExperience() {
             deltaMs,
             now: Date.now(),
           });
+        } else if (cur.phase === "exiting") {
+          setExitElapsedSec((prev) => {
+            const candidate = prev + deltaMs / 1000;
+            if (candidate >= exitLimit) {
+              dispatch({ type: "EXIT_COMPLETE", now: Date.now() });
+              return exitLimit;
+            }
+            return candidate;
+          });
         }
       }
 
@@ -841,13 +865,15 @@ export function LandingMirrorExperience() {
   }, [session]);
 
   const effectivePhase =
-    previewCut === "11"
-      ? "after_walk"
-      : previewCut && previewCut in PREVIEW_CUT_TIME
-        ? previewCut === "09"
-          ? "resident"
-          : "story"
-        : session.phase;
+    parsedPreviewExit !== null
+      ? "exiting"
+      : previewCut === "11"
+        ? "after_walk"
+        : previewCut && previewCut in PREVIEW_CUT_TIME
+          ? previewCut === "09"
+            ? "resident"
+            : "story"
+          : session.phase;
 
   const effectiveElapsedSec =
     previewCut && previewCut in PREVIEW_CUT_TIME
@@ -856,14 +882,39 @@ export function LandingMirrorExperience() {
         ? STORY_END_SEC + 0.2
         : elapsedSec;
 
-  const frame: StoryFrameView = useMemo(
-    () =>
-      computeStoryFrame(
+  const effectiveExitElapsedSec =
+    parsedPreviewExit !== null ? parsedPreviewExit : exitElapsedSec;
+
+  const { frame, curtainOpacity } = useMemo((): {
+    frame: StoryFrameView;
+    curtainOpacity: number;
+  } => {
+    if (effectivePhase === "exiting") {
+      const exitFrame = computeExitFrame(
+        effectiveExitElapsedSec,
+        parsedPreviewExit !== null ? false : reducedMotion,
+      );
+      return { frame: exitFrame, curtainOpacity: exitFrame.curtainOpacity };
+    }
+    if (effectivePhase === "after_walk") {
+      const homeFrame = computeExitFrame(EXIT_END_SEC, false);
+      return { frame: homeFrame, curtainOpacity: 1 };
+    }
+    return {
+      frame: computeStoryFrame(
         effectiveElapsedSec,
         previewCut ? false : reducedMotion,
       ),
-    [effectiveElapsedSec, previewCut, reducedMotion],
-  );
+      curtainOpacity: 1,
+    };
+  }, [
+    effectivePhase,
+    effectiveElapsedSec,
+    effectiveExitElapsedSec,
+    parsedPreviewExit,
+    previewCut,
+    reducedMotion,
+  ]);
 
   // Defer mounting the heavy 3D /world iframe (45 GLBs + Draco + WebGL) until
   // the 6-era photo rewind has arrived at 1926 (cut 08 / 08_expand / resident)
@@ -929,6 +980,12 @@ export function LandingMirrorExperience() {
         : undefined,
       now: Date.now(),
     });
+  }, []);
+
+  const handleReplayIntro = useCallback(() => {
+    setElapsedSec(0);
+    setExitElapsedSec(0);
+    dispatch({ type: "REPLAY_INTRO", now: Date.now() });
   }, []);
 
   const residentSubtitle =
@@ -1021,8 +1078,14 @@ export function LandingMirrorExperience() {
           ? 1.04 + 0.03 * frame.eraLocalProgress
           : 1.04;
 
-  // Vertical anchor offset matching .mirror-portal-anchor top (40% in cut 01 -> 50% in 01b..08_expand)
-  const anchorOffsetVh = frame.cut === "01" ? 10 : 0;
+  // Continuous vertical anchor progress matching .mirror-portal-anchor top (0 = opening 40%, 1 = center 50%)
+  const anchorTopProgress =
+    frame.ringScaleState === "small"
+      ? 0
+      : frame.ringScaleState === "expanding_to_mirror"
+        ? frame.ringTransitionProgress
+        : 1;
+  const anchorOffsetVh = (1 - anchorTopProgress) * 10;
 
   // Decoupled photo scale inside the viewport-matched lens stage
   const isModernInner =
@@ -1069,7 +1132,7 @@ export function LandingMirrorExperience() {
           ref={worldLayerRef}
           className={`world-embed-layer ${
             effectivePhase === "world" ? "is-active" : "is-covered"
-          }`}
+          } ${effectivePhase === "exiting" ? "is-exiting" : ""}`}
           aria-hidden={effectivePhase !== "world"}
         >
           <iframe
@@ -1112,6 +1175,7 @@ export function LandingMirrorExperience() {
                   const inputId = isKeyboardClick
                     ? "key:Enter"
                     : "pointer:finish";
+                  setExitElapsedSec(0);
                   dispatch({
                     type: "COMPLETE_WALK",
                     inputId,
@@ -1119,6 +1183,10 @@ export function LandingMirrorExperience() {
                     isRepeat: false,
                     now: Date.now(),
                   });
+                  // Pointer click fires after pointerup, so unlock post-exit actions immediately for mouse/touch clicks
+                  if (!isKeyboardClick) {
+                    dispatch({ type: "AFTER_WALK_INPUT_RELEASED" });
+                  }
                   setFreshFinishArmed(false);
                 }}
               >
@@ -1129,13 +1197,25 @@ export function LandingMirrorExperience() {
         </div>
       )}
 
-      {/* Story & Resident Curtain (01 -> 01b -> 02..08 -> 09) */}
-      {(effectivePhase === "story" || effectivePhase === "resident") && (
+      {/* Story, Resident, Reverse Exit Pull-Out, and Returned Initial Screen Curtain */}
+      {(effectivePhase === "story" ||
+        effectivePhase === "resident" ||
+        effectivePhase === "exiting" ||
+        effectivePhase === "after_walk") && (
         <main
           className={`landing-curtain ${
             effectivePhase === "resident" ? "is-resident" : ""
+          } ${effectivePhase === "exiting" ? "is-exiting" : ""} ${
+            effectivePhase === "after_walk" ? "is-home-returned" : ""
           }`}
-          aria-label="시대경 도입 화면"
+          style={{ opacity: curtainOpacity }}
+          aria-label={
+            effectivePhase === "after_walk"
+              ? "시대경 처음 화면"
+              : effectivePhase === "exiting"
+                ? "시대경 2026년으로 복귀 중"
+                : "시대경 도입 화면"
+          }
         >
           {/* Outer full-bleed panorama backdrop with slow continuous camera push */}
           <div className="outer-backdrop" aria-hidden="true">
@@ -1177,12 +1257,17 @@ export function LandingMirrorExperience() {
             </button>
           )}
 
-          {/* Centered Pure Rakkojae Organic White Borderless Lens (no outer dial ring) */}
+          {/* Centered Ancient Broken Bronze Mirror Portal */}
           {frame.ringScaleState !== "hidden" && (
             <div
               className={`mirror-portal-anchor ${
                 frame.cut === "01" ? "is-opening" : "is-rewind-mirror"
               }`}
+              style={
+                {
+                  "--anchor-top-p": anchorTopProgress.toFixed(4),
+                } as React.CSSProperties
+              }
               aria-label={
                 frame.cut === "01"
                   ? "시대경 백 년 전 서울로"
@@ -1333,49 +1418,33 @@ export function LandingMirrorExperience() {
               )}
             </section>
           )}
+
+          {/* Returned Initial Screen Controls (shown gently after reverse bronze-mirror pull-out completes) */}
+          {effectivePhase === "after_walk" && (
+            <div
+              className="home-return-actions"
+              role="group"
+              aria-label="처음 화면 이동 선택"
+            >
+              <button
+                type="button"
+                className="rk-outline-btn"
+                disabled={session.awaitingReleaseAfterComplete}
+                onClick={handleReturnToJongno}
+              >
+                종로 다시 들어가기
+              </button>
+              <button
+                type="button"
+                className="rk-outline-btn rk-outline-btn--subtle"
+                disabled={session.awaitingReleaseAfterComplete}
+                onClick={handleReplayIntro}
+              >
+                인트로 다시 보기
+              </button>
+            </div>
+          )}
         </main>
-      )}
-
-      {/* 11 After-Walk Overlay ("다음 산책") */}
-      {effectivePhase === "after_walk" && (
-        <section
-          className="after-walk-overlay"
-          aria-label="다음 산책 지역 안내"
-        >
-          <div className="outer-backdrop" aria-hidden="true">
-            <img
-              src={PHOTO_SRC["1926"]}
-              alt=""
-              className="outer-photo outer-photo--mono is-visible"
-            />
-            <div className="outer-dim outer-dim--deep" />
-            <div className="outer-scrim-left" />
-            <div className="outer-vignette" />
-          </div>
-
-          <RakkojaeBrandHeader subCaption="1926년 경성 종로" />
-
-          <div className="after-walk-center">
-            <h1 className="after-walk-title">다음 산책</h1>
-            <ul
-              className="after-walk-districts"
-              aria-label="준비 중인 지역 목록"
-            >
-              <li aria-disabled="true">북촌</li>
-              <li aria-disabled="true">본정</li>
-              <li aria-disabled="true">광화문통</li>
-            </ul>
-            <p className="after-walk-note">준비 중</p>
-            <button
-              type="button"
-              className="rk-outline-btn"
-              disabled={session.awaitingReleaseAfterComplete}
-              onClick={handleReturnToJongno}
-            >
-              종로로 돌아가기
-            </button>
-          </div>
-        </section>
       )}
 
       <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />

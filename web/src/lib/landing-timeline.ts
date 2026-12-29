@@ -25,6 +25,22 @@ export const ZOOM_IN_DURATION_SEC = 2.0;
 export const STORY_END_SEC = 15.1;
 export const REDUCED_MOTION_STORY_END_SEC = 5.2;
 
+export const EXIT_FADE_IN_SEC = 0.42;
+export const EXIT_PULL_OUT_START_SEC = 0.28;
+export const EXIT_PULL_OUT_DURATION_SEC = 1.62;
+export const EXIT_ERAS_START_SEC =
+  EXIT_PULL_OUT_START_SEC + EXIT_PULL_OUT_DURATION_SEC; // 1.90s
+export const EXIT_ERA_STEP_SEC = 0.42;
+export const EXIT_SETTLE_START_SEC = EXIT_ERAS_START_SEC + EXIT_ERA_STEP_SEC * 5; // 4.00s
+export const EXIT_SETTLE_DURATION_SEC = 1.0;
+export const EXIT_END_SEC = EXIT_SETTLE_START_SEC + EXIT_SETTLE_DURATION_SEC; // 5.00s
+export const REDUCED_MOTION_EXIT_END_SEC = 0.45;
+
+export interface ExitFrameView extends StoryFrameView {
+  /** Smooth 0..1 curtain fade-in over the live 3D Jongno world at the start of exit. */
+  curtainOpacity: number;
+}
+
 export type StoryCutId =
   | "01"
   | "01b"
@@ -583,7 +599,220 @@ export function computeStoryFrame(
   };
 }
 
-export type SessionPhase = "story" | "resident" | "world" | "after_walk";
+const EXIT_ERA_TRANSITIONS: readonly {
+  cut: StoryCutId;
+  from: TimelinePhotoKey;
+  to: TimelinePhotoKey;
+  year: string;
+  city: string;
+}[] = [
+  { cut: "06", from: "1926", to: "1952", year: "1952", city: "서울" },
+  { cut: "05", from: "1952", to: "1984", year: "1984", city: "서울" },
+  { cut: "04", from: "1984", to: "1998", year: "1998", city: "서울" },
+  { cut: "03", from: "1998", to: "2008", year: "2008", city: "서울" },
+  { cut: "02", from: "2008", to: "2026", year: "2026", city: "서울" },
+];
+
+/**
+ * Computes deterministic reverse "pulling back out" visual state when leaving
+ * 1926 Jongno back to the initial 2026 Seoul bronze-mirror screen:
+ *  - 0.00 - 0.42s: dissolve from live 3D Jongno into monochrome 1926
+ *  - 0.28 - 1.90s: reverse 08_expand (broken bronze mirror pulls back out from viewport edges)
+ *  - 1.90 - 4.00s: fast forward time-return across all 6 eras (1926 -> 1952 -> 1984 -> 1998 -> 2008 -> 2026)
+ *  - 4.00 - 5.00s: reverse 01b (bronze mirror glides up to opening size & `時代鏡` fades back in)
+ */
+export function computeExitFrame(
+  exitElapsedSec: number,
+  reducedMotion: boolean,
+): ExitFrameView {
+  const t = Math.max(0, exitElapsedSec);
+
+  if (reducedMotion) {
+    const curtainOpacity = easeOutQuart(clamp01(t / REDUCED_MOTION_EXIT_END_SEC));
+    return {
+      cut: "01",
+      outerPhoto: "2026",
+      innerPhoto: "2026",
+      prevInnerPhoto: null,
+      crossfadeProgress: 1,
+      ringScaleState: "small",
+      ringTransitionProgress: 0,
+      tickRotationDeg: 0,
+      dialAngleDeg: 0,
+      eraFloatIndex: 0,
+      eraProgress: 0,
+      eraLocalProgress: 1,
+      transitionPulse: 0,
+      outerProgress: 0,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 1,
+      showTicks: false,
+      showOpeningTitle: true,
+      showTopRightLabel: false,
+      yearLabel: null,
+      yearSuffix: null,
+      cityLabel: null,
+      showResidentMessage: false,
+      curtainOpacity,
+    };
+  }
+
+  const curtainOpacity = easeOutQuart(clamp01(t / EXIT_FADE_IN_SEC));
+  const outerProgress = 1 - clamp01(t / EXIT_END_SEC);
+
+  // Beat 1 & 2 (0.00 - 1.90s): Reverse of 08_expand (pull back out through broken bronze mirror)
+  if (t < EXIT_ERAS_START_SEC) {
+    const pullRaw = clamp01(
+      (t - EXIT_PULL_OUT_START_SEC) / EXIT_PULL_OUT_DURATION_SEC,
+    );
+    const p = 1 - easeInOutCubic(pullRaw);
+    return {
+      cut: "08_expand",
+      outerPhoto: "2026",
+      innerPhoto: "1926",
+      prevInnerPhoto: null,
+      crossfadeProgress: 1,
+      ringScaleState: "expanding_out",
+      ringTransitionProgress: p,
+      tickRotationDeg: -30,
+      dialAngleDeg: -300,
+      eraFloatIndex: 5,
+      eraProgress: 1,
+      eraLocalProgress: p,
+      transitionPulse: pulseBell(pullRaw) * 0.35,
+      outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
+      showTicks: false,
+      showOpeningTitle: false,
+      showTopRightLabel: false,
+      yearLabel: null,
+      yearSuffix: null,
+      cityLabel: null,
+      showResidentMessage: false,
+      curtainOpacity,
+    };
+  }
+
+  // Beat 3 (1.90 - 4.00s): Fast forward return 1926 -> 1952 -> 1984 -> 1998 -> 2008 -> 2026
+  if (t < EXIT_SETTLE_START_SEC) {
+    const rel = t - EXIT_ERAS_START_SEC;
+    const stepIdx = Math.min(
+      EXIT_ERA_TRANSITIONS.length - 1,
+      Math.floor(rel / EXIT_ERA_STEP_SEC),
+    );
+    const stepRaw = clamp01(
+      (rel - stepIdx * EXIT_ERA_STEP_SEC) / EXIT_ERA_STEP_SEC,
+    );
+    const eased = easeOutQuart(stepRaw);
+    const step = EXIT_ERA_TRANSITIONS[stepIdx];
+    const eraFloat = Math.max(0, 5 - (stepIdx + eased));
+    const inFade = stepRaw < 0.82;
+
+    return {
+      cut: step.cut,
+      outerPhoto: "2026",
+      innerPhoto: step.to,
+      prevInnerPhoto: inFade ? step.from : null,
+      crossfadeProgress: inFade ? easeOutQuart(clamp01(stepRaw / 0.82)) : 1,
+      ringScaleState: "mirror",
+      ringTransitionProgress: 1,
+      tickRotationDeg: -6 * eraFloat,
+      dialAngleDeg: -60 * eraFloat,
+      eraFloatIndex: eraFloat,
+      eraProgress: eraFloat / 5,
+      eraLocalProgress: stepRaw,
+      transitionPulse: pulseBell(stepRaw) * 0.85,
+      outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: 0,
+      showTicks: true,
+      showOpeningTitle: false,
+      showTopRightLabel: false,
+      yearLabel: inFade ? null : step.year,
+      yearSuffix: null,
+      cityLabel: inFade ? null : step.city,
+      showResidentMessage: false,
+      curtainOpacity: 1,
+    };
+  }
+
+  // Beat 4 (4.00 - 5.00s): Reverse of 01b — bronze mirror glides back to opening emblem & `時代鏡` returns
+  if (t < EXIT_END_SEC) {
+    const settleRaw = clamp01(
+      (t - EXIT_SETTLE_START_SEC) / EXIT_SETTLE_DURATION_SEC,
+    );
+    const p = 1 - easeInOutCubic(settleRaw);
+    const titleOpacity = clamp01((settleRaw - 0.35) / 0.65);
+
+    return {
+      cut: "01b",
+      outerPhoto: "2026",
+      innerPhoto: "2026",
+      prevInnerPhoto: null,
+      crossfadeProgress: 1,
+      ringScaleState: "expanding_to_mirror",
+      ringTransitionProgress: p,
+      tickRotationDeg: 0,
+      dialAngleDeg: 0,
+      eraFloatIndex: 0,
+      eraProgress: 0,
+      eraLocalProgress: 1 - settleRaw,
+      transitionPulse: pulseBell(settleRaw) * 0.3,
+      outerProgress,
+      circleDrawProgress: 1,
+      hanjaDrawProgress: 1,
+      openingTitleOpacity: titleOpacity,
+      showTicks: false,
+      showOpeningTitle: titleOpacity > 0.001,
+      showTopRightLabel: false,
+      yearLabel: null,
+      yearSuffix: null,
+      cityLabel: null,
+      showResidentMessage: false,
+      curtainOpacity: 1,
+    };
+  }
+
+  // Resting initial opening screen (2026 Seoul + bronze mirror + `時代鏡`)
+  return {
+    cut: "01",
+    outerPhoto: "2026",
+    innerPhoto: "2026",
+    prevInnerPhoto: null,
+    crossfadeProgress: 1,
+    ringScaleState: "small",
+    ringTransitionProgress: 0,
+    tickRotationDeg: 0,
+    dialAngleDeg: 0,
+    eraFloatIndex: 0,
+    eraProgress: 0,
+    eraLocalProgress: 1,
+    transitionPulse: 0,
+    outerProgress: 0,
+    circleDrawProgress: 1,
+    hanjaDrawProgress: 1,
+    openingTitleOpacity: 1,
+    showTicks: false,
+    showOpeningTitle: true,
+    showTopRightLabel: false,
+    yearLabel: null,
+    yearSuffix: null,
+    cityLabel: null,
+    showResidentMessage: false,
+    curtainOpacity: 1,
+  };
+}
+
+export type SessionPhase =
+  | "story"
+  | "resident"
+  | "world"
+  | "exiting"
+  | "after_walk";
 
 export interface AttemptTelemetry {
   attemptId: string;
@@ -651,8 +880,10 @@ export type LandingSessionAction =
       isRepeat: boolean;
       now: number;
     }
+  | { type: "EXIT_COMPLETE"; now: number }
   | { type: "AFTER_WALK_INPUT_RELEASED" }
-  | { type: "RETURN_TO_JONGNO"; newAttemptId?: string; now: number };
+  | { type: "RETURN_TO_JONGNO"; newAttemptId?: string; now: number }
+  | { type: "REPLAY_INTRO"; now: number };
 
 function updateCurrentTelemetry(
   list: AttemptTelemetry[],
@@ -971,7 +1202,7 @@ export function reduceLandingSession(
       }
       return {
         ...state,
-        phase: "after_walk",
+        phase: "exiting",
         completionConsumed: true,
         awaitingReleaseAfterComplete: true,
         telemetry: updateCurrentTelemetry(
@@ -985,9 +1216,32 @@ export function reduceLandingSession(
       };
     }
 
+    case "EXIT_COMPLETE": {
+      if (state.phase !== "exiting") return state;
+      return {
+        ...state,
+        phase: "after_walk",
+      };
+    }
+
     case "AFTER_WALK_INPUT_RELEASED": {
       if (!state.awaitingReleaseAfterComplete) return state;
       return { ...state, awaitingReleaseAfterComplete: false };
+    }
+
+    case "REPLAY_INTRO": {
+      if (state.phase !== "after_walk" || state.awaitingReleaseAfterComplete) {
+        return state;
+      }
+      return {
+        ...state,
+        phase: "story",
+        entered: false,
+        residentVisibleMs: 0,
+        residentShown: false,
+        completionConsumed: false,
+        awaitingReleaseAfterComplete: false,
+      };
     }
 
     case "RETURN_TO_JONGNO": {
