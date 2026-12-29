@@ -834,7 +834,7 @@ export const BOOKSTORE_EMBEDDED_ITEMS: readonly EmbeddedItemCatalogEntry[] = [
     entity_id: "item_book_nim",
     placement_id: "item_book_nim__i_01",
     place_id: "place_bookstore",
-    label_ko: "한용운 시집 『님의 침묵』 (1926년 5월)",
+    label_ko: "한용운 시집 『님의 침묵』 (1926년)",
     localPosition: [0.12, 0.91, -0.52],
   },
   {

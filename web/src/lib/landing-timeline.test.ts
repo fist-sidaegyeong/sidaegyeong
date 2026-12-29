@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   computeStoryFrame,
   createInitialLandingState,
+  ERA_LEAP_DURATIONS_SEC,
   reduceLandingSession,
   RESIDENT_MIN_VISIBLE_MS,
 } from "./landing-timeline.ts";
@@ -53,12 +54,33 @@ describe("landing story timeline (cuts 01 -> 01b -> 02..08 -> 09)", () => {
     assert.equal(f03Fade.prevInnerPhoto, "2026");
     assert.ok(f03Fade.transitionPulse > 0);
 
-    const f03Settled = computeStoryFrame(6.0, false);
+    const f03Settled = computeStoryFrame(6.4, false);
+    assert.equal(f03Settled.cut, "03");
     assert.equal(f03Settled.yearLabel, "2008");
     assert.equal(f03Settled.cityLabel, "서울");
     assert.equal(f03Settled.eraFloatIndex, 1);
 
-    const f07 = computeStoryFrame(11.1, false);
+    // Accelerating era leaps: each consecutive leap is strictly shorter than the previous one
+    for (let i = 1; i < ERA_LEAP_DURATIONS_SEC.length; i++) {
+      assert.ok(
+        ERA_LEAP_DURATIONS_SEC[i] < ERA_LEAP_DURATIONS_SEC[i - 1],
+        `Expected leap ${i} (${ERA_LEAP_DURATIONS_SEC[i]}s) < leap ${i - 1} (${ERA_LEAP_DURATIONS_SEC[i - 1]}s)`,
+      );
+    }
+
+    const f04Settled = computeStoryFrame(8.2, false);
+    assert.equal(f04Settled.cut, "04");
+    assert.equal(f04Settled.yearLabel, "1998");
+
+    const f05Settled = computeStoryFrame(9.5, false);
+    assert.equal(f05Settled.cut, "05");
+    assert.equal(f05Settled.yearLabel, "1984");
+
+    const f06Settled = computeStoryFrame(10.5, false);
+    assert.equal(f06Settled.cut, "06");
+    assert.equal(f06Settled.yearLabel, "1952");
+
+    const f07 = computeStoryFrame(11.15, false);
     assert.equal(f07.cut, "07");
     assert.equal(f07.yearLabel, null);
     assert.equal(f07.cityLabel, null);

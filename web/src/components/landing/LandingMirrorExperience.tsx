@@ -28,6 +28,19 @@ import {
   WORLD_LOAD_TIMEOUT_MS,
 } from "../../lib/world-bridge.ts";
 import { CreditsModal } from "./CreditsModal.tsx";
+import { EntityInspectorPanel } from "../inspector/EntityInspectorPanel.tsx";
+import type { SelectedWorldObject } from "../world/world-types.ts";
+
+const FALLBACK_VERIFIED_BOOK_OBJECT: SelectedWorldObject = {
+  entity_id: "item_book_nim",
+  placement_id: "item_book_nim__i_01",
+  place_id: "place_bookstore",
+  label_ko: "한용운 시집 『님의 침묵』 (1926년)",
+  scene_date: "1926-10-01",
+  display_role: "exhibit_prop",
+  clicked_node_name: "item_book_nim__i_01",
+  resolved_via: "extras_parent_walk",
+};
 
 const PHOTO_SRC: Record<TimelinePhotoKey, string> = {
   "2026": "/images/2026.webp",
@@ -466,9 +479,9 @@ export function LandingMirrorExperience() {
   const [allImagesReady, setAllImagesReady] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [fallbackCardOpen, setFallbackCardOpen] = useState(false);
   const [clientOrigin, setClientOrigin] = useState("");
   const [freshFinishArmed, setFreshFinishArmed] = useState(false);
-  const [isRepeatVisitor, setIsRepeatVisitor] = useState(false);
   const [worldLoadProgress, setWorldLoadProgress] = useState<{
     loaded: number;
     total: number;
@@ -490,14 +503,6 @@ export function LandingMirrorExperience() {
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", onChange);
 
-    try {
-      if (window.sessionStorage.getItem("sidaegyeong_intro_seen_v1") === "1") {
-        setIsRepeatVisitor(true);
-      }
-    } catch {
-      // ignore storage errors in restricted contexts
-    }
-
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
@@ -513,7 +518,8 @@ export function LandingMirrorExperience() {
   }, [session.phase]);
 
   const handleSkipIntro = useCallback(() => {
-    setElapsedSec(STORY_END_SEC);
+    if (sessionRef.current.phase !== "story") return;
+    setElapsedSec((prev) => Math.max(prev, STORY_END_SEC));
     dispatch({ type: "STORY_REACHED_RESIDENT", now: Date.now() });
   }, []);
 
@@ -927,31 +933,45 @@ export function LandingMirrorExperience() {
 
   const residentSubtitle =
     session.worldStatus === "error"
-      ? "종로를 불러오지 못했습니다"
+      ? session.worldError
+        ? `종로 3D 거리를 불러오지 못했습니다 (${session.worldError})`
+        : "종로 3D 거리를 불러오지 못했습니다. 다시 시도하거나 검수된 사료 카드를 먼저 읽어 보실 수 있습니다."
       : session.residentVisibleMs >= RESIDENT_MIN_VISIBLE_MS
         ? worldLoadProgress && worldLoadProgress.total > 0
-          ? `종로 첫 장면을 준비하고 있습니다 (${Math.min(worldLoadProgress.loaded, worldLoadProgress.total)}/${worldLoadProgress.total})`
-          : "종로를 준비하고 있습니다"
-        : "종로로 들어갑니다";
+          ? `3D 거리 첫 장면을 준비하고 있습니다 (${Math.min(worldLoadProgress.loaded, worldLoadProgress.total)}/${worldLoadProgress.total} 모델 준비)`
+          : "3D 거리 첫 장면을 준비하고 있습니다"
+        : "1926년 경성 종로로 들어갑니다";
+
+  const isReducedVisual = !previewCut && reducedMotion;
 
   // Broken bronze mirror emerges smoothly from the dusk right in opening cut 01
   const bronzeRevealProgress =
-    frame.cut === "01" ? clamp01Local(frame.circleDrawProgress / 0.88) : 1;
+    isReducedVisual
+      ? 1
+      : frame.cut === "01"
+        ? clamp01Local(frame.circleDrawProgress / 0.88)
+        : 1;
   const lensAwakenProgress =
-    frame.cut === "01"
-      ? clamp01Local((frame.circleDrawProgress - 0.18) / 0.72)
-      : 1;
+    isReducedVisual
+      ? 1
+      : frame.cut === "01"
+        ? clamp01Local((frame.circleDrawProgress - 0.18) / 0.72)
+        : 1;
 
   // Smooth exponential zoom straight through the shattered center hole past all 4 viewport corners
-  const isExpandingOut = frame.ringScaleState === "expanding_out";
+  const isExpandingOut = !isReducedVisual && frame.ringScaleState === "expanding_out";
   const expandZoomScale = isExpandingOut
     ? 1.08 * Math.pow(9.2, frame.ringTransitionProgress)
     : 1;
   // Continuous gentle aperture breath during rewind (02..08)
   const rewindZoomBreath =
-    frame.ringScaleState === "mirror" ? 1 + 0.08 * frame.eraProgress : 1;
+    !isReducedVisual && frame.ringScaleState === "mirror"
+      ? 1 + 0.08 * frame.eraProgress
+      : 1;
   const openingMirrorScale =
-    frame.cut === "01" ? 0.9 + 0.1 * bronzeRevealProgress : 1;
+    !isReducedVisual && frame.cut === "01"
+      ? 0.9 + 0.1 * bronzeRevealProgress
+      : 1;
 
   // Center the widest shattered hollow opening during 08_expand so no bronze shard hits screen center
   const expandCenterShift = isExpandingOut
@@ -967,31 +987,33 @@ export function LandingMirrorExperience() {
       ? rewindZoomBreath
       : openingMirrorScale;
 
+  // Fade bronze frame cleanly before cut 09 so no shard seam lingers at full zoom
   const bronzeFrameOpacity =
     bronzeRevealProgress *
     (isExpandingOut
-      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.72) / 0.24)
+      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.6) / 0.26)
       : 1);
   const glassSheenOpacity =
     lensAwakenProgress *
     0.55 *
     (isExpandingOut
-      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.35) / 0.45)
+      ? 1 - clamp01Local((frame.ringTransitionProgress - 0.3) / 0.42)
       : 1);
   const outer1926Opacity =
     frame.outerPhoto === "1926"
       ? 1
       : isExpandingOut
-        ? clamp01Local((frame.ringTransitionProgress - 0.6) / 0.36)
+        ? clamp01Local((frame.ringTransitionProgress - 0.52) / 0.34)
         : 0;
 
   // Outer 2026 camera motion (shared seamlessly with inside-lens 2026 during 01/01b/02)
-  const outerCameraScale = 1 + 0.08 * frame.outerProgress;
-  const outerCameraPanY = -1.4 * frame.outerProgress;
+  const outerCameraScale = isReducedVisual ? 1 : 1 + 0.08 * frame.outerProgress;
+  const outerCameraPanY = isReducedVisual ? 0 : -1.4 * frame.outerProgress;
 
   // Monotonic 1926 road vanishing-point push (never shrinks or pulls back after covering screen)
-  const pastRoadScale =
-    frame.cut === "09"
+  const pastRoadScale = isReducedVisual
+    ? 1
+    : frame.cut === "09"
       ? 1.15
       : isExpandingOut
         ? 1.07 + 0.08 * frame.ringTransitionProgress
@@ -1141,19 +1163,17 @@ export function LandingMirrorExperience() {
             <div className="outer-vignette" />
           </div>
 
-          {/* Top-Left Rakkojae-style Brand Header (minimal, zero "서울에서 경성으로") */}
-          <RakkojaeBrandHeader
-            subCaption={frame.cut === "01" ? "백 년 전 서울로" : undefined}
-          />
+          {/* Top-Left Rakkojae-style Brand Header — readable from first paint */}
+          <RakkojaeBrandHeader subCaption="1926년 경성 종로" />
 
-          {/* Quiet skip-intro control shown only for repeat visitors during story */}
-          {isRepeatVisitor && effectivePhase === "story" && !isStaticPreview && (
+          {/* Clear direct-entry skip control visible from first paint during story */}
+          {effectivePhase === "story" && !isStaticPreview && (
             <button
               type="button"
               className="landing-skip-btn"
               onClick={handleSkipIntro}
             >
-              인트로 건너뛰기
+              종로로 바로 가기 →
             </button>
           )}
 
@@ -1302,6 +1322,13 @@ export function LandingMirrorExperience() {
                   >
                     다시 시도
                   </button>
+                  <button
+                    type="button"
+                    className="rk-outline-btn rk-outline-btn--subtle"
+                    onClick={() => setFallbackCardOpen(true)}
+                  >
+                    검수된 사료 카드 먼저 읽기
+                  </button>
                 </div>
               )}
             </section>
@@ -1352,6 +1379,25 @@ export function LandingMirrorExperience() {
       )}
 
       <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
+
+      {fallbackCardOpen && (
+        <div
+          className="landing-card-fallback-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="검수된 사료 카드 읽기"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setFallbackCardOpen(false);
+          }}
+        >
+          <div className="landing-card-fallback-dialog">
+            <EntityInspectorPanel
+              selected={FALLBACK_VERIFIED_BOOK_OBJECT}
+              onClose={() => setFallbackCardOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

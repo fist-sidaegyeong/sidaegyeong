@@ -252,7 +252,8 @@ export class GeminiRestClient implements GeminiChatClient {
     const formatGuide =
       `[출력 JSON 규칙]\n` +
       `- 시대경 Insight 문장은 kind="archive"로 작성하고, 질문에 직접 답하는 허용 근거의 source_ids와 해당 claim_id(있으면)만 포함한다. 질문과 무관한 근거는 억지로 인용하지 않는다.\n` +
-      `- 발행 시점·연도 질문에서 source_year_meta 근거만 있는 경우, 확인된 연도(예: 1926년)까지만 kind="archive"(claim_id=null, 해당 source_ids 포함)로 답하고, 월·일 등 1차 발행일 기록으로 직접 확인되지 않은 세부 시점은 kind="general_context"에서 미확인임을 분명히 밝힌다.\n` +
+      `- 저자 질문과 당시 책방 진열·판매 질문이 함께 들어온 복합 질문에서는, 저자 사실에만 kind="archive"와 저자 근거 source_ids를 붙이고, 현재 전시 위치(전시 연출)와 1926년 당시 책방 진열·판매 기록 미확인 안내는 반드시 kind="general_context"(source_ids: [])로 분리해 답한다.\n` +
+      `- 발행 시점·연도 질문에서 source_year_meta 근거만 있는 경우, 확인된 연도(예: 1926년)까지만 kind="archive"(claim_id=null, 해당 source_ids 포함)로 답하고, 정확한 월·일(며칠)을 묻는 경우 작가 서지 항목을 발행일 증거로 인용하지 않으며 kind="general_context"(source_ids: [])에서 미확인임을 분명히 밝힌다.\n` +
       `- Gemini TMI(배경 설명·추정 해석·확인 불가 안내)는 kind="general_context"로 작성하고 source_ids는 반드시 빈 배열([])로 둔다.\n` +
       `- 제공된 [허용된 근거 목록]에 없는 source_id나 claim_id는 절대 쓰지 않는다.`;
 

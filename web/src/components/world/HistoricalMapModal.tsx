@@ -66,10 +66,10 @@ export function HistoricalMapModal({
                 <span className="histmap-title-dot" aria-hidden="true">
                   ·
                 </span>
-                <span>1926 경성 고지도</span>
+                <span>1926 경성 탐색 지도</span>
               </h2>
               <p className="histmap-subtitle">
-                건물을 눌러 해당 장소 앞으로 바로 이동하세요
+                1927년 경성시가도 바탕 · 1926년 체험 지점의 건물을 눌러 이동하세요
               </p>
             </div>
             <button
@@ -226,10 +226,10 @@ export function HistoricalMapModal({
 
           <div className="histmap-footer">
             <span className="histmap-current-badge">
-              ● 현재 위치: {currentLandmark.location_ko}
+              ● 현재 위치 (1926년 체험): {currentLandmark.location_ko}
             </span>
             <span className="histmap-credit">
-              1927 경성시가도 · 서울역사박물관 (공공누리 제1유형)
+              바탕 지도: 1927년 경성시가도 · 서울역사박물관 (공공누리 제1유형)
             </span>
           </div>
         </div>

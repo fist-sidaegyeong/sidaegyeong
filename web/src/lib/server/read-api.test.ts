@@ -19,6 +19,7 @@ import {
   type ReadRepository,
 } from "./read-store.ts";
 import { buildPublicCdnUrl } from "./r2-signer.ts";
+import type { DbRelationRow } from "./chat-types.ts";
 import type {
   DbClaimEvidenceRow,
   DbClaimRow,
@@ -45,6 +46,7 @@ interface MockDb {
   rag_chunks: DbRagChunkRow[];
   public_media: DbPublicMediaRow[];
   entity_cards: DbEntityCardRow[];
+  relations?: DbRelationRow[];
   approvedChunksCount?: number;
   throwOnRead?: boolean;
 }
@@ -161,6 +163,16 @@ class InMemoryReadRepository implements ReadRepository {
     this.guard();
     return this.db.public_media.filter(
       (m) => m.media_type === "cutscene" && m.publish_ok && !m.revoked_at,
+    );
+  }
+
+  async listRelationsByEntityId(entityId: string): Promise<DbRelationRow[]> {
+    this.guard();
+    return (this.db.relations ?? []).filter(
+      (r) =>
+        r.publish_ok &&
+        !r.revoked_at &&
+        (r.subject_id === entityId || r.object_id === entityId),
     );
   }
 }
@@ -1182,5 +1194,260 @@ describe("PR 4/8 read-only APIs (health, manifest, entities)", () => {
     assert.ok(revokedNim);
     assert.equal(revokedNim.has_public_card, false);
     assert.equal(revokedNim.inspectable, false);
+  });
+
+  it("exposes bidirectional permitted relations with citations, deduplicates, and drops unauthorized/revoked endpoints without leaking IDs", async () => {
+    const db = createBaseMockDb();
+    db.entities.push(
+      {
+        entity_id: "actor_han_yongun",
+        kind: "actor",
+        category: null,
+        label_ko: "한용운",
+        label_en: "Han Yong-un",
+        mapping_status: "confirmed",
+        evidence_tier: "verified_primary",
+        ontology_uri: null,
+        pr5_uri: null,
+        era_valid_from: "1879-08-29",
+        era_valid_to: "1944-06-29",
+        era_note: null,
+        publish_ok: true,
+      },
+      {
+        entity_id: "actor_private_unapproved",
+        kind: "actor",
+        category: null,
+        label_ko: "비공개 인물",
+        label_en: null,
+        mapping_status: "pending_review",
+        evidence_tier: "curated_only",
+        ontology_uri: null,
+        pr5_uri: null,
+        era_valid_from: null,
+        era_valid_to: null,
+        era_note: null,
+        publish_ok: false,
+      },
+      {
+        entity_id: "actor_rejected_entity",
+        kind: "actor",
+        category: null,
+        label_ko: "반려 인물",
+        label_en: null,
+        mapping_status: "rejected",
+        evidence_tier: "curated_only",
+        ontology_uri: null,
+        pr5_uri: null,
+        era_valid_from: null,
+        era_valid_to: null,
+        era_note: null,
+        publish_ok: true,
+      },
+      {
+        entity_id: "actor_future_1930",
+        kind: "actor",
+        category: null,
+        label_ko: "1930년대 이후 인물",
+        label_en: null,
+        mapping_status: "confirmed",
+        evidence_tier: "curated_only",
+        ontology_uri: null,
+        pr5_uri: null,
+        era_valid_from: "1930-01-01",
+        era_valid_to: null,
+        era_note: null,
+        publish_ok: true,
+      },
+    );
+    db.entity_cards.push({
+      entity_id: "actor_han_yongun",
+      card_version: 1,
+      summary_ko: "독립운동가이자 승려·시인으로 1926년 시집 『님의 침묵』을 펴냈습니다.",
+      verified_facts_json: [],
+      curated_notes_json: [],
+      source_ids: ["src_emuseum_ps0100202500100000100000"],
+      built_from_batch_id: "batch_test",
+      generated_at: "2026-12-28T09:00:00.000Z",
+    });
+    db.relations = [
+      // Incoming permitted relation (actor_han_yongun -> created -> item_book_nim)
+      {
+        relation_id: "rel_han_created_nim",
+        subject_id: "actor_han_yongun",
+        predicate: "created",
+        object_id: "item_book_nim",
+        scene_date_from: "1926-01-01",
+        scene_date_to: null,
+        origin_type: "raw_fact",
+        confidence: 1.0,
+        claim_id: "cl_nim_author_01",
+        publish_ok: true,
+        revoked_at: null,
+      },
+      // Exact duplicate (subject, predicate, object) should be deduplicated
+      {
+        relation_id: "rel_han_created_nim_dup",
+        subject_id: "actor_han_yongun",
+        predicate: "created",
+        object_id: "item_book_nim",
+        scene_date_from: "1926-01-01",
+        scene_date_to: null,
+        origin_type: "raw_fact",
+        confidence: 1.0,
+        claim_id: "cl_nim_author_01",
+        publish_ok: true,
+        revoked_at: null,
+      },
+      // Outgoing permitted exhibition relation (distinct from sold_at_place)
+      {
+        relation_id: "rel_nim_displayed_bookstore",
+        subject_id: "item_book_nim",
+        predicate: "displayed_in",
+        object_id: "place_bookstore",
+        scene_date_from: "1926-10-01",
+        scene_date_to: "1926-10-01",
+        origin_type: "curated",
+        confidence: 1.0,
+        claim_id: null,
+        publish_ok: true,
+        revoked_at: null,
+      },
+      // Unauthorized endpoint (publish_ok=false) -> MUST NOT appear or leak ID
+      {
+        relation_id: "rel_private_leak",
+        subject_id: "actor_private_unapproved",
+        predicate: "created",
+        object_id: "item_book_nim",
+        scene_date_from: null,
+        scene_date_to: null,
+        origin_type: "raw_fact",
+        confidence: 1.0,
+        claim_id: "cl_nim_author_01",
+        publish_ok: true,
+        revoked_at: null,
+      },
+      // Rejected endpoint -> MUST NOT appear
+      {
+        relation_id: "rel_rejected_leak",
+        subject_id: "actor_rejected_entity",
+        predicate: "created",
+        object_id: "item_book_nim",
+        scene_date_from: null,
+        scene_date_to: null,
+        origin_type: "raw_fact",
+        confidence: 1.0,
+        claim_id: "cl_nim_author_01",
+        publish_ok: true,
+        revoked_at: null,
+      },
+      // Out-of-date endpoint (era_valid_from=1930-01-01 > 1926-10-01) -> MUST NOT appear
+      {
+        relation_id: "rel_future_leak",
+        subject_id: "actor_future_1930",
+        predicate: "created",
+        object_id: "item_book_nim",
+        scene_date_from: null,
+        scene_date_to: null,
+        origin_type: "raw_fact",
+        confidence: 1.0,
+        claim_id: "cl_nim_author_01",
+        publish_ok: true,
+        revoked_at: null,
+      },
+      // Revoked claim_id -> MUST NOT appear
+      {
+        relation_id: "rel_revoked_claim",
+        subject_id: "item_book_nim",
+        predicate: "sold_at_place",
+        object_id: "place_bookstore",
+        scene_date_from: null,
+        scene_date_to: null,
+        origin_type: "raw_fact",
+        confidence: 1.0,
+        claim_id: "cl_missing_or_revoked",
+        publish_ok: true,
+        revoked_at: null,
+      },
+    ];
+
+    const res = await handleGetEntityCard(makeDeps(db), "item_book_nim", {
+      placement_id: "item_book_nim__i_01",
+      place_id: "place_bookstore",
+      scene_date: "1926-10-01",
+    });
+    assert.equal(res.status, 200);
+    const card = res.body as EntityCardResponse;
+    const serialized = JSON.stringify(card);
+
+    // Zero leakage of private/rejected/future endpoints or revoked claim relation
+    assert.equal(serialized.includes("actor_private_unapproved"), false);
+    assert.equal(serialized.includes("actor_rejected_entity"), false);
+    assert.equal(serialized.includes("actor_future_1930"), false);
+    assert.equal(serialized.includes("rel_revoked_claim"), false);
+
+    // Exactly 2 deduplicated permitted relations remain
+    const rels = card.relations ?? [];
+    assert.equal(rels.length, 2);
+    const authorRel = rels.find((r) => r.predicate === "created")!;
+    assert.equal(authorRel.direction, "incoming");
+    assert.equal(authorRel.related_entity_id, "actor_han_yongun");
+    assert.equal(authorRel.subject_label_ko, "한용운");
+    assert.equal(authorRel.related_kind, "actor");
+    assert.equal(authorRel.claim_id, "cl_nim_author_01");
+    assert.equal(authorRel.citations?.[0]?.source_id, "src_emuseum_ps0100202500100000100000");
+    assert.ok(authorRel.related_summary_ko?.includes("한용운") || authorRel.related_summary_ko?.includes("독립운동가"));
+
+    const displayRel = rels.find((r) => r.predicate === "displayed_in")!;
+    assert.equal(displayRel.direction, "outgoing");
+    assert.equal(displayRel.related_entity_id, "place_bookstore");
+    assert.equal(displayRel.evidence_level, "curated_or_estimated");
+  });
+
+  it("caps unverified month/day labels to 1926년, keeps qa_curated source_ids empty, and tailors i_01 vs i_02 placement notes", async () => {
+    const db = createBaseMockDb();
+    const manifestRes = await handleGetWorldManifest(makeDeps(db), {
+      scene_date: "1926-10-01",
+    });
+    assert.equal(manifestRes.status, 200);
+    const manifest = manifestRes.body as WorldManifestResponse;
+    const m1 = manifest.placements.find((p) => p.placement_id === "item_book_nim__i_01")!;
+    assert.equal(m1.label_ko.includes("1926년 5월"), false);
+    assert.equal(m1.label_ko.includes("1926년"), true);
+
+    const res1 = await handleGetEntityCard(makeDeps(db), "item_book_nim", {
+      placement_id: "item_book_nim__i_01",
+      place_id: "place_bookstore",
+      scene_date: "1926-10-01",
+    });
+    const res2 = await handleGetEntityCard(makeDeps(db), "item_book_nim", {
+      placement_id: "item_book_nim__i_02",
+      place_id: "place_bookstore",
+      scene_date: "1926-10-01",
+    });
+    const card1 = res1.body as EntityCardResponse;
+    const card2 = res2.body as EntityCardResponse;
+
+    // Unverified month/day capped to 1926년
+    assert.equal(card1.label_ko.includes("1926년 5월"), false);
+    assert.equal(card1.label_ko.includes("1926년"), true);
+
+    // Distinct placement notes for i_01 (평대) vs i_02 (서가)
+    assert.ok(card1.curated_notes.some((n) => n.statement_ko.includes("중앙 평대")));
+    assert.ok(card2.curated_notes.some((n) => n.statement_ko.includes("서가 진열대")));
+    assert.equal(
+      card2.curated_notes.some((n) => n.statement_ko.includes("책방 중앙 평대")),
+      false,
+    );
+
+    // Curated Q&A must NEVER borrow unrelated author source_ids
+    const curatedQas = (card1.recommended_qa ?? []).filter((q) =>
+      q.qa_id.startsWith("qa_curated_"),
+    );
+    assert.ok(curatedQas.length >= 1);
+    for (const qa of curatedQas) {
+      assert.deepEqual(qa.source_ids, []);
+      assert.deepEqual(qa.citations, []);
+    }
   });
 });

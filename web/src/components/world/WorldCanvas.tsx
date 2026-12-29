@@ -2,7 +2,7 @@
 
 import { Html } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import {
   ACESFilmicToneMapping,
   PerspectiveCamera,
@@ -20,12 +20,14 @@ import {
   type NpcColliderBody,
 } from "../../lib/world-npc-collision.ts";
 import {
+  BOOKSTORE_EMBEDDED_ITEMS,
   FIRST_PERSON_EYE_HEIGHT_M,
   GGC_PLAY_BUTTON_POSITION,
   JONGNO_VISIBLE_BASE_ASSETS,
   PLACE_BOOKSTORE_ASSET,
   WORLD_BUILDING_ASSETS,
   ZONE_HORIZON_GGC_HERO_ASSET,
+  findWorldAssetByEntityId,
   localToWorldPoint,
   type CameraPreset,
   type WorldModelAsset,
@@ -296,6 +298,13 @@ function CameraController({
   const dragPointerIdRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragDistanceRef = useRef(0);
+  const savedModalPoseRef = useRef<{
+    pos: Vector3;
+    yaw: number;
+    pitch: number;
+    fov: number;
+  } | null>(null);
+  const prevModalOpenRef = useRef(isModalOpen);
 
   const forwardVecRef = useRef(new Vector3());
   const rightVecRef = useRef(new Vector3());
@@ -368,15 +377,44 @@ function CameraController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, nonce, camera]);
 
-  // Snapshot current camera position on modal open/close transitions and clear stuck inputs.
+  // Snapshot & restore exact camera pose across modal open/close transitions and clear stuck inputs.
   useEffect(() => {
+    const wasOpen = prevModalOpenRef.current;
+    prevModalOpenRef.current = isModalOpen;
+
     if (isModalOpen) {
+      if (!wasOpen) {
+        savedModalPoseRef.current = {
+          pos: camera.position.clone(),
+          yaw: yawRef.current,
+          pitch: pitchRef.current,
+          fov:
+            camera instanceof PerspectiveCamera
+              ? camera.fov
+              : DEFAULT_CAMERA_FOV,
+        };
+      }
       pressedKeysRef.current.clear();
       wasMovingRef.current = false;
       draggingRef.current = false;
       dragPointerIdRef.current = null;
       gl.domElement.style.cursor = "default";
     } else {
+      if (wasOpen && savedModalPoseRef.current && !animatingRef.current) {
+        const pose = savedModalPoseRef.current;
+        camera.position.copy(pose.pos);
+        yawRef.current = pose.yaw;
+        pitchRef.current = pose.pitch;
+        targetYawRef.current = pose.yaw;
+        targetPitchRef.current = pose.pitch;
+        targetFovRef.current = pose.fov;
+        camera.rotation.set(pitchRef.current, yawRef.current, 0, "YXZ");
+        if (camera instanceof PerspectiveCamera && camera.fov !== pose.fov) {
+          camera.fov = pose.fov;
+          camera.updateProjectionMatrix();
+        }
+      }
+      savedModalPoseRef.current = null;
       gl.domElement.style.cursor = "grab";
     }
     reportCamera();
@@ -484,6 +522,7 @@ function CameraController({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (isModalOpen) return;
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableKeyboardTarget(event.target)) return;
       if (!MOVE_KEY_CODES.has(event.code)) return;
@@ -716,6 +755,169 @@ function CameraController({
   return null;
 }
 
+const DISCOVERY_PROXIMITY_M = 6.5;
+
+function resolveInspectableWorldPosition(
+  placement: WorldPlacementItem,
+): [number, number, number] {
+  const embedded = BOOKSTORE_EMBEDDED_ITEMS.find(
+    (item) => item.placement_id === placement.placement_id,
+  );
+  if (embedded) {
+    const parent = findWorldAssetByEntityId(embedded.place_id);
+    if (parent) {
+      const worldPt = localToWorldPoint(parent, [
+        embedded.localPosition[0],
+        embedded.localPosition[1] + 0.24,
+        embedded.localPosition[2],
+      ]);
+      return [worldPt[0], worldPt[1], worldPt[2]];
+    }
+  }
+
+  if (placement.place_id && placement.placement_scope === "interior") {
+    const parent = findWorldAssetByEntityId(placement.place_id);
+    if (parent) {
+      const worldPt = localToWorldPoint(parent, [
+        placement.position.x,
+        placement.position.y + 0.24,
+        placement.position.z,
+      ]);
+      return [worldPt[0], worldPt[1], worldPt[2]];
+    }
+  }
+
+  return [
+    placement.position.x,
+    placement.position.y + 0.24,
+    placement.position.z,
+  ];
+}
+
+function shortDiscoveryLabel(placement: WorldPlacementItem): string {
+  if (placement.placement_id === "item_book_nim__i_01") {
+    return "『님의 침묵』 · 중앙 평대";
+  }
+  if (placement.placement_id === "item_book_nim__i_02") {
+    return "『님의 침묵』 · 서가 진열본";
+  }
+  return placement.label_ko;
+}
+
+/**
+ * Renders subtle white focus ring + short accessible label ONLY on nearby
+ * server-verified inspectable placements (never on unmapped props, never forcing camera moves).
+ */
+function InspectableDiscoveryMarkers({
+  placements,
+  isModalOpen,
+  selectedPlacementId,
+  onSelectPlacement,
+}: {
+  placements: readonly WorldPlacementItem[];
+  isModalOpen: boolean;
+  selectedPlacementId: string | null;
+  onSelectPlacement: (
+    selection: ResolvedGlbSelection,
+    placement: WorldPlacementItem,
+  ) => void;
+}) {
+  const { camera } = useThree();
+  const [nearbyIds, setNearbyIds] = useState<string[]>([]);
+  const lastCheckRef = useRef(0);
+
+  const markerTargets = useMemo(
+    () =>
+      placements
+        .filter((p) => p.interactive && p.inspectable !== false)
+        .map((placement) => ({
+          placement,
+          worldPos: resolveInspectableWorldPosition(placement),
+        })),
+    [placements],
+  );
+
+  useFrame(({ clock }) => {
+    if (isModalOpen || markerTargets.length === 0) return;
+    const now = clock.elapsedTime;
+    if (now - lastCheckRef.current < 0.18) return;
+    lastCheckRef.current = now;
+
+    const nextIds: string[] = [];
+    for (const item of markerTargets) {
+      const dx = camera.position.x - item.worldPos[0];
+      const dy = camera.position.y - item.worldPos[1];
+      const dz = camera.position.z - item.worldPos[2];
+      const dist = Math.hypot(dx, dy, dz);
+      if (dist <= DISCOVERY_PROXIMITY_M) {
+        nextIds.push(item.placement.placement_id);
+      }
+    }
+
+    setNearbyIds((prev) => {
+      if (
+        prev.length === nextIds.length &&
+        prev.every((id, i) => id === nextIds[i])
+      ) {
+        return prev;
+      }
+      return nextIds;
+    });
+  });
+
+  if (isModalOpen || nearbyIds.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      {markerTargets
+        .filter((item) => nearbyIds.includes(item.placement.placement_id))
+        .map(({ placement, worldPos }) => {
+          const isSelected = selectedPlacementId === placement.placement_id;
+          return (
+            <Html
+              key={`discover_${placement.placement_id}`}
+              position={worldPos}
+              center
+              zIndexRange={[16, 0]}
+            >
+              <button
+                type="button"
+                className={`world-discovery-marker ${isSelected ? "is-selected" : ""}`}
+                data-discovery-placement={placement.placement_id}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectPlacement(
+                    {
+                      entity_id: placement.entity_id,
+                      placement_id: placement.placement_id,
+                      place_id: placement.place_id,
+                      era_variant: placement.era_variant,
+                      interactive: placement.interactive,
+                      clicked_node_name: `${placement.placement_id}__p_cover`,
+                      resolved_via: "extras_parent_walk",
+                    },
+                    placement,
+                  );
+                }}
+                aria-label={`${shortDiscoveryLabel(placement)} 사료 카드 열기`}
+              >
+                <span className="world-discovery-ring" aria-hidden="true">
+                  <span className="world-discovery-dot" />
+                </span>
+                <span className="world-discovery-label">
+                  {shortDiscoveryLabel(placement)}
+                </span>
+              </button>
+            </Html>
+          );
+        })}
+    </>
+  );
+}
+
 export function WorldCanvas({
   placements,
   embeddedPlacementIds,
@@ -937,6 +1139,14 @@ export function WorldCanvas({
               onGlbError={onGlbError}
             />
           ))}
+
+          {/* Crisp white focus ring + short label on nearby verified inspectable objects (0 forced camera moves) */}
+          <InspectableDiscoveryMarkers
+            placements={placements}
+            isModalOpen={isModalOpen}
+            selectedPlacementId={selectedPlacementId}
+            onSelectPlacement={onSelectManifestPlacement}
+          />
 
           {/* 1926 Jongno street pedestrians, storefront browsers, and Danseongsa audience/police seat */}
           <NpcCrowdLayer

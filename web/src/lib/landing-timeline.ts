@@ -6,6 +6,12 @@
 import type { WorldRenderMode } from "./world-bridge.ts";
 
 export const CROSSFADE_SEC = 0.48;
+/**
+ * Accelerating era-rewind leap durations (2026->2008, 2008->1998, 1998->1984, 1984->1952, 1952->1926).
+ * First leap is deliberate and longest; each subsequent leap speeds up (~0.74x) to create
+ * a rushing pull deeper into 1926 Gyeongseong. Sum = 6.40s (5.10s -> 11.50s).
+ */
+export const ERA_LEAP_DURATIONS_SEC = [2.15, 1.6, 1.15, 0.85, 0.65] as const;
 export const RESIDENT_MIN_VISIBLE_MS = 2_000;
 export const CIRCLE_DRAW_START_SEC = 0.3;
 export const CIRCLE_DRAW_DURATION_SEC = 1.8;
@@ -314,12 +320,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 03: 5.10 - 6.50s (2008 / 서울, 0.48s optical dolly transition)
-  if (t < 6.5) {
-    const fade = clamp01((t - 5.1) / CROSSFADE_SEC);
+  // 03: 5.10 - 7.25s (2.15s — deliberate first leap 2026 -> 2008, 0.66s optical dolly transition)
+  if (t < 7.25) {
+    const fade = clamp01((t - 5.1) / 0.66);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 6.42;
+    const hideBeforeNext = t >= 7.17;
     const eraFloat = eased;
     return {
       cut: "03",
@@ -333,7 +339,7 @@ export function computeStoryFrame(
       dialAngleDeg: -60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 5.1) / 1.4),
+      eraLocalProgress: clamp01((t - 5.1) / 2.15),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -349,12 +355,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 04: 6.50 - 7.90s (1998 / 서울)
-  if (t < 7.9) {
-    const fade = clamp01((t - 6.5) / CROSSFADE_SEC);
+  // 04: 7.25 - 8.85s (1.60s — accelerating leap 2008 -> 1998, 0.50s transition)
+  if (t < 8.85) {
+    const fade = clamp01((t - 7.25) / 0.5);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 7.82;
+    const hideBeforeNext = t >= 8.77;
     const eraFloat = 1 + eased;
     return {
       cut: "04",
@@ -368,7 +374,7 @@ export function computeStoryFrame(
       dialAngleDeg: -60 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 6.5) / 1.4),
+      eraLocalProgress: clamp01((t - 7.25) / 1.6),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -384,12 +390,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 05: 7.90 - 9.30s (1984 / 서울)
-  if (t < 9.3) {
-    const fade = clamp01((t - 7.9) / CROSSFADE_SEC);
+  // 05: 8.85 - 10.00s (1.15s — faster leap 1998 -> 1984, 0.38s transition)
+  if (t < 10.0) {
+    const fade = clamp01((t - 8.85) / 0.38);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 9.22;
+    const hideBeforeNext = t >= 9.93;
     const eraFloat = 2 + eased;
     return {
       cut: "05",
@@ -403,7 +409,7 @@ export function computeStoryFrame(
       dialAngleDeg: -120 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 7.9) / 1.4),
+      eraLocalProgress: clamp01((t - 8.85) / 1.15),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -419,12 +425,12 @@ export function computeStoryFrame(
     };
   }
 
-  // 06: 9.30 - 10.70s (1952 / 서울)
-  if (t < 10.7) {
-    const fade = clamp01((t - 9.3) / CROSSFADE_SEC);
+  // 06: 10.00 - 10.85s (0.85s — swift pull 1984 -> 1952, 0.30s transition)
+  if (t < 10.85) {
+    const fade = clamp01((t - 10.0) / 0.3);
     const eased = easeOutQuart(fade);
     const inFade = fade < 1;
-    const hideBeforeNext = t >= 10.62;
+    const hideBeforeNext = t >= 10.78;
     const eraFloat = 3 + eased;
     return {
       cut: "06",
@@ -438,7 +444,7 @@ export function computeStoryFrame(
       dialAngleDeg: -180 - 60 * eased,
       eraFloatIndex: eraFloat,
       eraProgress: eraFloat / 5,
-      eraLocalProgress: clamp01((t - 9.3) / 1.4),
+      eraLocalProgress: clamp01((t - 10.0) / 0.85),
       transitionPulse: inFade ? pulseBell(fade) : 0,
       outerProgress,
       circleDrawProgress: 1,
@@ -454,9 +460,9 @@ export function computeStoryFrame(
     };
   }
 
-  // 07: 10.70 - 11.50s (0.80s monochrome 1952 -> 1926 threshold blend)
+  // 07: 10.85 - 11.50s (0.65s — fastest plunge 1952 -> 1926 threshold blend)
   if (t < 11.5) {
-    const fade = clamp01((t - 10.7) / 0.8);
+    const fade = clamp01((t - 10.85) / 0.65);
     const eased = easeInOutCubic(fade);
     const eraFloat = 4 + eased;
     return {

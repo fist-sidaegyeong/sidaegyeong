@@ -108,6 +108,11 @@ export interface CitationLocator {
   url?: string;
 }
 
+export type EvidenceBasis =
+  | "direct_primary"
+  | "biblio_field"
+  | "chunk_excerpt";
+
 export interface CitationRecord {
   source_id: string;
   archive_name: string;
@@ -116,6 +121,10 @@ export interface CitationRecord {
   excerpt_public?: string;
   locator: CitationLocator;
   credit_line: string;
+  claim_id?: string;
+  evidence_id?: string;
+  support_role?: "direct_primary" | "biblio_field" | "contextual";
+  evidence_basis?: EvidenceBasis;
 }
 
 export interface EntityRelationRecord {
@@ -123,9 +132,17 @@ export interface EntityRelationRecord {
   subject_id: string;
   predicate: string;
   object_id: string;
+  direction?: "outgoing" | "incoming";
+  subject_label_ko?: string;
+  object_label_ko?: string;
   related_entity_id: string;
   related_label_ko: string;
+  related_kind?: EntityKind;
+  related_summary_ko?: string | null;
   origin_type: OriginType;
+  claim_id?: string | null;
+  evidence_level?: EvidenceLevel;
+  citations?: CitationRecord[];
 }
 
 export interface CuratedQaItem {
@@ -281,6 +298,8 @@ export interface ChatResponse {
   retrieval_scope?: RetrievalScope;
   rag_used: boolean;
   llm_called: boolean;
+  approved_chunks_used?: number;
+  evidence_basis?: EvidenceBasis | "mixed" | "none";
   entity_id: string;
   placement_id: string | null;
   place_id: string | null;

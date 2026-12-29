@@ -13,8 +13,11 @@ import type {
 const SALES_OR_EXISTENCE_PATTERNS = [
   /팔았/,
   /판매/,
+  /진열했/,
+  /진열하거나/,
+  /비치했/,
   /실제로\s*(있었|팔|진열|비치|구입|샀)/,
-  /책방에서\s*(샀|구입|취급|팔)/,
+  /책방에(서)?\s*(샀|구입|취급|팔|진열|비치|있었)/,
   /sold/i,
 ];
 
@@ -35,10 +38,24 @@ const PRICE_COMPARISON_PATTERNS = [
 ];
 
 const PUBLICATION_DATE_PATTERNS = [
-  /언제\s*(나왔|발행|출판|출간|나온|나옴)/,
-  /(발행|출판|출간)\s*(일|날짜|연도|년도|시기)/,
-  /몇\s*년(도)?에\s*(나왔|발행|출판|출간)/,
+  /언제\s*(나왔|발행|출판|출간|간행|나온|나옴)/,
+  /(발행|출판|출간|간행)\s*(일|날짜|연도|년도|시기)/,
+  /몇\s*년(도)?에\s*(나왔|발행|출판|출간|간행)/,
+  /정확히\s*며칠/,
+  /며칠에\s*(나왔|발행|출판|출간|간행)/,
+  /몇\s*월\s*며칠/,
+  /초판일|발행일|출간일|출판일/,
   /when\s+was\s+.+(published|released)/i,
+];
+
+const EXACT_DAY_OR_MONTH_PATTERNS = [
+  /정확히\s*며칠/,
+  /며칠에\s*(나왔|발행|출판|출간|간행)/,
+  /몇\s*월\s*며칠/,
+  /몇\s*월\s*에\s*(나왔|발행|출판|출간|간행)/,
+  /정확한\s*(발행|출간|출판)?\s*(날짜|일자|월일)/,
+  /(발행일|출간일|출판일|초판일)/,
+  /exact\s+(date|day)/i,
 ];
 
 const AUTHOR_QUESTION_PATTERNS = [
@@ -57,7 +74,12 @@ const SIMPLE_AUTHOR_OR_BIBLIO_PATTERNS = [
   /who\s+wrote/i,
 ];
 
-/** Returns true when the visitor asks whether an item was actually sold/present at a specific place/date. */
+/** Returns true when the visitor asks who authored/wrote the item. */
+export function isAuthorQuestion(question: string): boolean {
+  return AUTHOR_QUESTION_PATTERNS.some((re) => re.test(question));
+}
+
+/** Returns true when the visitor asks whether an item was actually sold/displayed/present at a specific place/date. */
 export function isPlaceSaleVerificationQuestion(question: string): boolean {
   return SALES_OR_EXISTENCE_PATTERNS.some((re) => re.test(question));
 }
@@ -75,6 +97,24 @@ export function isPriceComparisonQuestion(question: string): boolean {
 /** Returns true when the visitor asks specifically when the item was published/released. */
 export function isPublicationDateQuestion(question: string): boolean {
   return PUBLICATION_DATE_PATTERNS.some((re) => re.test(question));
+}
+
+/** Returns true when the visitor asks specifically for exact publication month/day. */
+export function isExactDayOrMonthQuestion(question: string): boolean {
+  return EXACT_DAY_OR_MONTH_PATTERNS.some((re) => re.test(question));
+}
+
+/** Returns true when verified claims directly confirm publication month or day. */
+export function hasDirectPublicationMonthDayClaim(
+  claims: readonly GroundedClaimBundle[],
+): boolean {
+  return claims.some(
+    (claim) =>
+      (claim.claim_type === "publication_date" ||
+        claim.claim_type === "published_at") &&
+      claim.citations.length > 0 &&
+      /(?:\d{4}년\s*\d{1,2}월|\d{4}-\d{2})/.test(claim.statement_ko),
+  );
 }
 
 /** Returns true for straightforward bibliographic lookups (author, publication date). */
@@ -134,13 +174,34 @@ export function verifyAndFilterLlmSegments(params: {
   claims: readonly GroundedClaimBundle[];
   chunks: readonly MatchedRagChunk[];
   activeSourceIds: ReadonlySet<string>;
+  activeClaimIds?: ReadonlySet<string>;
+  activeChunkIds?: ReadonlySet<string>;
   question?: string;
 }): VerifiedLlmResult {
-  const { output, claims, chunks, activeSourceIds, question } = params;
+  const {
+    output,
+    claims,
+    chunks,
+    activeSourceIds,
+    activeClaimIds,
+    activeChunkIds,
+    question,
+  } = params;
   const purePubDateQuestion = Boolean(
     question &&
       isPublicationDateQuestion(question) &&
-      !AUTHOR_QUESTION_PATTERNS.some((re) => re.test(question)),
+      !isAuthorQuestion(question),
+  );
+  const pureExactDayQuestion = Boolean(
+    question &&
+      isExactDayOrMonthQuestion(question) &&
+      !isAuthorQuestion(question) &&
+      !hasDirectPublicationMonthDayClaim(claims),
+  );
+  const compoundAuthorAndSale = Boolean(
+    question &&
+      isAuthorQuestion(question) &&
+      isPlaceSaleVerificationQuestion(question),
   );
 
   const claimMap = new Map<string, GroundedClaimBundle>();
@@ -149,6 +210,10 @@ export function verifyAndFilterLlmSegments(params: {
   const retrievedSourceIds = new Set<string>();
 
   for (const claim of claims) {
+    if (activeClaimIds && !activeClaimIds.has(claim.claim_id)) {
+      for (const c of claim.citations) retrievedSourceIds.add(c.source_id);
+      continue;
+    }
     claimMap.set(claim.claim_id, claim);
     const allowed = new Set<string>();
     for (const c of claim.citations) {
@@ -166,6 +231,7 @@ export function verifyAndFilterLlmSegments(params: {
   for (const chunk of chunks) {
     retrievedSourceIds.add(chunk.source_id);
     if (!activeSourceIds.has(chunk.source_id)) continue;
+    if (activeChunkIds && !activeChunkIds.has(chunk.chunk_id)) continue;
     if (!sourceCitationMap.has(chunk.source_id)) {
       sourceCitationMap.set(chunk.source_id, {
         source_id: chunk.source_id,
@@ -178,9 +244,11 @@ export function verifyAndFilterLlmSegments(params: {
           ...(chunk.public_url ? { url: chunk.public_url } : {}),
         },
         credit_line: chunk.credit_line,
+        evidence_basis: "chunk_excerpt",
       });
     }
     for (const cid of chunk.claim_ids) {
+      if (activeClaimIds && !activeClaimIds.has(cid)) continue;
       const set = claimAllowedSources.get(cid) ?? new Set<string>();
       set.add(chunk.source_id);
       claimAllowedSources.set(cid, set);
@@ -189,6 +257,7 @@ export function verifyAndFilterLlmSegments(params: {
 
   const archiveAnswer: ChatAnswerSegment[] = [];
   const generalContext: ChatAnswerSegment[] = [];
+  const emittedClaimIds = new Set<string>();
   let rejectedCitationsCount = 0;
 
   for (const seg of output.segments ?? []) {
@@ -260,16 +329,40 @@ export function verifyAndFilterLlmSegments(params: {
 
     if (claimedId) {
       const claim = claimMap.get(claimedId)!;
-      // Reject pure author-only claim when user asked strictly when it was published
+      // Reject pure author-only claim when user asked strictly when/exact day it was published
       // and the claim statement contains no publication/year information.
       if (
-        purePubDateQuestion &&
-        claim.claim_type === "author" &&
+        (purePubDateQuestion || pureExactDayQuestion) &&
+        (claim.claim_type === "author" || claim.claim_type === "author_biblio") &&
         !/(발행|출간|출판|초판|\d{4}년)/.test(claim.statement_ko)
       ) {
         rejectedCitationsCount += verifiedCitations.length;
         continue;
       }
+
+      // In compound author + unverified bookstore sale/display questions,
+      // keep ONLY direct author/sale claims in archive_answer, and reject any
+      // segment that tries to assert bookstore display/sale while borrowing an author claim.
+      if (compoundAuthorAndSale) {
+        const isAuthorClaim =
+          claim.claim_type === "author" || claim.claim_type === "author_biblio";
+        const isSaleClaim =
+          claim.claim_type === "sold_at_place" ||
+          claim.claim_type === "sale_record";
+        if (!isAuthorClaim && !isSaleClaim) {
+          rejectedCitationsCount += verifiedCitations.length;
+          continue;
+        }
+        if (isAuthorClaim && /(?:팔았|팔렸|판매|진열|비치)/.test(text)) {
+          rejectedCitationsCount += verifiedCitations.length;
+          continue;
+        }
+      }
+
+      if (emittedClaimIds.has(claimedId)) {
+        continue;
+      }
+      emittedClaimIds.add(claimedId);
 
       const evidenceLevel: EvidenceLevel = claim.evidence_level;
       archiveAnswer.push({
@@ -282,6 +375,19 @@ export function verifyAndFilterLlmSegments(params: {
       });
     } else {
       // Chunk-only or source-year-metadata path (no claim_id): never promoted to verified_primary.
+      if (pureExactDayQuestion && chunks.length === 0) {
+        // Never cite an author biblio record as proof of exact publication day!
+        rejectedCitationsCount += verifiedCitations.length;
+        continue;
+      }
+      if (
+        compoundAuthorAndSale &&
+        /(진열|팔았|판매|비치)/.test(text) &&
+        chunks.length === 0
+      ) {
+        rejectedCitationsCount += verifiedCitations.length;
+        continue;
+      }
       let safeText = text;
       if (purePubDateQuestion && chunks.length === 0) {
         const yearCitation = verifiedCitations.find((c) =>
