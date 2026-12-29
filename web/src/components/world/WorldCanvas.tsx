@@ -2,7 +2,7 @@
 
 import { Html } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import {
   ACESFilmicToneMapping,
   PerspectiveCamera,
@@ -16,6 +16,11 @@ import { MIN_VERIFIED_FRAMES } from "../../lib/world-bridge.ts";
 import { resolveJongnoBuildingCollision } from "../../lib/world-colliders.ts";
 import { getWorldGlbLoadManager } from "../../lib/world-glb-loader.ts";
 import {
+  resolvePlayerNpcCollision,
+  type NpcColliderBody,
+} from "../../lib/world-npc-collision.ts";
+import {
+  FIRST_PERSON_EYE_HEIGHT_M,
   GGC_PLAY_BUTTON_POSITION,
   JONGNO_VISIBLE_BASE_ASSETS,
   PLACE_BOOKSTORE_ASSET,
@@ -257,12 +262,14 @@ function CameraController({
   nonce,
   isModalOpen,
   activePlaceId,
+  npcCollidersRef,
   onCameraSettled,
 }: {
   preset: CameraPreset;
   nonce: number;
   isModalOpen: boolean;
   activePlaceId: string | null;
+  npcCollidersRef: MutableRefObject<NpcColliderBody[]>;
   onCameraSettled?: (
     pos: [number, number, number],
     target: [number, number, number],
@@ -658,6 +665,21 @@ function CameraController({
             }
           }
         }
+
+        // Layer C: Solid NPC collision (walking pedestrians + static storefront/plaza/indoor NPCs)
+        if (npcCollidersRef.current.length > 0) {
+          const playerFootY = Math.max(
+            0,
+            preset.position[1] - FIRST_PERSON_EYE_HEIGHT_M,
+          );
+          [nextX, nextZ] = resolvePlayerNpcCollision(
+            nextX,
+            nextZ,
+            playerFootY,
+            npcCollidersRef.current,
+            activePlaceId,
+          );
+        }
       }
 
       const eyeY = Math.max(
@@ -722,6 +744,7 @@ export function WorldCanvas({
   onRenderLost,
 }: WorldCanvasProps) {
   const isDay = diurnalPhase === "day";
+  const npcCollidersRef = useRef<NpcColliderBody[]>([]);
 
   // Never double-place a standalone book GLB when that placement_id is already embedded inside a loaded building GLB.
   const standalonePlacements = useMemo(
@@ -916,7 +939,10 @@ export function WorldCanvas({
           ))}
 
           {/* 1926 Jongno street pedestrians, storefront browsers, and Danseongsa audience/police seat */}
-          <NpcCrowdLayer diurnalPhase={diurnalPhase} />
+          <NpcCrowdLayer
+            diurnalPhase={diurnalPhase}
+            npcCollidersRef={npcCollidersRef}
+          />
         </>
       ) : (
         <>
@@ -987,6 +1013,7 @@ export function WorldCanvas({
         nonce={cameraPresetNonce}
         isModalOpen={isModalOpen}
         activePlaceId={activePlaceId}
+        npcCollidersRef={npcCollidersRef}
         onCameraSettled={onCameraSettled}
       />
 
