@@ -103,12 +103,24 @@ export interface CitationLocator {
   paragraph?: number;
   region?: string;
   field?: string;
+  section_column?: string;
+  article_title?: string;
+  edition_label?: string;
+  artifact_version?: string;
+  unit_id?: string;
   char_start?: number;
   char_end?: number;
   url?: string;
 }
 
+export type ChunkOriginKind =
+  | "primary_text"
+  | "biblio_caption"
+  | "claim_summary"
+  | "unverified_legacy";
+
 export type EvidenceBasis =
+  | "primary_text"
   | "direct_primary"
   | "biblio_field"
   | "chunk_excerpt";
@@ -123,6 +135,11 @@ export interface CitationRecord {
   credit_line: string;
   claim_id?: string;
   evidence_id?: string;
+  chunk_id?: string;
+  artifact_version?: string;
+  unit_id?: string;
+  edition_label?: string;
+  chunk_origin_kind?: ChunkOriginKind;
   support_role?: "direct_primary" | "biblio_field" | "contextual";
   evidence_basis?: EvidenceBasis;
 }

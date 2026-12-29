@@ -20,6 +20,7 @@ import {
   type NpcColliderBody,
 } from "../../lib/world-npc-collision.ts";
 import {
+  ALL_EMBEDDED_ITEMS,
   BOOKSTORE_EMBEDDED_ITEMS,
   FIRST_PERSON_EYE_HEIGHT_M,
   GGC_PLAY_BUTTON_POSITION,
@@ -760,7 +761,7 @@ const DISCOVERY_PROXIMITY_M = 6.5;
 function resolveInspectableWorldPosition(
   placement: WorldPlacementItem,
 ): [number, number, number] {
-  const embedded = BOOKSTORE_EMBEDDED_ITEMS.find(
+  const embedded = ALL_EMBEDDED_ITEMS.find(
     (item) => item.placement_id === placement.placement_id,
   );
   if (embedded) {
@@ -800,6 +801,18 @@ function shortDiscoveryLabel(placement: WorldPlacementItem): string {
   }
   if (placement.placement_id === "item_book_nim__i_02") {
     return "『님의 침묵』 · 서가 진열본";
+  }
+  if (placement.placement_id === "item_arirang_flyer__i_01") {
+    return "〈아리랑〉 선전지 · 단성사 앞";
+  }
+  if (placement.placement_id === "item_danseong_ticket_booth__i_01") {
+    return "단성사 매표 창구";
+  }
+  if (placement.placement_id === "item_danseong_signboards__i_01") {
+    return "단성사 5칸 그림 간판";
+  }
+  if (placement.placement_id === "item_danseong_seating__i_01") {
+    return "단성사 1·2층 객석";
   }
   return placement.label_ko;
 }

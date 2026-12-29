@@ -292,6 +292,19 @@ function buildGroundedClaims(params: {
       }
       if (!seen.has(src.source_id)) {
         seen.add(src.source_id);
+        const linkedChunk = ev.chunk_id ? chunkMap.get(ev.chunk_id) : undefined;
+        const isVerifiedPrimaryChunk =
+          linkedChunk?.chunk_origin_kind === "primary_text" &&
+          Boolean(linkedChunk.artifact_id) &&
+          Boolean(linkedChunk.unit_id);
+        const evidenceBasis: EvidenceBasis =
+          ev.support_role === "biblio_field"
+            ? "biblio_field"
+            : isVerifiedPrimaryChunk
+              ? "primary_text"
+              : ev.chunk_id
+                ? "chunk_excerpt"
+                : "direct_primary";
         citations.push({
           source_id: src.source_id,
           archive_name: src.archive_name,
@@ -300,6 +313,14 @@ function buildGroundedClaims(params: {
           ...(ev.excerpt_public ? { excerpt_public: ev.excerpt_public } : {}),
           locator: {
             ...ev.locator_json,
+            ...(ev.artifact_version ?? linkedChunk?.artifact_version
+              ? { artifact_version: (ev.artifact_version ?? linkedChunk?.artifact_version) ?? undefined }
+              : {}),
+            ...(ev.unit_id ?? linkedChunk?.unit_id
+              ? { unit_id: (ev.unit_id ?? linkedChunk?.unit_id) ?? undefined }
+              : {}),
+            ...(linkedChunk?.char_start != null ? { char_start: linkedChunk.char_start } : {}),
+            ...(linkedChunk?.char_end != null ? { char_end: linkedChunk.char_end } : {}),
             ...(!ev.locator_json?.url && isSafePublicHttpsUrl(src.public_url)
               ? { url: src.public_url }
               : {}),
@@ -307,14 +328,19 @@ function buildGroundedClaims(params: {
           credit_line: src.credit_line,
           claim_id: claim.claim_id,
           evidence_id: ev.evidence_id,
+          ...(ev.chunk_id ? { chunk_id: ev.chunk_id } : {}),
+          ...(ev.artifact_version ?? linkedChunk?.artifact_version
+            ? { artifact_version: (ev.artifact_version ?? linkedChunk?.artifact_version) ?? undefined }
+            : {}),
+          ...(ev.unit_id ?? linkedChunk?.unit_id
+            ? { unit_id: (ev.unit_id ?? linkedChunk?.unit_id) ?? undefined }
+            : {}),
+          ...(linkedChunk?.chunk_origin_kind
+            ? { chunk_origin_kind: linkedChunk.chunk_origin_kind }
+            : {}),
           support_role:
             ev.support_role === "contradicts" ? "contextual" : ev.support_role,
-          evidence_basis:
-            ev.support_role === "biblio_field"
-              ? "biblio_field"
-              : ev.chunk_id
-                ? "chunk_excerpt"
-                : "direct_primary",
+          evidence_basis: evidenceBasis,
         });
       }
     }
@@ -365,15 +391,40 @@ function inferResponseEvidenceBasis(
 ): EvidenceBasis | "mixed" | "none" {
   const cits = archiveAnswer.flatMap((seg) => seg.citations);
   if (cits.length === 0) return "none";
+  const hasPrimaryText = cits.some((c) => c.evidence_basis === "primary_text");
   const hasChunk =
     approvedChunksUsed > 0 &&
     cits.some((c) => c.evidence_basis === "chunk_excerpt");
   const hasBiblio = cits.some((c) => c.evidence_basis === "biblio_field");
-  const hasPrimary = cits.some((c) => c.evidence_basis === "direct_primary");
-  if (hasChunk && (hasBiblio || hasPrimary)) return "mixed";
+  const hasDirect = cits.some((c) => c.evidence_basis === "direct_primary");
+  if (hasPrimaryText && (hasBiblio || hasChunk)) return "mixed";
+  if (hasPrimaryText) return "primary_text";
+  if (hasChunk && (hasBiblio || hasDirect)) return "mixed";
   if (hasChunk) return "chunk_excerpt";
   if (hasBiblio) return "biblio_field";
   return "direct_primary";
+}
+
+/**
+ * Extracts high-signal lexical search tokens (proper nouns, Hanja, numbers,
+ * catalog IDs, old orthography) so exact primary-text details never miss vector cutoff.
+ */
+export function extractLexicalQueryTerms(question: string): string[] {
+  const stopWords = new Set([
+    "무엇", "무슨", "어디", "언제", "누가", "어떻게", "얼마", "알려", "알려줘",
+    "알려주세요", "설명", "설명해", "있나요", "인가요", "인가", "나요", "입니까",
+    "있었나요", "기록", "사료", "내용", "대해", "대한", "관련", "당시", "여기",
+  ]);
+  const tokens = question
+    .replace(/[?!.,'""`『』「」〈〉()\[\]{}:;·—–\-]/g, " ")
+    .split(/\s+/)
+    .map((tok) =>
+      tok
+        .trim()
+        .replace(/(?:은|는|이|가|을|를|의|에서|에게|으로|로|과|와|도|만|까지|부터|인가요|인가|나요|입니까|습니까|였나요|했나요|인가요)$/u, ""),
+    )
+    .filter((tok) => tok.length >= 2 && !stopWords.has(tok));
+  return Array.from(new Set(tokens)).slice(0, 10);
 }
 
 function formatPlacementLocationForChat(placementId: string | null | undefined): string {
@@ -812,8 +863,24 @@ export async function handlePostChat(
 
     let matchedChunks: MatchedRagChunk[] = [];
     try {
-      const queryEmbedding = await deps.geminiClient.embedQuery(req.question);
-      const rawMatched = await deps.repository.matchRagChunks({
+      const lexicalTerms = extractLexicalQueryTerms(req.question);
+      const [queryEmbedding, lexicalRaw] = await Promise.all([
+        deps.geminiClient.embedQuery(req.question),
+        deps.repository.searchRagChunksLexical && lexicalTerms.length > 0
+          ? deps.repository
+              .searchRagChunksLexical({
+                terms: lexicalTerms,
+                entityId: retrievalScope === "era_expanded" ? null : req.entity_id,
+                allowedEntityIds:
+                  retrievalScope === "era_expanded"
+                    ? null
+                    : directCandidateEntityIds,
+                matchCount: 6,
+              })
+              .catch(() => [] as MatchedRagChunk[])
+          : Promise.resolve([] as MatchedRagChunk[]),
+      ]);
+      const vectorRaw = await deps.repository.matchRagChunks({
         queryEmbedding,
         entityId: retrievalScope === "era_expanded" ? null : req.entity_id,
         allowedEntityIds:
@@ -822,6 +889,23 @@ export async function handlePostChat(
         matchThreshold: 0.45,
         matchCount: 6,
       });
+
+      // Merge lexical + vector matches, deduplicated by chunk_id, prioritizing verified primary_text
+      const mergedMap = new Map<string, MatchedRagChunk>();
+      for (const ch of [...lexicalRaw, ...vectorRaw]) {
+        const existing = mergedMap.get(ch.chunk_id);
+        if (!existing || ch.similarity > existing.similarity) {
+          mergedMap.set(ch.chunk_id, ch);
+        }
+      }
+      const rawMatched = Array.from(mergedMap.values())
+        .sort((a, b) => {
+          const aPri = a.chunk_origin_kind === "primary_text" ? 0 : 1;
+          const bPri = b.chunk_origin_kind === "primary_text" ? 0 : 1;
+          return aPri - bPri || b.similarity - a.similarity;
+        })
+        .slice(0, 6);
+
       // Defense-in-depth: in Path B ("direct"), keep only chunks referencing the selected item, place, or related entities.
       matchedChunks =
         retrievalScope === "era_expanded"

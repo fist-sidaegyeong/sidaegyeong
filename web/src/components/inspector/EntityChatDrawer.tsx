@@ -37,8 +37,9 @@ function badgeLabel(badge: UiBadge): string {
 }
 
 function formatCitationBasisTag(cit: CitationRecord): string | null {
-  if (cit.evidence_basis === "biblio_field") return "서지 근거";
-  if (cit.evidence_basis === "chunk_excerpt") return "본문 발췌";
+  if (cit.evidence_basis === "primary_text") return "사료 원문 발췌";
+  if (cit.evidence_basis === "biblio_field") return "소장품 정보 · 서지";
+  if (cit.evidence_basis === "chunk_excerpt") return "청크 요약";
   if (cit.evidence_basis === "direct_primary") return "1차 사료";
   return null;
 }
@@ -49,6 +50,9 @@ function statusReasonLabel(
 ): string | null {
   switch (reason) {
     case "grounded":
+      if (response?.evidence_basis === "primary_text") {
+        return "사료 원문 근거 확인";
+      }
       if (
         response?.evidence_basis === "biblio_field" ||
         (response?.approved_chunks_used === 0 &&

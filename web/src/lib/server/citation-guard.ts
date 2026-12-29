@@ -206,6 +206,7 @@ export function verifyAndFilterLlmSegments(params: {
 
   const claimMap = new Map<string, GroundedClaimBundle>();
   const sourceCitationMap = new Map<string, CitationRecord>();
+  const claimSourceCitationMap = new Map<string, CitationRecord>();
   const claimAllowedSources = new Map<string, Set<string>>();
   const retrievedSourceIds = new Set<string>();
 
@@ -220,6 +221,10 @@ export function verifyAndFilterLlmSegments(params: {
       retrievedSourceIds.add(c.source_id);
       if (activeSourceIds.has(c.source_id)) {
         allowed.add(c.source_id);
+        const claimSrcKey = `${claim.claim_id}::${c.source_id}`;
+        if (!claimSourceCitationMap.has(claimSrcKey)) {
+          claimSourceCitationMap.set(claimSrcKey, c);
+        }
         if (!sourceCitationMap.has(c.source_id)) {
           sourceCitationMap.set(c.source_id, c);
         }
@@ -228,30 +233,94 @@ export function verifyAndFilterLlmSegments(params: {
     claimAllowedSources.set(claim.claim_id, allowed);
   }
 
-  for (const chunk of chunks) {
+  // Prefer verified primary_text chunks first so sourceCitationMap binds exact primary lineage
+  const orderedChunks = [...chunks].sort((a, b) => {
+    const aPri = a.chunk_origin_kind === "primary_text" ? 0 : 1;
+    const bPri = b.chunk_origin_kind === "primary_text" ? 0 : 1;
+    return aPri - bPri || b.similarity - a.similarity;
+  });
+
+  for (const chunk of orderedChunks) {
     retrievedSourceIds.add(chunk.source_id);
     if (!activeSourceIds.has(chunk.source_id)) continue;
     if (activeChunkIds && !activeChunkIds.has(chunk.chunk_id)) continue;
-    if (!sourceCitationMap.has(chunk.source_id)) {
-      sourceCitationMap.set(chunk.source_id, {
-        source_id: chunk.source_id,
-        archive_name: chunk.archive_name,
-        title: chunk.source_title,
-        year_label: chunk.year_label ?? undefined,
-        excerpt_public: chunk.content.slice(0, 180),
-        locator: {
-          ...chunk.locator_json,
-          ...(chunk.public_url ? { url: chunk.public_url } : {}),
-        },
-        credit_line: chunk.credit_line,
-        evidence_basis: "chunk_excerpt",
-      });
+    const isVerifiedPrimaryChunk =
+      chunk.chunk_origin_kind === "primary_text" &&
+      Boolean(chunk.artifact_id) &&
+      Boolean(chunk.unit_id);
+    const chunkCit: CitationRecord = {
+      source_id: chunk.source_id,
+      archive_name: chunk.archive_name,
+      title: chunk.source_title,
+      year_label: chunk.year_label ?? undefined,
+      excerpt_public: chunk.content.slice(0, 260),
+      locator: {
+        ...chunk.locator_json,
+        ...(chunk.page_label ? { page: chunk.page_label } : {}),
+        ...(chunk.section_column ? { section_column: chunk.section_column, region: chunk.section_column } : {}),
+        ...(chunk.article_title ? { article_title: chunk.article_title, field: chunk.article_title } : {}),
+        ...(chunk.paragraph_no != null ? { paragraph: chunk.paragraph_no } : {}),
+        ...(chunk.edition_label ? { edition_label: chunk.edition_label } : {}),
+        ...(chunk.artifact_version ? { artifact_version: chunk.artifact_version } : {}),
+        ...(chunk.unit_id ? { unit_id: chunk.unit_id } : {}),
+        ...(chunk.char_start != null ? { char_start: chunk.char_start } : {}),
+        ...(chunk.char_end != null ? { char_end: chunk.char_end } : {}),
+        ...(chunk.public_url ? { url: chunk.public_url } : {}),
+      },
+      credit_line: chunk.credit_line,
+      chunk_id: chunk.chunk_id,
+      ...(chunk.artifact_version ? { artifact_version: chunk.artifact_version } : {}),
+      ...(chunk.unit_id ? { unit_id: chunk.unit_id } : {}),
+      ...(chunk.edition_label ? { edition_label: chunk.edition_label } : {}),
+      ...(chunk.chunk_origin_kind ? { chunk_origin_kind: chunk.chunk_origin_kind } : {}),
+      evidence_basis: isVerifiedPrimaryChunk ? "primary_text" : "chunk_excerpt",
+    };
+
+    const mergeIntoCitation = (existing: CitationRecord): CitationRecord => ({
+      ...existing,
+      chunk_id: existing.chunk_id ?? chunkCit.chunk_id,
+      artifact_version: existing.artifact_version ?? chunkCit.artifact_version,
+      unit_id: existing.unit_id ?? chunkCit.unit_id,
+      edition_label: existing.edition_label ?? chunkCit.edition_label,
+      chunk_origin_kind: existing.chunk_origin_kind ?? chunkCit.chunk_origin_kind,
+      evidence_basis: isVerifiedPrimaryChunk ? "primary_text" : existing.evidence_basis,
+      locator: {
+        ...chunkCit.locator,
+        ...existing.locator,
+        ...(chunkCit.edition_label && !existing.locator.edition_label
+          ? { edition_label: chunkCit.edition_label }
+          : {}),
+      },
+    });
+
+    const existingCit = sourceCitationMap.get(chunk.source_id);
+    if (
+      !existingCit ||
+      (isVerifiedPrimaryChunk &&
+        (existingCit.evidence_basis !== "primary_text" ||
+          (!existingCit.edition_label && Boolean(chunkCit.edition_label))))
+    ) {
+      sourceCitationMap.set(
+        chunk.source_id,
+        existingCit ? mergeIntoCitation(existingCit) : chunkCit,
+      );
     }
     for (const cid of chunk.claim_ids) {
       if (activeClaimIds && !activeClaimIds.has(cid)) continue;
       const set = claimAllowedSources.get(cid) ?? new Set<string>();
       set.add(chunk.source_id);
       claimAllowedSources.set(cid, set);
+
+      const claimSrcKey = `${cid}::${chunk.source_id}`;
+      const existingClaimCit = claimSourceCitationMap.get(claimSrcKey);
+      if (!existingClaimCit) {
+        claimSourceCitationMap.set(claimSrcKey, chunkCit);
+      } else if (
+        !existingClaimCit.chunk_id ||
+        existingClaimCit.chunk_id === chunk.chunk_id
+      ) {
+        claimSourceCitationMap.set(claimSrcKey, mergeIntoCitation(existingClaimCit));
+      }
     }
   }
 
@@ -318,7 +387,10 @@ export function verifyAndFilterLlmSegments(params: {
       }
       if (!seen.has(rawSrcId)) {
         seen.add(rawSrcId);
-        verifiedCitations.push(sourceCitationMap.get(rawSrcId)!);
+        const exactClaimCit = claimedId
+          ? claimSourceCitationMap.get(`${claimedId}::${rawSrcId}`)
+          : undefined;
+        verifiedCitations.push(exactClaimCit ?? sourceCitationMap.get(rawSrcId)!);
       }
     }
 

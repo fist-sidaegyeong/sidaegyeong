@@ -204,6 +204,14 @@ export class GeminiRestClient implements GeminiChatClient {
 
     for (const ch of input.chunks) {
       const idx = numberedEvidence.length + 1;
+      const editionPart = ch.edition_label ? `${ch.edition_label}` : ch.source_title;
+      const locPart = [ch.page_label, ch.section_column, ch.article_title]
+        .filter(Boolean)
+        .join(" · ");
+      const originTag =
+        ch.chunk_origin_kind === "primary_text"
+          ? "primary_text(사료원문)"
+          : ch.chunk_origin_kind ?? ch.chunk_type;
       numberedEvidence.push({
         evidence_no: `[${idx}]`,
         kind: "chunk",
@@ -211,7 +219,7 @@ export class GeminiRestClient implements GeminiChatClient {
         chunk_id: ch.chunk_id,
         source_ids: [ch.source_id],
         period: ch.year_label ?? input.sceneDate,
-        scope: `entities:${ch.entity_ids.join(",") || "era"} (${ch.chunk_type})`,
+        scope: `entities:${ch.entity_ids.join(",") || "era"} (${originTag}${locPart ? ` | ${editionPart} | ${locPart}` : ""})`,
         quote: ch.content,
       });
     }
