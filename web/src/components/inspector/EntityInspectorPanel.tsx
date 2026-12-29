@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getStaticArchiveEntityCard } from "../../lib/world-archive-catalog.ts";
+import { ALL_WORLD_ASSETS } from "../../lib/world-scene-catalog.ts";
 import type {
   CitationRecord,
   EntityCardResponse,
@@ -224,6 +226,11 @@ function splitDisplayTitle(rawLabel: string): {
 }
 
 function formatPlaceLabel(placeId: string | null): string {
+  if (!placeId) return "종로 거리";
+  const matchedAsset = ALL_WORLD_ASSETS.find((a) => a.entity_id === placeId);
+  if (matchedAsset) {
+    return matchedAsset.label_ko;
+  }
   switch (placeId) {
     case "place_bookstore":
       return "경성 책방";
@@ -245,8 +252,6 @@ function formatPlaceLabel(placeId: string | null): string {
       return "지식인의 집";
     case "place_myeongwolgwan":
       return "명월관";
-    case null:
-      return "종로 거리";
     default:
       return placeId;
   }
@@ -500,9 +505,24 @@ export function EntityInspectorPanel({
         }
 
         if (res.status === 404) {
+          const staticCard = getStaticArchiveEntityCard(target);
+          if (staticCard) {
+            setCard(staticCard);
+            setStatus("live");
+            return;
+          }
           setCard(null);
           setStatus("not_found");
           return;
+        }
+
+        if (res.status === 503) {
+          const staticCard = getStaticArchiveEntityCard(target);
+          if (staticCard) {
+            setCard(staticCard);
+            setStatus("live");
+            return;
+          }
         }
 
         const errData = (await res.json().catch(() => null)) as {
@@ -519,6 +539,12 @@ export function EntityInspectorPanel({
         setStatus("error");
       } catch {
         if (controller.signal.aborted || reqId !== requestIdRef.current) return;
+        const staticCard = getStaticArchiveEntityCard(target);
+        if (staticCard) {
+          setCard(staticCard);
+          setStatus("live");
+          return;
+        }
         setCard(null);
         setErrorDetail("네트워크 오류로 사료 카드를 불러오지 못했습니다.");
         setStatus("error");
@@ -1379,14 +1405,16 @@ export function EntityInspectorPanel({
 
                   {exposableRelations.length > 0 ? (
                     <ul className="hanji-relation-list">
-                      {exposableRelations.map((rel) => {
+                      {exposableRelations.map((rel, idx) => {
                         const fmt = formatRelationDisplay(rel, card.label_ko);
-                        const isExpanded =
-                          expandedRelationId === rel.relation_id;
+                        const relKey =
+                          rel.relation_id ||
+                          `${rel.predicate}_${rel.related_entity_id}_${idx}`;
+                        const isExpanded = expandedRelationId === relKey;
                         const relCitations = rel.citations ?? [];
                         return (
                           <li
-                            key={rel.relation_id}
+                            key={relKey}
                             data-related-entity-id={rel.related_entity_id}
                             data-predicate={rel.predicate}
                             className="hanji-relation-row"
@@ -1445,7 +1473,7 @@ export function EntityInspectorPanel({
                                   aria-expanded={isExpanded}
                                   onClick={() =>
                                     setExpandedRelationId(
-                                      isExpanded ? null : rel.relation_id,
+                                      isExpanded ? null : relKey,
                                     )
                                   }
                                 >

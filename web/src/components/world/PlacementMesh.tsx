@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, type MutableRefObject } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { Material, Mesh, Object3D } from "three";
 import type { GLTF } from "three-stdlib";
@@ -14,10 +14,15 @@ import {
   getWorldGlbLoadManager,
 } from "../../lib/world-glb-loader.ts";
 import {
+  attachYellowOutlineToMeshes,
+  isOutlineOverlayObject,
+} from "../../lib/world-hover-outline.ts";
+import {
   findWorldAssetByEntityId,
   localToWorldPoint,
 } from "../../lib/world-scene-catalog.ts";
 import type { WorldPlacementItem } from "../../types/sidaegyeong.ts";
+import type { HoveredWorldItemInfo } from "./WorldModelNode.tsx";
 
 export type PlacementModelStatus =
   | "loading"
@@ -29,7 +34,9 @@ interface PlacementMeshProps {
   placement: WorldPlacementItem;
   retryNonce: number;
   isSelected: boolean;
+  isFreeLookActiveRef?: MutableRefObject<boolean>;
   onSelect: (selection: ResolvedGlbSelection, placement: WorldPlacementItem) => void;
+  onHoverItemChange?: (item: HoveredWorldItemInfo | null) => void;
   onModelStatusChange?: (
     placementId: string,
     status: PlacementModelStatus,
@@ -78,7 +85,9 @@ export function PlacementMesh({
   placement,
   retryNonce,
   isSelected,
+  isFreeLookActiveRef,
   onSelect,
+  onHoverItemChange,
   onModelStatusChange,
   onGlbError,
 }: PlacementMeshProps) {
@@ -196,16 +205,42 @@ export function PlacementMesh({
   useEffect(() => {
     if (!isInspectable) {
       setHovered(false);
+      onHoverItemChange?.(null);
       return;
     }
     document.body.style.cursor = hovered ? "pointer" : "auto";
     return () => {
       document.body.style.cursor = "auto";
     };
-  }, [hovered, isInspectable]);
+  }, [hovered, isInspectable, onHoverItemChange]);
+
+  // Crisp yellow outline (`노란색 테두리`) on hover or selection
+  useEffect(() => {
+    if (!clonedScene || !isInspectable || (!hovered && !isSelected)) return;
+    const meshes: Mesh[] = [];
+    clonedScene.traverse((node) => {
+      if (isOutlineOverlayObject(node)) return;
+      const mesh = node as Mesh;
+      if (mesh.isMesh) {
+        meshes.push(mesh);
+      }
+    });
+    const handle = attachYellowOutlineToMeshes(
+      meshes,
+      isSelected ? "selected" : "hover",
+    );
+    return () => handle.dispose();
+  }, [clonedScene, isInspectable, hovered, isSelected]);
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     if (!isInspectable || event.delta > 6) return;
+    if (
+      isFreeLookActiveRef?.current ||
+      (typeof document !== "undefined" && document.pointerLockElement !== null) ||
+      event.nativeEvent.detail >= 2
+    ) {
+      return;
+    }
     event.stopPropagation();
 
     const clickedObj = event.object as Object3D;
@@ -256,20 +291,36 @@ export function PlacementMesh({
       onPointerOver={
         isInspectable
           ? (e) => {
+              if (isFreeLookActiveRef?.current) return;
               e.stopPropagation();
               setHovered(true);
+              onHoverItemChange?.({
+                entity_id: placement.entity_id,
+                placement_id: placement.placement_id,
+                label_ko: placement.label_ko,
+              });
             }
           : undefined
       }
-      onPointerOut={isInspectable ? () => setHovered(false) : undefined}
+      onPointerOut={
+        isInspectable
+          ? () => {
+              setHovered(false);
+              onHoverItemChange?.(null);
+            }
+          : undefined
+      }
     >
       <primitive object={clonedScene} />
 
-      {/* Subtle gold selection ring only when a server-inspectable placement is selected or hovered */}
+      {/* Crisp yellow ground halo when a standalone inspectable placement is selected or hovered */}
       {isInspectable && (isSelected || hovered) && (
         <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.14, 0.19, 28]} />
-          <meshBasicMaterial color={isSelected ? "#d4a853" : "#e9d29c"} />
+          <ringGeometry args={[0.14, 0.2, 28]} />
+          <meshBasicMaterial
+            color={isSelected ? "#ffcf33" : "#ffe44d"}
+            toneMapped={false}
+          />
         </mesh>
       )}
     </group>

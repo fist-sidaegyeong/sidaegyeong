@@ -74,16 +74,241 @@ const PREVIEW_CUT_TIME: Record<string, number> = {
   "01_draw": 1.5,
   "01": 3.0,
   "01b": 3.8,
-  "02": 4.7,
-  "03": 5.9,
-  "04": 7.3,
-  "05": 8.7,
-  "06": 10.1,
-  "07": 11.1,
-  "08": 12.3,
-  "08_expand": 14.1,
-  "09": 15.4,
+  "02": 5.1,
+  "03": 6.8,
+  "04": 8.1,
+  "05": 9.05,
+  "06": 9.75,
+  "07": 10.22,
+  "08": 10.95,
+  "08_expand": 12.4,
+  "09": 13.6,
 };
+
+interface AwakeningReelConfig {
+  id: string;
+  digits: readonly string[];
+  lockMs: number;
+}
+
+/**
+ * 4-column mechanical odometer reels spinning backwards from 2026 -> 1926,
+ * locking left-to-right before "경성" and "일제강점기 문화통치 전성기" appear.
+ */
+const AWAKENING_YEAR_REELS: readonly AwakeningReelConfig[] = [
+  { id: "thousands", digits: ["2", "2", "1"], lockMs: 620 },
+  {
+    id: "hundreds",
+    digits: ["0", "9", "8", "7", "6", "5", "4", "3", "2", "1", "0", "9"],
+    lockMs: 820,
+  },
+  {
+    id: "tens",
+    digits: ["2", "1", "0", "9", "8", "7", "6", "5", "4", "3", "2"],
+    lockMs: 1000,
+  },
+  {
+    id: "ones",
+    digits: [
+      "6",
+      "5",
+      "4",
+      "3",
+      "2",
+      "1",
+      "0",
+      "9",
+      "8",
+      "7",
+      "6",
+      "5",
+      "4",
+      "3",
+      "2",
+      "1",
+      "0",
+      "9",
+      "8",
+      "7",
+      "6",
+    ],
+    lockMs: 1180,
+  },
+];
+
+function easeOutQuintLocal(t: number): number {
+  const x = clamp01Local(t);
+  return 1 - Math.pow(1 - x, 5);
+}
+
+function easeOutCubicLocal(t: number): number {
+  const x = clamp01Local(t);
+  return 1 - Math.pow(1 - x, 3);
+}
+
+/**
+ * Centered awakening title card shown right before the eyelids open in 1926 Jongno:
+ * 1) Mechanical rolling year digits lock onto `1926`
+ * 2) `경성` reveals directly beside `1926`
+ * 3) `일제강점기 문화통치 전성기` caption fades up beneath
+ * 4) Brief blackout handoff seamlessly matches /world's EyeWakeOverlay eyelids opening
+ */
+function AwakeningYearCard({
+  elapsedMs,
+  settled,
+  worldStatus,
+  retryInFlight,
+  worldLoadProgress,
+  onRetry,
+}: {
+  elapsedMs: number;
+  settled: boolean;
+  worldStatus: "preparing" | "ready" | "error" | "render_lost";
+  retryInFlight: boolean;
+  worldLoadProgress: {
+    loaded: number;
+    total: number;
+    failedCount: number;
+  } | null;
+  onRetry: () => void;
+}) {
+  const t = settled ? 2250 : Math.max(0, elapsedMs);
+  const yearLocked = settled || t >= 1180;
+  const cityProgress = settled
+    ? 1
+    : easeOutCubicLocal((t - 1180) / 480);
+  const captionProgress = settled
+    ? 1
+    : easeOutCubicLocal((t - 1600) / 560);
+
+  // Subtle eyelid-shut blackout in the final 420ms when 3D world is ready
+  const handoffBlackout =
+    !settled && worldStatus === "ready"
+      ? easeOutCubicLocal((t - (RESIDENT_MIN_VISIBLE_MS - 420)) / 380)
+      : 0;
+
+  const isWaitingForWorld =
+    !settled &&
+    worldStatus === "preparing" &&
+    t >= RESIDENT_MIN_VISIBLE_MS - 120;
+
+  return (
+    <>
+      <div
+        className="awakening-blackout"
+        style={{ opacity: (0.42 + handoffBlackout * 0.58).toFixed(3) }}
+        aria-hidden="true"
+      />
+      <section
+        className={`resident-stage awakening-stage ${
+          yearLocked ? "is-year-locked" : ""
+        }`}
+        style={{ opacity: (1 - handoffBlackout * 0.96).toFixed(3) }}
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div
+          className="awakening-headline"
+          aria-label="1926 경성"
+        >
+          <span className="awakening-year-digits" aria-hidden="true">
+            {AWAKENING_YEAR_REELS.map((reel) => {
+              const rawP = settled ? 1 : clamp01Local(t / reel.lockMs);
+              const easedP = easeOutQuintLocal(rawP);
+              const lastIdx = reel.digits.length - 1;
+              const translateYPct = -(
+                (easedP * lastIdx * 100) /
+                reel.digits.length
+              );
+              const speedBlur =
+                !settled && rawP < 0.96 ? (1 - rawP) * 1.4 : 0;
+
+              return (
+                <span key={reel.id} className="awakening-digit-slot">
+                  <span
+                    className="awakening-digit-strip"
+                    style={{
+                      transform: `translate3d(0, ${translateYPct.toFixed(4)}%, 0)`,
+                      filter:
+                        speedBlur > 0.08
+                          ? `blur(${speedBlur.toFixed(2)}px)`
+                          : "none",
+                    }}
+                  >
+                    {reel.digits.map((digit, dIdx) => (
+                      <span key={dIdx} className="awakening-digit-char">
+                        {digit}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+
+          <span
+            className="awakening-city-wrap"
+            style={{
+              maxWidth:
+                cityProgress >= 0.995
+                  ? "none"
+                  : `${(cityProgress * 4.8).toFixed(3)}em`,
+              overflow: cityProgress >= 0.995 ? "visible" : "hidden",
+              opacity: cityProgress,
+              transform: `translate3d(${((1 - cityProgress) * 18).toFixed(1)}px, 0, 0)`,
+            }}
+          >
+            <span className="awakening-city-divider" aria-hidden="true" />
+            <span className="awakening-city-name">경성</span>
+          </span>
+        </div>
+
+        <p
+          className="awakening-caption"
+          style={{
+            opacity: captionProgress,
+            transform: `translate3d(0, ${((1 - captionProgress) * 10).toFixed(1)}px, 0)`,
+          }}
+        >
+          일제강점기 문화통치 전성기
+        </p>
+
+        {isWaitingForWorld && (
+          <div className="awakening-loading-rail" aria-hidden="true">
+            <div
+              className={`awakening-loading-bar ${
+                worldLoadProgress && worldLoadProgress.total > 0
+                  ? "is-determinate"
+                  : ""
+              }`}
+              style={
+                worldLoadProgress && worldLoadProgress.total > 0
+                  ? {
+                      transform: `scaleX(${clamp01Local(worldLoadProgress.loaded / worldLoadProgress.total).toFixed(3)})`,
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        )}
+
+        {worldStatus === "error" && (
+          <div className="resident-error-actions">
+            <p className="awakening-error-note">화면을 불러오지 못했습니다</p>
+            <button
+              type="button"
+              className="rk-outline-btn"
+              onClick={onRetry}
+              disabled={retryInFlight}
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
 
 const HANJA_CHARS = ["時", "代", "鏡"] as const;
 
@@ -819,10 +1044,10 @@ export function LandingMirrorExperience() {
         if (cur.phase === "story") {
           setElapsedSec((prev) => {
             const candidate = prev + deltaMs / 1000;
-            // Hold briefly right before the first era crossfade (5.1s) if the remaining 5 era photos
+            // Hold briefly right before the first era crossfade (5.95s) if the remaining 5 era photos
             // are still decoding on a slow connection, so every photo transition is guaranteed visible.
-            if (!reducedMotion && !allImagesReadyRef.current && candidate >= 5.0) {
-              return Math.min(prev, 5.0);
+            if (!reducedMotion && !allImagesReadyRef.current && candidate >= 5.85) {
+              return Math.min(prev, 5.85);
             }
             if (candidate >= storyLimit) {
               dispatch({ type: "STORY_REACHED_RESIDENT", now: Date.now() });
@@ -988,19 +1213,7 @@ export function LandingMirrorExperience() {
     dispatch({ type: "REPLAY_INTRO", now: Date.now() });
   }, []);
 
-  const residentSubtitle =
-    session.worldStatus === "error"
-      ? session.worldError
-        ? `종로 3D 거리를 불러오지 못했습니다 (${session.worldError})`
-        : "종로 3D 거리를 불러오지 못했습니다. 다시 시도하거나 검수된 사료 카드를 먼저 읽어 보실 수 있습니다."
-      : session.residentVisibleMs >= RESIDENT_MIN_VISIBLE_MS
-        ? worldLoadProgress && worldLoadProgress.total > 0
-          ? `3D 거리 첫 장면을 준비하고 있습니다 (${Math.min(worldLoadProgress.loaded, worldLoadProgress.total)}/${worldLoadProgress.total} 모델 준비)`
-          : "3D 거리 첫 장면을 준비하고 있습니다"
-        : "1926년 경성 종로로 들어갑니다";
-
   const isReducedVisual = !previewCut && reducedMotion;
-
   // Broken bronze mirror emerges smoothly from the dusk right in opening cut 01
   const bronzeRevealProgress =
     isReducedVisual
@@ -1385,38 +1598,16 @@ export function LandingMirrorExperience() {
             transitionPulse={frame.transitionPulse}
           />
 
-          {/* 09 Resident Transition Message */}
+          {/* 09 Centered Awakening Card: rolling 1926 -> 경성 + 일제강점기 문화통치 전성기 */}
           {frame.showResidentMessage && (
-            <section
-              className="resident-stage"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <h1 className="resident-title">
-                경성의 주민이
-                <br className="resident-mobile-break" /> 되었습니다
-              </h1>
-              <p className="resident-subtitle">{residentSubtitle}</p>
-              {session.worldStatus === "error" && (
-                <div className="resident-error-actions">
-                  <button
-                    type="button"
-                    className="rk-outline-btn"
-                    onClick={handleRetryWorld}
-                    disabled={session.retryInFlight}
-                  >
-                    다시 시도
-                  </button>
-                  <button
-                    type="button"
-                    className="rk-outline-btn rk-outline-btn--subtle"
-                    onClick={() => setFallbackCardOpen(true)}
-                  >
-                    검수된 사료 카드 먼저 읽기
-                  </button>
-                </div>
-              )}
-            </section>
+            <AwakeningYearCard
+              elapsedMs={session.residentVisibleMs}
+              settled={reducedMotion || previewCut === "09"}
+              worldStatus={session.worldStatus}
+              retryInFlight={session.retryInFlight}
+              worldLoadProgress={worldLoadProgress}
+              onRetry={handleRetryWorld}
+            />
           )}
 
           {/* Returned Initial Screen Controls (shown gently after reverse bronze-mirror pull-out completes) */}

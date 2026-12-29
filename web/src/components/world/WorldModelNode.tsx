@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Color, Material, Mesh, MeshStandardMaterial, Object3D } from "three";
 import type { GLTF } from "three-stdlib";
@@ -18,6 +18,11 @@ import {
   frameMountScheduler,
   getWorldGlbLoadManager,
 } from "../../lib/world-glb-loader.ts";
+import {
+  attachYellowOutlineToMeshes,
+  isOutlineOverlayObject,
+} from "../../lib/world-hover-outline.ts";
+import { getArchiveItemLabel } from "../../lib/world-archive-catalog.ts";
 import type { WorldModelAsset } from "../../lib/world-scene-catalog.ts";
 import type { DiurnalPhase } from "../../types/sidaegyeong.ts";
 
@@ -28,6 +33,13 @@ export interface EmbeddedPlacementInfo {
   placement_id: string;
   place_id: string | null;
   node_name: string;
+  title_ko?: string;
+}
+
+export interface HoveredWorldItemInfo {
+  entity_id: string;
+  placement_id: string;
+  label_ko: string;
 }
 
 interface WorldModelNodeProps {
@@ -36,8 +48,10 @@ interface WorldModelNodeProps {
   diurnalPhase: DiurnalPhase;
   selectedPlacementId: string | null;
   activePlaceId: string | null;
-  /** Server-verified inspectable placement IDs from `/api/world/manifest` (both active placement AND public reviewed card). */
+  /** Inspectable placement IDs (approved live manifest + verified Git archive catalog, excluding revoked). */
   inspectablePlacementIds: ReadonlySet<string>;
+  /** Shared ref indicating whether double-click FPS free-look mode is active. */
+  isFreeLookActiveRef?: MutableRefObject<boolean>;
   onStatusChange: (
     assetId: string,
     status: WorldAssetLoadStatus,
@@ -45,6 +59,7 @@ interface WorldModelNodeProps {
   ) => void;
   onEmbeddedPlacements?: (assetId: string, items: EmbeddedPlacementInfo[]) => void;
   onSelectItem: (selection: ResolvedGlbSelection) => void;
+  onHoverItemChange?: (item: HoveredWorldItemInfo | null) => void;
   onEnterPlace: (asset: WorldModelAsset) => void;
   onFocusExterior: (asset: WorldModelAsset) => void;
 }
@@ -111,6 +126,37 @@ function applyHandoffVisibilityRules(
   });
 }
 
+function readItemExtras(
+  obj: Object3D | null,
+): { entity_id: string; placement_id: string; place_id: string | null; title_ko?: string } | null {
+  if (!obj) return null;
+  const ud = obj.userData as Record<string, unknown> | undefined;
+  if (!ud) return null;
+  const rawEntityId =
+    typeof ud.entity_id === "string" && ud.entity_id.startsWith("item_")
+      ? ud.entity_id
+      : typeof ud.id === "string" && ud.id.startsWith("item_")
+        ? ud.id
+        : null;
+  if (!rawEntityId) return null;
+  const placementId =
+    typeof ud.placement_id === "string" && ud.placement_id.trim()
+      ? ud.placement_id.trim()
+      : obj.name || rawEntityId;
+  return {
+    entity_id: rawEntityId,
+    placement_id: placementId,
+    place_id:
+      typeof ud.place_id === "string" && ud.place_id.trim()
+        ? ud.place_id.trim()
+        : null,
+    title_ko:
+      typeof ud.title_ko === "string" && ud.title_ko.trim()
+        ? ud.title_ko.trim()
+        : undefined,
+  };
+}
+
 function collectEmbeddedItems(
   root: Object3D,
   fallbackPlaceId: string,
@@ -118,44 +164,35 @@ function collectEmbeddedItems(
   const found: EmbeddedPlacementInfo[] = [];
   const seen = new Set<string>();
   root.traverse((obj) => {
-    const ud = obj.userData as Record<string, unknown> | undefined;
-    if (!ud || typeof ud.entity_id !== "string") return;
-    if (!ud.entity_id.startsWith("item_")) return;
-    const placementId =
-      typeof ud.placement_id === "string" && ud.placement_id.trim()
-        ? ud.placement_id.trim()
-        : obj.name || ud.entity_id;
-    if (seen.has(placementId)) return;
-    seen.add(placementId);
+    const info = readItemExtras(obj);
+    if (!info) return;
+    if (seen.has(info.placement_id)) return;
+    seen.add(info.placement_id);
     found.push({
-      entity_id: ud.entity_id,
-      placement_id: placementId,
-      place_id:
-        typeof ud.place_id === "string" && ud.place_id.trim()
-          ? ud.place_id.trim()
-          : fallbackPlaceId,
-      node_name: obj.name || placementId,
+      entity_id: info.entity_id,
+      placement_id: info.placement_id,
+      place_id: info.place_id ?? fallbackPlaceId,
+      node_name: obj.name || info.placement_id,
+      title_ko: info.title_ko,
     });
   });
   return found;
 }
 
-function findItemAncestorPlacementId(obj: Object3D | null): string | null {
+function findItemAncestorInfo(
+  obj: Object3D | null,
+): { entity_id: string; placement_id: string; place_id: string | null; title_ko?: string } | null {
   let cursor: Object3D | null = obj;
   while (cursor) {
-    const ud = cursor.userData as Record<string, unknown> | undefined;
-    if (
-      ud &&
-      typeof ud.entity_id === "string" &&
-      ud.entity_id.startsWith("item_")
-    ) {
-      return typeof ud.placement_id === "string" && ud.placement_id.trim()
-        ? ud.placement_id.trim()
-        : cursor.name || ud.entity_id;
-    }
+    const info = readItemExtras(cursor);
+    if (info) return info;
     cursor = cursor.parent;
   }
   return null;
+}
+
+function findItemAncestorPlacementId(obj: Object3D | null): string | null {
+  return findItemAncestorInfo(obj)?.placement_id ?? null;
 }
 
 export function WorldModelNode({
@@ -165,9 +202,11 @@ export function WorldModelNode({
   selectedPlacementId,
   activePlaceId,
   inspectablePlacementIds,
+  isFreeLookActiveRef,
   onStatusChange,
   onEmbeddedPlacements,
   onSelectItem,
+  onHoverItemChange,
   onEnterPlace,
   onFocusExterior,
 }: WorldModelNodeProps) {
@@ -184,6 +223,16 @@ export function WorldModelNode({
   const clonedMaterialsRef = useRef<WeakSet<Mesh>>(new WeakSet());
   const ggcEnhancerRef = useRef<GgcEnhancementHandle | null>(null);
   const isGgcHero = asset.entity_id === "zone_horizon_ggc";
+  const pendingClickTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pendingClickTimerRef.current !== null) {
+        window.clearTimeout(pendingClickTimerRef.current);
+        pendingClickTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Enqueue asset through the shared priority queue + frame-spliced mount scheduler
   useEffect(() => {
@@ -311,20 +360,24 @@ export function WorldModelNode({
     onEmbeddedPlacements,
   ]);
 
-  // Clear hover immediately if the hovered placement is no longer server-inspectable (e.g. revoked)
+  // Clear hover immediately if the hovered placement is no longer inspectable (e.g. revoked)
   useEffect(() => {
     if (hoveredPlacementId && !inspectablePlacementIds.has(hoveredPlacementId)) {
       setHoveredPlacementId(null);
+      onHoverItemChange?.(null);
     }
-  }, [hoveredPlacementId, inspectablePlacementIds]);
+  }, [hoveredPlacementId, inspectablePlacementIds, onHoverItemChange]);
 
-  // Highlight ONLY server-approved inspectable items (cloning materials lazily only for those meshes)
+  // Crisp yellow outline (`노란색 테두리`) + subtle warm emissive lift on hovered/selected inspectable items
   useEffect(() => {
     if (!clonedScene) return;
     if (asset.tier !== "tier_1" && asset.tier !== "tier_2") return;
     const saved = originalEmissivesRef.current;
+    const hoveredMeshes: Mesh[] = [];
+    const selectedMeshes: Mesh[] = [];
 
     clonedScene.traverse((node) => {
+      if (isOutlineOverlayObject(node)) return;
       const mesh = node as Mesh;
       if (!mesh.isMesh || !mesh.material) return;
       const itemPid = findItemAncestorPlacementId(mesh);
@@ -335,6 +388,12 @@ export function WorldModelNode({
         isInspectable && selectedPlacementId !== null && itemPid === selectedPlacementId;
       const isHovered =
         isInspectable && hoveredPlacementId !== null && itemPid === hoveredPlacementId;
+
+      if (isSelected) {
+        selectedMeshes.push(mesh);
+      } else if (isHovered) {
+        hoveredMeshes.push(mesh);
+      }
 
       // Only clone materials on meshes that are actually highlighted or previously modified
       if ((isSelected || isHovered) && !clonedMaterialsRef.current.has(mesh)) {
@@ -359,17 +418,32 @@ export function WorldModelNode({
         }
         const orig = saved.get(mat)!;
         if (isSelected) {
-          std.emissive.set("#d9a24c");
-          std.emissiveIntensity = 0.42;
+          std.emissive.set("#ffd24c");
+          std.emissiveIntensity = 0.28;
         } else if (isHovered) {
-          std.emissive.set("#e7c47a");
-          std.emissiveIntensity = 0.24;
+          std.emissive.set("#ffe169");
+          std.emissiveIntensity = 0.2;
         } else {
           std.emissive.copy(orig.color);
           std.emissiveIntensity = orig.intensity;
         }
       }
     });
+
+    const handles = [
+      hoveredMeshes.length > 0
+        ? attachYellowOutlineToMeshes(hoveredMeshes, "hover")
+        : null,
+      selectedMeshes.length > 0
+        ? attachYellowOutlineToMeshes(selectedMeshes, "selected")
+        : null,
+    ];
+
+    return () => {
+      for (const handle of handles) {
+        handle?.dispose();
+      }
+    };
   }, [
     asset.tier,
     clonedScene,
@@ -399,8 +473,55 @@ export function WorldModelNode({
     if (!isInteractiveBuilding) return;
     if (event.delta > 6) return;
 
+    // Never open modals or teleport while in double-click free-look mode or during a double-click gesture.
+    if (
+      isFreeLookActiveRef?.current ||
+      (typeof document !== "undefined" && document.pointerLockElement !== null)
+    ) {
+      return;
+    }
+    if (event.nativeEvent.detail >= 2) {
+      if (pendingClickTimerRef.current !== null) {
+        window.clearTimeout(pendingClickTimerRef.current);
+        pendingClickTimerRef.current = null;
+      }
+      return;
+    }
+
     const clickedObj = event.object as Object3D;
     const itemPid = findItemAncestorPlacementId(clickedObj);
+
+    const runAction = () => {
+      pendingClickTimerRef.current = null;
+      if (
+        isFreeLookActiveRef?.current ||
+        (typeof document !== "undefined" && document.pointerLockElement !== null)
+      ) {
+        return;
+      }
+      if (itemPid) {
+        const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
+        if (resolved && resolved.entity_id.startsWith("item_")) {
+          onSelectItem({
+            ...resolved,
+            placement_id: itemPid,
+            place_id: resolved.place_id ?? asset.entity_id,
+          });
+        }
+        return;
+      }
+
+      const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
+      if (resolved && resolved.entity_id === asset.entity_id) {
+        if (asset.enterable) {
+          if (activePlaceId !== asset.entity_id) {
+            onEnterPlace(asset);
+          }
+        } else {
+          onFocusExterior(asset);
+        }
+      }
+    };
 
     if (itemPid) {
       // Strictly gate item selection by server-approved inspectable set (never GLB extras.interactive alone!).
@@ -408,40 +529,46 @@ export function WorldModelNode({
       if (!inspectablePlacementIds.has(itemPid)) {
         return;
       }
+      event.stopPropagation();
+    } else {
       const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
-      if (resolved && resolved.entity_id.startsWith("item_")) {
-        event.stopPropagation();
-        onSelectItem({
-          ...resolved,
-          placement_id: itemPid,
-          place_id: resolved.place_id ?? asset.entity_id,
-        });
+      if (!resolved || resolved.entity_id !== asset.entity_id) {
+        return;
       }
-      return;
+      event.stopPropagation();
     }
 
-    const resolved = resolveGlbNodeSelection(clickedObj as unknown as NodeLike);
-    if (resolved && resolved.entity_id === asset.entity_id) {
-      event.stopPropagation();
-      if (asset.enterable) {
-        if (activePlaceId !== asset.entity_id) {
-          onEnterPlace(asset);
-        }
-      } else {
-        onFocusExterior(asset);
-      }
+    if (pendingClickTimerRef.current !== null) {
+      window.clearTimeout(pendingClickTimerRef.current);
     }
+    pendingClickTimerRef.current = window.setTimeout(runAction, 210);
   };
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     if (!isInteractiveBuilding) return;
-    const itemPid = findItemAncestorPlacementId(event.object as Object3D);
-    if (itemPid) {
-      if (inspectablePlacementIds.has(itemPid)) {
+    if (isFreeLookActiveRef?.current) return;
+    const itemInfo = findItemAncestorInfo(event.object as Object3D);
+    if (itemInfo) {
+      if (inspectablePlacementIds.has(itemInfo.placement_id)) {
         event.stopPropagation();
-        setHoveredPlacementId(itemPid);
+        setHoveredPlacementId(itemInfo.placement_id);
+        onHoverItemChange?.({
+          entity_id: itemInfo.entity_id,
+          placement_id: itemInfo.placement_id,
+          label_ko:
+            itemInfo.title_ko ??
+            getArchiveItemLabel(itemInfo.entity_id) ??
+            itemInfo.entity_id,
+        });
+      } else if (hoveredPlacementId) {
+        setHoveredPlacementId(null);
+        onHoverItemChange?.(null);
       }
       return;
+    }
+    if (hoveredPlacementId) {
+      setHoveredPlacementId(null);
+      onHoverItemChange?.(null);
     }
     if (
       (asset.enterable && activePlaceId !== asset.entity_id) ||
@@ -454,6 +581,7 @@ export function WorldModelNode({
   const handlePointerOut = () => {
     if (!isInteractiveBuilding) return;
     setHoveredPlacementId(null);
+    onHoverItemChange?.(null);
     document.body.style.cursor = "auto";
   };
 

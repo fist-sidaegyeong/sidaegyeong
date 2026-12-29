@@ -83,13 +83,21 @@ export interface ResolvedGlbSelection {
 function readNodeExtras(node: NodeLike): Partial<GlbNodeExtras> | null {
   const raw = node.extras ?? node.userData;
   if (!raw || typeof raw !== "object") return null;
-  if (typeof raw.entity_id !== "string" || !isValidCanonicalId(raw.entity_id)) {
+  const candidateEntityId =
+    typeof raw.entity_id === "string" && isValidCanonicalId(raw.entity_id)
+      ? raw.entity_id
+      : typeof raw.id === "string" && isValidCanonicalId(raw.id)
+        ? raw.id
+        : null;
+  if (!candidateEntityId) {
     return null;
   }
   return {
-    entity_id: raw.entity_id,
+    entity_id: candidateEntityId,
     placement_id:
-      typeof raw.placement_id === "string" ? raw.placement_id : raw.entity_id,
+      typeof raw.placement_id === "string" && raw.placement_id.trim()
+        ? raw.placement_id.trim()
+        : candidateEntityId,
     place_id: typeof raw.place_id === "string" ? raw.place_id : null,
     era_variant:
       typeof raw.era_variant === "string" ? raw.era_variant : undefined,

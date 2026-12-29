@@ -302,7 +302,76 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.world-quickbar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.46rem 0.78rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 250, 240, 0.22);
+  background: rgba(20, 18, 15, 0.84);
+  color: rgba(242, 232, 214, 0.84);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.world-quickbar-toggle-btn:hover {
+  border-color: rgba(201, 151, 76, 0.65);
+  background: rgba(30, 26, 21, 0.94);
+  color: #fffaf0;
+}
+
+.world-quickbar-toggle-btn--collapsed {
+  border-color: rgba(201, 151, 76, 0.38);
+  color: #f0d7a2;
+  padding: 0.44rem 0.85rem;
+}
+
+.world-hover-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 4.9rem;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
   gap: 0.55rem;
+  padding: 0.44rem 0.95rem;
+  border-radius: 9999px;
+  background: rgba(18, 15, 11, 0.9);
+  border: 1.5px solid rgba(255, 216, 77, 0.85);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.48),
+    0 0 18px rgba(255, 216, 77, 0.22);
+  color: #fff8e1;
+  font-size: 0.82rem;
+  font-weight: 600;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.world-hover-badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ffd84d;
+  box-shadow: 0 0 8px rgba(255, 216, 77, 0.9);
+  flex-shrink: 0;
+}
+
+.world-hover-badge-sub {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: rgba(255, 232, 166, 0.84);
 }
 
 .world-quickmenu-anchor {
@@ -1495,4 +1564,28 @@
       -webkit-backdrop-filter: blur(0px);
     }
   }
+}
+
+/* --------------------------------------------------------------------------
+   Double-Click Mouse-Follow Free-Look Reticle & Active Guidance Pill
+   -------------------------------------------------------------------------- */
+.world-freelook-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: rgba(255, 245, 214, 0.88);
+  border: 1.5px solid rgba(18, 16, 14, 0.72);
+  box-shadow: 0 0 0 3px rgba(242, 202, 114, 0.22);
+  pointer-events: none;
+  z-index: 16;
+}
+
+.world-hint-pill--freelook {
+  border-color: rgba(242, 202, 114, 0.72);
+  background: rgba(24, 21, 16, 0.9);
+  color: #fef3d3;
 }
