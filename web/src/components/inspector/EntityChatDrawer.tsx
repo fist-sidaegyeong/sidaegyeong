@@ -21,21 +21,41 @@ interface ChatTurn {
   response?: ChatResponse;
   savedQa?: CuratedQaItem;
   error?: string;
+  errorKind?: "timeout" | "network" | "server" | "forbidden";
   retryQuestion?: string;
 }
 
+const CHAT_REQUEST_TIMEOUT_MS = 25_000;
+
 const LIVE_SAMPLE_QUESTIONS = [
-  "이 책은 언제 나왔어?",
-  "이 책방에서 실제로 팔았나요?",
+  "이 책은 누가 썼고, 당시 이 책방에 진열하거나 팔았나요?",
+  "정확히 며칠에 나왔나요?",
 ] as const;
 
 function badgeLabel(badge: UiBadge): string {
   return badge === "sidaegyeong_insight" ? "시대경 Insight" : "Gemini TMI";
 }
 
-function statusReasonLabel(reason?: ChatStatusReason): string | null {
+function formatCitationBasisTag(cit: CitationRecord): string | null {
+  if (cit.evidence_basis === "biblio_field") return "서지 근거";
+  if (cit.evidence_basis === "chunk_excerpt") return "본문 발췌";
+  if (cit.evidence_basis === "direct_primary") return "1차 사료";
+  return null;
+}
+
+function statusReasonLabel(
+  reason?: ChatStatusReason,
+  response?: ChatResponse,
+): string | null {
   switch (reason) {
     case "grounded":
+      if (
+        response?.evidence_basis === "biblio_field" ||
+        (response?.approved_chunks_used === 0 &&
+          (response?.archive_answer.length ?? 0) > 0)
+      ) {
+        return "서지 근거 확인 (승인 청크 0건 · 구조화 서지 기록 사용)";
+      }
       return "사료 근거 확인";
     case "uningested_data":
       return "연결 사료 준비 중";
@@ -72,31 +92,35 @@ function SegmentBlock({
       <p>{segment.text}</p>
       {segment.citations.length > 0 && (
         <div className="hanji-chat-cit-bar">
-          {segment.citations.map((cit, idx) => (
-            <React.Fragment key={cit.source_id}>
-              <button
-                type="button"
-                className="hanji-cit-jump-btn"
-                data-source-id={cit.source_id}
-                onClick={() => onInspectCitation(cit)}
-                title={`${cit.archive_name} 사료 면에서 보기`}
-              >
-                [{idx + 1}] {cit.archive_name}
-                {cit.title ? ` · ${cit.title}` : ""} 보기
-              </button>
-              {cit.locator.url && (
-                <a
-                  href={cit.locator.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hanji-archive-link"
-                  style={{ alignSelf: "center" }}
+          {segment.citations.map((cit, idx) => {
+            const basisTag = formatCitationBasisTag(cit);
+            return (
+              <React.Fragment key={`${cit.source_id}::${cit.claim_id ?? idx}`}>
+                <button
+                  type="button"
+                  className="hanji-cit-jump-btn"
+                  data-source-id={cit.source_id}
+                  onClick={() => onInspectCitation(cit)}
+                  title={`${cit.archive_name} 사료 면에서 보기`}
                 >
-                  원문 ↗
-                </a>
-              )}
-            </React.Fragment>
-          ))}
+                  [{idx + 1}] {cit.archive_name}
+                  {basisTag ? ` (${basisTag})` : ""}
+                  {cit.title ? ` · ${cit.title}` : ""} 보기
+                </button>
+                {cit.locator.url && (
+                  <a
+                    href={cit.locator.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hanji-archive-link"
+                    style={{ alignSelf: "center" }}
+                  >
+                    원문 ↗
+                  </a>
+                )}
+              </React.Fragment>
+            );
+          })}
         </div>
       )}
     </div>
@@ -223,9 +247,14 @@ export function EntityChatDrawer({
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      let timedOut = false;
+      const timeoutTimer = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, CHAT_REQUEST_TIMEOUT_MS);
 
       const isStaleTarget = () =>
-        controller.signal.aborted ||
+        (!timedOut && controller.signal.aborted) ||
         reqId !== requestIdRef.current ||
         activeSelectionRef.current.entity_id !== reqEntityId ||
         activeSelectionRef.current.placement_id !== reqPlacementId;
@@ -269,6 +298,7 @@ export function EntityChatDrawer({
             history,
           }),
         });
+        window.clearTimeout(timeoutTimer);
 
         if (isStaleTarget()) return;
 
@@ -294,6 +324,8 @@ export function EntityChatDrawer({
         } | null;
         if (isStaleTarget()) return;
 
+        const errorKind: ChatTurn["errorKind"] =
+          res.status === 403 ? "forbidden" : "server";
         const errorText =
           res.status === 403
             ? "승인 대기 중이거나 철회되어 답변할 수 없는 사료입니다."
@@ -310,10 +342,12 @@ export function EntityChatDrawer({
             id: `a_${Date.now()}_${reqId}`,
             role: "assistant",
             error: errorText,
+            errorKind,
             retryQuestion: res.status === 403 ? undefined : question,
           },
         ]);
       } catch {
+        window.clearTimeout(timeoutTimer);
         if (isStaleTarget()) return;
         onDraftChange(question);
         setTurns((prev) => [
@@ -321,11 +355,15 @@ export function EntityChatDrawer({
           {
             id: `a_${Date.now()}_${reqId}`,
             role: "assistant",
-            error: "네트워크 오류로 응답을 받지 못했습니다.",
+            errorKind: timedOut ? "timeout" : "network",
+            error: timedOut
+              ? "응답 시간이 길어지고 있습니다. 같은 질문을 다시 시도하거나 아래 검수된 안내 질문을 바로 보실 수 있습니다."
+              : "네트워크 연결 오류로 응답을 받지 못했습니다.",
             retryQuestion: question,
           },
         ]);
       } finally {
+        window.clearTimeout(timeoutTimer);
         if (reqId === requestIdRef.current) {
           inFlightRef.current = false;
           setLoading(false);
@@ -423,11 +461,18 @@ export function EntityChatDrawer({
               key={turn.id}
               className="hanji-chat-turn hanji-chat-turn--assistant"
               data-mode="error"
+              data-error-kind={turn.errorKind ?? "network"}
             >
-              <span className="hanji-stamp hanji-stamp--neutral">안내</span>
+              <span className="hanji-stamp hanji-stamp--neutral">
+                {turn.errorKind === "timeout"
+                  ? "응답 지연"
+                  : turn.errorKind === "network"
+                    ? "네트워크 오류"
+                    : "안내"}
+              </span>
               <p>{turn.error}</p>
-              {turn.retryQuestion && (
-                <div>
+              <div className="hanji-chat-meta" style={{ borderTop: "none", paddingTop: 0 }}>
+                {turn.retryQuestion && (
                   <button
                     type="button"
                     className="hanji-inline-btn"
@@ -440,8 +485,18 @@ export function EntityChatDrawer({
                   >
                     같은 질문 다시 시도
                   </button>
-                </div>
-              )}
+                )}
+                {recommendedQa.length > 0 && (
+                  <button
+                    type="button"
+                    className="hanji-inline-btn hanji-inline-btn--accent"
+                    disabled={loading}
+                    onClick={() => showSavedRecommendedQa(recommendedQa[0])}
+                  >
+                    검수된 안내 보기
+                  </button>
+                )}
+              </div>
             </div>
           ) : turn.response ? (
             <div
@@ -450,6 +505,10 @@ export function EntityChatDrawer({
               data-mode={turn.response.mode}
               data-llm-called={String(turn.response.llm_called)}
               data-status-reason={turn.response.status_reason ?? ""}
+              data-evidence-basis={turn.response.evidence_basis ?? ""}
+              data-approved-chunks-used={String(
+                turn.response.approved_chunks_used ?? 0,
+              )}
               data-retrieval-scope={turn.response.retrieval_scope ?? "direct"}
               data-rejected-citations={String(
                 turn.response.rejected_citations_count,
@@ -458,9 +517,9 @@ export function EntityChatDrawer({
                 turn.response.excluded_irrelevant_sources?.length ?? 0,
               )}
             >
-              {statusReasonLabel(turn.response.status_reason) && (
+              {statusReasonLabel(turn.response.status_reason, turn.response) && (
                 <div className="hanji-chat-status">
-                  {statusReasonLabel(turn.response.status_reason)}
+                  {statusReasonLabel(turn.response.status_reason, turn.response)}
                   {turn.response.retrieval_scope === "era_expanded"
                     ? " · 1926년 경성 전체 사료로 확장"
                     : ""}

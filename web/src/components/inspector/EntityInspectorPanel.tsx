@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type {
   CitationRecord,
   EntityCardResponse,
+  EntityFactRecord,
+  EntityRelationRecord,
+  EvidenceBasis,
   PublicMediaRecord,
 } from "../../types/sidaegyeong.ts";
 import type { SelectedWorldObject } from "../world/world-types.ts";
@@ -25,26 +28,158 @@ interface EntityInspectorPanelProps {
   onRevoked?: (placementId: string) => void;
 }
 
-function formatRelationPredicate(predicate: string): string {
-  switch (predicate) {
-    case "authored_by":
-      return "저자";
-    case "published_by":
-      return "발행처";
-    case "located_in":
-      return "소재지";
-    case "related_to":
-      return "관련";
+interface CitationDisplayItem {
+  key: string;
+  index: number;
+  citation: CitationRecord;
+  claimId: string | null;
+  claimLabel: string | null;
+}
+
+function buildCitationKey(cit: CitationRecord): string {
+  return [
+    cit.source_id,
+    cit.claim_id ?? "",
+    cit.evidence_id ?? "",
+    cit.locator.field ?? "",
+    cit.locator.page ?? "",
+  ].join("::");
+}
+
+function formatEvidenceBasisLabel(basis?: EvidenceBasis): string {
+  switch (basis) {
+    case "biblio_field":
+      return "서지 근거";
+    case "chunk_excerpt":
+      return "본문 발췌";
+    case "direct_primary":
+      return "1차 사료";
     default:
-      return predicate;
+      return "공개 사료";
   }
+}
+
+function formatRelationDisplay(
+  rel: EntityRelationRecord,
+  currentLabelKo: string,
+): {
+  actorLabel: string;
+  verbKo: string;
+  targetLabel: string;
+  roleTag: string;
+  isExhibitionOnly: boolean;
+} {
+  const subj =
+    rel.subject_label_ko ??
+    (rel.direction === "outgoing" ? currentLabelKo : rel.related_label_ko);
+  const obj =
+    rel.object_label_ko ??
+    (rel.direction === "outgoing" ? rel.related_label_ko : currentLabelKo);
+
+  switch (rel.predicate) {
+    case "created":
+      return {
+        actorLabel: subj,
+        verbKo: "지음",
+        targetLabel: obj,
+        roleTag: "저자 관계",
+        isExhibitionOnly: false,
+      };
+    case "authored_by":
+      return {
+        actorLabel: obj,
+        verbKo: "지음",
+        targetLabel: subj,
+        roleTag: "저자 관계",
+        isExhibitionOnly: false,
+      };
+    case "published_by":
+      return {
+        actorLabel: obj,
+        verbKo: "발행",
+        targetLabel: subj,
+        roleTag: "발행 관계",
+        isExhibitionOnly: false,
+      };
+    case "displayed_in":
+      return {
+        actorLabel: subj,
+        verbKo: "현재 전시 위치",
+        targetLabel: obj,
+        roleTag: "전시 배치 · 판매 사료 아님",
+        isExhibitionOnly: true,
+      };
+    case "sold_at_place":
+      return {
+        actorLabel: subj,
+        verbKo: "판매 기록",
+        targetLabel: obj,
+        roleTag: "판매 사료",
+        isExhibitionOnly: false,
+      };
+    case "located_in":
+    case "located_at":
+      return {
+        actorLabel: subj,
+        verbKo: "위치",
+        targetLabel: obj,
+        roleTag: "장소 관계",
+        isExhibitionOnly: false,
+      };
+    case "opposite_of":
+      return {
+        actorLabel: subj,
+        verbKo: "맞은편",
+        targetLabel: obj,
+        roleTag: "거리 관계",
+        isExhibitionOnly: false,
+      };
+    case "part_of":
+      return {
+        actorLabel: subj,
+        verbKo: "속함",
+        targetLabel: obj,
+        roleTag: "소속 관계",
+        isExhibitionOnly: false,
+      };
+    default:
+      return {
+        actorLabel: subj,
+        verbKo: "관련",
+        targetLabel: obj,
+        roleTag: "연결 관계",
+        isExhibitionOnly: false,
+      };
+  }
+}
+
+function extractAuthorNameFromFact(fact: EntityFactRecord): string | null {
+  for (const cit of fact.citations) {
+    const excerpt = cit.excerpt_public?.trim() ?? "";
+    const excerptMatch = /(?:작가|저자|지은이)\s*[:：]\s*([^,;\n]+)/.exec(excerpt);
+    if (excerptMatch?.[1]?.trim()) {
+      const cleaned = excerptMatch[1]
+        .trim()
+        .replace(/\s*\([^)]*\)\s*$/, "")
+        .trim();
+      if (cleaned) return cleaned;
+    }
+  }
+  const stmtMatch =
+    /(?:저자|지은이|작가)(?:는|은)\s*([^\s.,(]+(?:\([^)]+\))?)/.exec(
+      fact.statement_ko,
+    );
+  if (stmtMatch?.[1]?.trim()) {
+    return stmtMatch[1].trim().replace(/(?:이다|입니다|임)$/, "");
+  }
+  return null;
 }
 
 function formatClaimTypeKo(claimType: string): string {
   switch (claimType) {
     case "author":
     case "author_biblio":
-      return "저자";
+      return "지은이";
     case "publication_date":
     case "published_at":
       return "발행";
@@ -60,7 +195,7 @@ function formatClaimTypeKo(claimType: string): string {
 }
 
 function formatPlacementLocationKo(placementId: string): string {
-  if (placementId === "item_book_nim__i_01") return "책방 중앙 평대 진열본";
+  if (placementId === "item_book_nim__i_01") return "책방 중앙 평대";
   if (placementId === "item_book_nim__i_02") return "책방 서가 진열본";
   const suffixMatch = /__i_(\d+)$/.exec(placementId);
   if (suffixMatch) {
@@ -173,27 +308,34 @@ export function EntityInspectorPanel({
     {},
   );
   const [openQaId, setOpenQaId] = useState<string | null>(null);
+  const [expandedRelationId, setExpandedRelationId] = useState<string | null>(
+    null,
+  );
 
   const [chatDraft, setChatDraft] = useState("");
   const [pendingSubmission, setPendingSubmission] = useState<{
     id: number;
     question: string;
   } | null>(null);
-  const [highlightedSourceId, setHighlightedSourceId] = useState<string | null>(
-    null,
-  );
+  const [highlightedCitationKey, setHighlightedCitationKey] = useState<
+    string | null
+  >(null);
   const [extraCitations, setExtraCitations] = useState<CitationRecord[]>([]);
-  const [returnToChatAvailable, setReturnToChatAvailable] = useState(false);
+  const [returnFromSourcesTab, setReturnFromSourcesTab] =
+    useState<BookTabId | null>(null);
 
   const requestIdRef = useRef(0);
   const submitSeqRef = useRef(0);
   const overviewComposingRef = useRef(false);
+  const overviewScrollRef = useRef<HTMLDivElement | null>(null);
+  const relationsScrollRef = useRef<HTMLDivElement | null>(null);
+  const savedTabScrollRef = useRef<Partial<Record<BookTabId, number>>>({});
   const chatScrollTopRef = useRef<number | null>(null);
   const sourceItemRefs = useRef<Record<string, HTMLElement | null>>({});
 
   // Directional page-turn tab switch (rapid clicks settle cleanly on latest tab)
   const switchTab = useCallback(
-    (nextTab: BookTabId, options?: { fromChatCitation?: boolean }) => {
+    (nextTab: BookTabId, options?: { fromCitationJump?: boolean }) => {
       setActiveTab((prev) => {
         if (prev === nextTab) return prev;
         const prevIdx = BOOK_TABS.findIndex((t) => t.id === prev);
@@ -202,26 +344,80 @@ export function EntityInspectorPanel({
         setTurnSeq((n) => n + 1);
         return nextTab;
       });
-      if (!options?.fromChatCitation && nextTab !== "sources") {
-        setReturnToChatAvailable(false);
+      if (!options?.fromCitationJump && nextTab !== "sources") {
+        setReturnFromSourcesTab(null);
       }
     },
     [],
   );
 
-  // Escape closes lightbox first, then lets WorldShell close the book.
+  // Restore scroll position when returning to Overview or Relations from Sources
+  useEffect(() => {
+    if (activeTab === "overview" && savedTabScrollRef.current.overview !== undefined) {
+      const top = savedTabScrollRef.current.overview;
+      delete savedTabScrollRef.current.overview;
+      requestAnimationFrame(() => {
+        if (overviewScrollRef.current) {
+          overviewScrollRef.current.scrollTop = top;
+        }
+      });
+    } else if (
+      activeTab === "relations" &&
+      savedTabScrollRef.current.relations !== undefined
+    ) {
+      const top = savedTabScrollRef.current.relations;
+      delete savedTabScrollRef.current.relations;
+      requestAnimationFrame(() => {
+        if (relationsScrollRef.current) {
+          relationsScrollRef.current.scrollTop = top;
+        }
+      });
+    }
+  }, [activeTab]);
+
+  // Step-by-step Escape: Lightbox -> Detail (expanded relation / open Q&A / citation source view) -> Close Book
   useEffect(() => {
     if (!selected) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       if (lightboxMedia) {
-        e.stopPropagation();
+        e.preventDefault();
+        e.stopImmediatePropagation();
         setLightboxMedia(null);
+        return;
+      }
+      if (activeTab === "sources" && returnFromSourcesTab) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const target = returnFromSourcesTab;
+        setReturnFromSourcesTab(null);
+        switchTab(target);
+        return;
+      }
+      if (activeTab === "relations" && expandedRelationId) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setExpandedRelationId(null);
+        return;
+      }
+      if (activeTab === "overview" && openQaId) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setOpenQaId(null);
+        return;
       }
     }
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [selected, lightboxMedia]);
+  }, [
+    selected,
+    lightboxMedia,
+    activeTab,
+    returnFromSourcesTab,
+    expandedRelationId,
+    openQaId,
+    switchTab,
+  ]);
 
   // Load real entity card from GET /api/entities/[id] whenever selection changes
   useEffect(() => {
@@ -234,11 +430,13 @@ export function EntityInspectorPanel({
       setFailedMediaIds({});
       setActiveMediaIndex(0);
       setOpenQaId(null);
+      setExpandedRelationId(null);
       setChatDraft("");
       setPendingSubmission(null);
-      setHighlightedSourceId(null);
+      setHighlightedCitationKey(null);
       setExtraCitations([]);
-      setReturnToChatAvailable(false);
+      setReturnFromSourcesTab(null);
+      savedTabScrollRef.current = {};
       chatScrollTopRef.current = null;
       return;
     }
@@ -255,11 +453,13 @@ export function EntityInspectorPanel({
     setFailedMediaIds({});
     setActiveMediaIndex(0);
     setOpenQaId(null);
+    setExpandedRelationId(null);
     setChatDraft("");
     setPendingSubmission(null);
-    setHighlightedSourceId(null);
+    setHighlightedCitationKey(null);
     setExtraCitations([]);
-    setReturnToChatAvailable(false);
+    setReturnFromSourcesTab(null);
+    savedTabScrollRef.current = {};
     chatScrollTopRef.current = null;
 
     async function loadCard(target: SelectedWorldObject) {
@@ -323,62 +523,129 @@ export function EntityInspectorPanel({
     };
   }, [selected, retryNonce, onRevoked]);
 
-  const allCitations = useMemo<CitationRecord[]>(() => {
+  // Preserve per-claim citation items so multiple claims backed by one archive record remain distinct.
+  const citationItems = useMemo<CitationDisplayItem[]>(() => {
     if (!card) return [];
     const seen = new Set<string>();
-    const list: CitationRecord[] = [];
+    const list: CitationDisplayItem[] = [];
+    const pushCit = (
+      cit: CitationRecord,
+      claimId: string | null,
+      claimLabel: string | null,
+    ) => {
+      const normalized: CitationRecord =
+        claimId && !cit.claim_id ? { ...cit, claim_id: claimId } : cit;
+      const key = buildCitationKey(normalized);
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push({
+        key,
+        index: list.length + 1,
+        citation: normalized,
+        claimId: normalized.claim_id ?? claimId,
+        claimLabel,
+      });
+    };
+
     for (const fact of card.facts) {
       for (const cit of fact.citations) {
-        if (!seen.has(cit.source_id)) {
-          seen.add(cit.source_id);
-          list.push(cit);
-        }
+        pushCit(cit, fact.claim_id, formatClaimTypeKo(fact.claim_type));
+      }
+    }
+    for (const rel of card.relations ?? []) {
+      for (const cit of rel.citations ?? []) {
+        pushCit(cit, rel.claim_id ?? null, "관계 근거");
       }
     }
     for (const qa of card.recommended_qa ?? []) {
       for (const cit of qa.citations) {
-        if (!seen.has(cit.source_id)) {
-          seen.add(cit.source_id);
-          list.push(cit);
-        }
+        pushCit(cit, cit.claim_id ?? null, null);
       }
     }
     for (const cit of extraCitations) {
-      if (!seen.has(cit.source_id)) {
-        seen.add(cit.source_id);
-        list.push(cit);
-      }
+      pushCit(cit, cit.claim_id ?? null, null);
     }
     return list;
   }, [card, extraCitations]);
 
-  // Scroll highlighted citation into view when jumping from chat to Sources
+  const allCitations = useMemo(
+    () => citationItems.map((item) => item.citation),
+    [citationItems],
+  );
+
+  const findCitationNumber = useCallback(
+    (cit: CitationRecord): number => {
+      const key = buildCitationKey(cit);
+      const exact = citationItems.find((item) => item.key === key);
+      if (exact) return exact.index;
+      const bySource = citationItems.find(
+        (item) => item.citation.source_id === cit.source_id,
+      );
+      return bySource ? bySource.index : 1;
+    },
+    [citationItems],
+  );
+
+  // Scroll highlighted citation into view when jumping to Sources
   useEffect(() => {
-    if (activeTab !== "sources" || !highlightedSourceId) return;
-    const node = sourceItemRefs.current[highlightedSourceId];
+    if (activeTab !== "sources" || !highlightedCitationKey) return;
+    const node =
+      sourceItemRefs.current[highlightedCitationKey] ??
+      Object.entries(sourceItemRefs.current).find(([k]) =>
+        k.startsWith(highlightedCitationKey.split("::")[0] + "::"),
+      )?.[1];
     if (node) {
       node.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-  }, [activeTab, highlightedSourceId]);
+  }, [activeTab, highlightedCitationKey]);
 
-  const handleJumpToCitation = useCallback(
-    (citation: CitationRecord) => {
-      setExtraCitations((prev) =>
-        prev.some((c) => c.source_id === citation.source_id)
-          ? prev
-          : [...prev, citation],
+  const handleJumpToCitationFrom = useCallback(
+    (citation: CitationRecord, originTab: BookTabId) => {
+      if (originTab === "overview" && overviewScrollRef.current) {
+        savedTabScrollRef.current.overview = overviewScrollRef.current.scrollTop;
+      } else if (originTab === "relations" && relationsScrollRef.current) {
+        savedTabScrollRef.current.relations =
+          relationsScrollRef.current.scrollTop;
+      }
+
+      const targetKey = buildCitationKey(citation);
+      const existingByKey = citationItems.find((i) => i.key === targetKey);
+      const existingBySource = citationItems.find(
+        (i) => i.citation.source_id === citation.source_id,
       );
-      setHighlightedSourceId(citation.source_id);
-      setReturnToChatAvailable(true);
-      switchTab("sources", { fromChatCitation: true });
+      const resolvedKey =
+        existingByKey?.key ??
+        (!citation.claim_id && existingBySource
+          ? existingBySource.key
+          : targetKey);
+
+      if (!existingByKey && !(existingBySource && !citation.claim_id)) {
+        setExtraCitations((prev) =>
+          prev.some((c) => buildCitationKey(c) === targetKey)
+            ? prev
+            : [...prev, citation],
+        );
+      }
+
+      setHighlightedCitationKey(resolvedKey);
+      setReturnFromSourcesTab(originTab);
+      switchTab("sources", { fromCitationJump: true });
     },
-    [switchTab],
+    [citationItems, switchTab],
   );
 
-  const handleReturnToChat = useCallback(() => {
-    setReturnToChatAvailable(false);
-    switchTab("chat");
-  }, [switchTab]);
+  const handleJumpToCitationFromChat = useCallback(
+    (citation: CitationRecord) => {
+      handleJumpToCitationFrom(citation, "chat");
+    },
+    [handleJumpToCitationFrom],
+  );
+
+  const handleReturnFromSources = useCallback(() => {
+    const target = returnFromSourcesTab ?? "overview";
+    setReturnFromSourcesTab(null);
+    switchTab(target);
+  }, [returnFromSourcesTab, switchTab]);
 
   const handleOverviewAskSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -426,8 +693,17 @@ export function EntityInspectorPanel({
         ),
     ),
   );
-  const relationCount = card?.relations?.length ?? 0;
-  const citationCount = allCitations.length;
+  const exposableRelations = card?.relations ?? [];
+  const relationCount = exposableRelations.length;
+  const citationCount = citationItems.length;
+  const authorFact = card?.facts.find(
+    (f) => f.claim_type === "author" || f.claim_type === "author_biblio",
+  );
+  const authorNameKo = authorFact ? extractAuthorNameFromFact(authorFact) : null;
+  const authorPrimaryCitation = authorFact?.citations[0] ?? null;
+  const authorCitationIndex = authorPrimaryCitation
+    ? findCitationNumber(authorPrimaryCitation)
+    : null;
   const isTabDisabled = (id: BookTabId) =>
     id !== "overview" && status !== "live";
 
@@ -589,7 +865,7 @@ export function EntityInspectorPanel({
                   isActiveTab={activeTab === "chat"}
                   pendingSubmission={pendingSubmission}
                   onPendingSubmissionConsumed={handlePendingSubmissionConsumed}
-                  onJumpToCitation={handleJumpToCitation}
+                  onJumpToCitation={handleJumpToCitationFromChat}
                   savedScrollTopRef={chatScrollTopRef}
                 />
               </div>
@@ -600,7 +876,7 @@ export function EntityInspectorPanel({
               className={`hanji-tab-pane ${activeTab === "overview" || status !== "live" ? "" : "is-hidden"}`}
               aria-hidden={activeTab !== "overview" && status === "live"}
             >
-              <div className="hanji-scroll-body">
+              <div ref={overviewScrollRef} className="hanji-scroll-body">
                 <div className="hanji-title-block">
                   <div className="hanji-title-row">
                     <h2 className="hanji-title">{displayTitle.main}</h2>
@@ -611,13 +887,13 @@ export function EntityInspectorPanel({
                     )}
                   </div>
                   <div className="hanji-subtitle-meta">
-                    <span>{placeNameKo}</span>
+                    <span>현재 전시 위치 · {placementLocationKo}</span>
                     <span>·</span>
-                    <span>{placementLocationKo}</span>
+                    <span>{placeNameKo}</span>
                     {card && verifiedSourceYear && (
                       <>
                         <span>·</span>
-                        <span>소장 서지 {verifiedSourceYear}년</span>
+                        <span>확인 연도 {verifiedSourceYear}년</span>
                       </>
                     )}
                   </div>
@@ -672,14 +948,38 @@ export function EntityInspectorPanel({
 
                 {status === "live" && card && (
                   <>
+                    {/* Structured verified author pill right at the top when confirmed */}
+                    {authorNameKo && authorPrimaryCitation && (
+                      <div className="hanji-author-highlight">
+                        <span className="hanji-author-label">지은이</span>
+                        <strong className="hanji-author-name">
+                          {authorNameKo}
+                        </strong>
+                        <button
+                          type="button"
+                          className="hanji-cit-inline-ref"
+                          data-source-id={authorPrimaryCitation.source_id}
+                          onClick={() =>
+                            handleJumpToCitationFrom(
+                              authorPrimaryCitation,
+                              "overview",
+                            )
+                          }
+                          aria-label={`지은이 ${authorNameKo} 근거 사료 [${authorCitationIndex ?? 1}] 보기`}
+                        >
+                          [{authorCitationIndex ?? 1}]
+                        </button>
+                      </div>
+                    )}
+
                     {/* Curated Overview Summary & Verified Historical Facts */}
                     <div className="hanji-editorial-block">
                       {card.summary_ko && (
                         <div className="hanji-summary-group">
                           <div className="hanji-section-eyebrow">
                             <span>전시 개요</span>
-                            {card.era_valid_from && (
-                              <span>기준 시점 {card.era_valid_from} 이후</span>
+                            {verifiedSourceYear && (
+                              <span>소장 서지 {verifiedSourceYear}년</span>
                             )}
                           </div>
                           <p className="hanji-lead-copy">{card.summary_ko}</p>
@@ -695,7 +995,24 @@ export function EntityInspectorPanel({
                               <span>{formatClaimTypeKo(fact.claim_type)}</span>
                             </div>
                             <p className="hanji-lead-copy">
-                              {fact.statement_ko}
+                              {fact.statement_ko}{" "}
+                              {fact.citations.map((cit) => {
+                                const num = findCitationNumber(cit);
+                                return (
+                                  <button
+                                    key={buildCitationKey(cit)}
+                                    type="button"
+                                    className="hanji-cit-inline-ref"
+                                    data-source-id={cit.source_id}
+                                    onClick={() =>
+                                      handleJumpToCitationFrom(cit, "overview")
+                                    }
+                                    title={`${cit.archive_name} 사료 근거 보기`}
+                                  >
+                                    [{num}]
+                                  </button>
+                                );
+                              })}
                             </p>
                           </div>
                         ))
@@ -707,23 +1024,26 @@ export function EntityInspectorPanel({
 
                       {verifiedSourceYear && !hasDirectPubDateFact && (
                         <div className="hanji-date-scope-note">
-                          <strong>시기 근거 범위</strong>
+                          <strong>확인된 시기 범위</strong>
                           <span>
                             {verifiedYearArchive ?? "연결된 소장처"} 서지 기록으로
                             확인된 범위는 <strong>{verifiedSourceYear}년</strong>까지이며,
-                            카드 개요에 적힌 월·일 표기는 별도 1차 발행일 사료
-                            연결을 기다리는 참고 정보입니다.
+                            정확한 발행 월·일은 별도 1차 발행 기록이 연결되지 않아
+                            표시하지 않습니다.
                           </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Exhibition / Placement Reason (distinct from historical record) */}
+                    {/* Exhibition / Placement Reason (explicitly separated from 1926 historical sale/display) */}
                     {card.curated_notes.length > 0 && (
                       <div className="hanji-curated-strip">
-                        <div>
+                        <div className="hanji-curated-head">
                           <span className="hanji-stamp hanji-stamp--curated">
-                            전시 연출 · 사료 기록 아님
+                            현재 전시 위치 · {placementLocationKo}
+                          </span>
+                          <span className="hanji-curated-distinction">
+                            전시 연출 (1926년 당시 판매 기록 아님)
                           </span>
                         </div>
                         {card.curated_notes.map((note, idx) => (
@@ -743,10 +1063,22 @@ export function EntityInspectorPanel({
                       >
                         <span className="hanji-link-row-left">
                           <RelationGraphIcon />
-                          <span>관련 인물</span>
+                          <span>
+                            {relationCount > 0
+                              ? "관련 인물 · 장소"
+                              : authorNameKo
+                                ? `관련 인물 · 지은이 ${authorNameKo}`
+                                : "관련 인물 · 장소"}
+                          </span>
                         </span>
                         <span className="hanji-link-row-right">
-                          <span>{relationCount}건</span>
+                          <span>
+                            {relationCount > 0
+                              ? `${relationCount}건`
+                              : authorNameKo
+                                ? "서지 확인"
+                                : "확인 중"}
+                          </span>
                           <span className="hanji-link-arrow" aria-hidden="true">
                             →
                           </span>
@@ -757,8 +1089,9 @@ export function EntityInspectorPanel({
                         type="button"
                         className="hanji-link-row"
                         onClick={() => {
-                          setHighlightedSourceId(null);
-                          switchTab("sources");
+                          setHighlightedCitationKey(null);
+                          setReturnFromSourcesTab("overview");
+                          switchTab("sources", { fromCitationJump: true });
                         }}
                       >
                         <span className="hanji-link-row-left">
@@ -802,7 +1135,29 @@ export function EntityInspectorPanel({
                                 </button>
                                 {isOpen && (
                                   <div className="hanji-qa-answer">
-                                    <p>{qa.answer_ko}</p>
+                                    <p>
+                                      {qa.answer_ko}{" "}
+                                      {qa.citations.map((cit) => {
+                                        const num = findCitationNumber(cit);
+                                        return (
+                                          <button
+                                            key={buildCitationKey(cit)}
+                                            type="button"
+                                            className="hanji-cit-inline-ref"
+                                            data-source-id={cit.source_id}
+                                            onClick={() =>
+                                              handleJumpToCitationFrom(
+                                                cit,
+                                                "overview",
+                                              )
+                                            }
+                                            title={`${cit.archive_name} 근거 사료 보기`}
+                                          >
+                                            [{num}]
+                                          </button>
+                                        );
+                                      })}
+                                    </p>
                                     <div>
                                       <button
                                         type="button"
@@ -883,15 +1238,26 @@ export function EntityInspectorPanel({
                 aria-hidden={activeTab !== "sources"}
               >
                 <div className="hanji-scroll-body">
-                  {returnToChatAvailable && (
+                  {returnFromSourcesTab && (
                     <div className="hanji-back-banner">
-                      <span>질문 답변에서 인용한 출처를 보고 있습니다.</span>
+                      <span>
+                        {returnFromSourcesTab === "chat"
+                          ? "질문 답변에서 인용한 출처를 보고 있습니다."
+                          : returnFromSourcesTab === "relations"
+                            ? "관계 항목에서 연결된 사료를 보고 있습니다."
+                            : "해설에서 연결된 사료를 보고 있습니다."}
+                      </span>
                       <button
                         type="button"
                         className="hanji-inline-btn hanji-inline-btn--accent"
-                        onClick={handleReturnToChat}
+                        onClick={handleReturnFromSources}
                       >
-                        ← 대화 위치로 돌아가기
+                        ←{" "}
+                        {returnFromSourcesTab === "chat"
+                          ? "질문으로 돌아가기"
+                          : returnFromSourcesTab === "relations"
+                            ? "관계로 돌아가기"
+                            : "해설로 돌아가기"}
                       </button>
                     </div>
                   )}
@@ -903,30 +1269,39 @@ export function EntityInspectorPanel({
                     <div className="hanji-subtitle-meta">
                       <span>{card.label_ko}</span>
                       <span>·</span>
-                      <span>승인 출처 {allCitations.length}건</span>
+                      <span>승인 근거 {citationItems.length}건</span>
                     </div>
                   </div>
 
-                  {allCitations.length > 0 ? (
+                  {citationItems.length > 0 ? (
                     <div>
-                      {allCitations.map((cit, index) => {
+                      {citationItems.map((item) => {
+                        const cit = item.citation;
                         const isHighlighted =
-                          highlightedSourceId === cit.source_id;
+                          highlightedCitationKey === item.key ||
+                          (highlightedCitationKey !== null &&
+                            !highlightedCitationKey.includes("::") &&
+                            highlightedCitationKey === cit.source_id);
                         return (
                           <article
-                            key={cit.source_id}
+                            key={item.key}
                             data-source-id={cit.source_id}
+                            data-claim-id={item.claimId ?? ""}
                             ref={(el) => {
-                              sourceItemRefs.current[cit.source_id] = el;
+                              sourceItemRefs.current[item.key] = el;
                             }}
                             className={`hanji-citation-entry ${isHighlighted ? "is-highlighted" : ""}`}
                           >
                             <div className="hanji-citation-head">
-                              <strong>
-                                [{index + 1}] {cit.archive_name}
+                              <strong className="hanji-citation-title">
+                                [{item.index}] {cit.archive_name}
                                 {cit.title ? ` — ${cit.title}` : ""}
                                 {cit.year_label ? ` (${cit.year_label}년)` : ""}
                               </strong>
+                              <span className="hanji-stamp hanji-stamp--neutral">
+                                {formatEvidenceBasisLabel(cit.evidence_basis)}
+                                {item.claimLabel ? ` · ${item.claimLabel}` : ""}
+                              </span>
                             </div>
                             {cit.excerpt_public && (
                               <blockquote className="hanji-quote">
@@ -938,6 +1313,12 @@ export function EntityInspectorPanel({
                                 {cit.credit_line}
                                 {cit.locator.field
                                   ? ` · 항목: ${cit.locator.field}`
+                                  : ""}
+                                {cit.locator.page !== undefined
+                                  ? ` · 면: ${cit.locator.page}`
+                                  : ""}
+                                {cit.locator.region
+                                  ? ` · 위치: ${cit.locator.region}`
                                   : ""}
                               </span>
                               {cit.locator.url && (
@@ -970,40 +1351,165 @@ export function EntityInspectorPanel({
                 className={`hanji-tab-pane ${activeTab === "relations" ? "" : "is-hidden"}`}
                 aria-hidden={activeTab !== "relations"}
               >
-                <div className="hanji-scroll-body">
+                <div ref={relationsScrollRef} className="hanji-scroll-body">
                   <div className="hanji-title-block">
                     <h2 className="hanji-title" style={{ fontSize: "clamp(24px, 2.3vw, 32px)" }}>
-                      관련 인물과 사건
+                      관련 인물 · 장소
                     </h2>
                     <div className="hanji-subtitle-meta">
                       <span>{card.label_ko}</span>
                       <span>·</span>
-                      <span>연결 관계 {relationCount}건</span>
+                      <span>공개 관계 {relationCount}건</span>
                     </div>
                   </div>
 
-                  {card.relations && card.relations.length > 0 ? (
+                  {exposableRelations.length > 0 ? (
                     <ul className="hanji-relation-list">
-                      {card.relations.map((rel) => (
-                        <li
-                          key={rel.relation_id}
-                          data-related-entity-id={rel.related_entity_id}
-                          className="hanji-relation-row"
-                        >
-                          <span className="hanji-stamp hanji-stamp--neutral">
-                            {formatRelationPredicate(rel.predicate)}
-                          </span>
-                          <strong>{rel.related_label_ko}</strong>
-                        </li>
-                      ))}
+                      {exposableRelations.map((rel) => {
+                        const fmt = formatRelationDisplay(rel, card.label_ko);
+                        const isExpanded =
+                          expandedRelationId === rel.relation_id;
+                        const relCitations = rel.citations ?? [];
+                        return (
+                          <li
+                            key={rel.relation_id}
+                            data-related-entity-id={rel.related_entity_id}
+                            data-predicate={rel.predicate}
+                            className="hanji-relation-row"
+                          >
+                            <div className="hanji-relation-main">
+                              <span
+                                className={`hanji-stamp ${
+                                  fmt.isExhibitionOnly
+                                    ? "hanji-stamp--curated"
+                                    : "hanji-stamp--insight"
+                                }`}
+                              >
+                                {fmt.roleTag}
+                              </span>
+                              <p className="hanji-relation-sentence">
+                                <strong>{fmt.actorLabel}</strong>
+                                <span
+                                  className="hanji-relation-arrow"
+                                  aria-hidden="true"
+                                >
+                                  →
+                                </span>
+                                <span className="hanji-relation-verb">
+                                  {fmt.verbKo}
+                                </span>
+                                <span
+                                  className="hanji-relation-arrow"
+                                  aria-hidden="true"
+                                >
+                                  →
+                                </span>
+                                <strong>{fmt.targetLabel}</strong>
+                              </p>
+                            </div>
+                            <div className="hanji-relation-actions">
+                              {relCitations.map((cit) => {
+                                const num = findCitationNumber(cit);
+                                return (
+                                  <button
+                                    key={buildCitationKey(cit)}
+                                    type="button"
+                                    className="hanji-cit-jump-btn"
+                                    data-source-id={cit.source_id}
+                                    onClick={() =>
+                                      handleJumpToCitationFrom(cit, "relations")
+                                    }
+                                  >
+                                    [{num}] 근거 사료 보기
+                                  </button>
+                                );
+                              })}
+                              {rel.related_summary_ko && (
+                                <button
+                                  type="button"
+                                  className="hanji-inline-btn"
+                                  aria-expanded={isExpanded}
+                                  onClick={() =>
+                                    setExpandedRelationId(
+                                      isExpanded ? null : rel.relation_id,
+                                    )
+                                  }
+                                >
+                                  {isExpanded
+                                    ? "설명 접기"
+                                    : `${rel.related_label_ko} 안내`}
+                                </button>
+                              )}
+                            </div>
+                            {isExpanded && rel.related_summary_ko && (
+                              <div className="hanji-relation-detail">
+                                <p>{rel.related_summary_ko}</p>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
-                    <div className="hanji-state-note">
-                      <strong>관련 인물·사건 기록 준비 중</strong>
-                      <span>
-                        연결된 관련 인물·사건 기록이 아직 없습니다. 확인되지
-                        않은 관계는 임의로 표시하지 않습니다.
-                      </span>
+                    <div className="hanji-editorial-block">
+                      <div className="hanji-state-note">
+                        <strong>
+                          현재 공개된 자료에서 이 관계를 확인하기 어렵습니다.
+                        </strong>
+                        <span>
+                          공개 승인된 인물·장소 관계 카드가 아직 연결되지 않아
+                          검수 전 관계는 표시하지 않습니다.
+                        </span>
+                      </div>
+
+                      {authorNameKo && authorPrimaryCitation && (
+                        <div className="hanji-relation-fallback-card">
+                          <div className="hanji-section-eyebrow">
+                            <span className="hanji-stamp hanji-stamp--insight">
+                              서지 사료 확인
+                            </span>
+                            <span>공개 인물 카드 검수 대기</span>
+                          </div>
+                          <p className="hanji-relation-sentence">
+                            <strong>{authorNameKo}</strong>
+                            <span className="hanji-relation-arrow" aria-hidden="true">
+                              →
+                            </span>
+                            <span className="hanji-relation-verb">지음</span>
+                            <span className="hanji-relation-arrow" aria-hidden="true">
+                              →
+                            </span>
+                            <strong>{displayTitle.main}</strong>
+                          </p>
+                          <div className="hanji-relation-actions">
+                            <button
+                              type="button"
+                              className="hanji-cit-jump-btn"
+                              data-source-id={authorPrimaryCitation.source_id}
+                              onClick={() =>
+                                handleJumpToCitationFrom(
+                                  authorPrimaryCitation,
+                                  "relations",
+                                )
+                              }
+                            >
+                              [{authorCitationIndex ?? 1}]{" "}
+                              {authorPrimaryCitation.archive_name} 근거 보기
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="hanji-curated-strip">
+                        <span className="hanji-stamp hanji-stamp--curated">
+                          현재 전시 위치 · {placementLocationKo}
+                        </span>
+                        <p className="hanji-curated-copy">
+                          현재 {placeNameKo} ({placementLocationKo})에 전시되어
+                          있으나, 1926년 당시 이 책방에서 실제로 진열하거나
+                          판매했다는 직접 사료 관계는 아직 확인되지 않았습니다.
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>

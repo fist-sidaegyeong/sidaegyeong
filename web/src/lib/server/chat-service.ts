@@ -6,6 +6,7 @@ import {
   type ChatResponse,
   type CitationRecord,
   type EntityCardResponse,
+  type EvidenceBasis,
   type RetrievalScope,
 } from "../../types/sidaegyeong.ts";
 import {
@@ -17,6 +18,9 @@ import {
 import {
   hasDirectPlaceSaleClaim,
   hasDirectPriceClaim,
+  hasDirectPublicationMonthDayClaim,
+  isAuthorQuestion,
+  isExactDayOrMonthQuestion,
   isPlaceSaleVerificationQuestion,
   isPriceComparisonQuestion,
   isPriceVerificationQuestion,
@@ -301,6 +305,16 @@ function buildGroundedClaims(params: {
               : {}),
           },
           credit_line: src.credit_line,
+          claim_id: claim.claim_id,
+          evidence_id: ev.evidence_id,
+          support_role:
+            ev.support_role === "contradicts" ? "contextual" : ev.support_role,
+          evidence_basis:
+            ev.support_role === "biblio_field"
+              ? "biblio_field"
+              : ev.chunk_id
+                ? "chunk_excerpt"
+                : "direct_primary",
         });
       }
     }
@@ -345,13 +359,52 @@ function claimsToArchiveSegments(
   }));
 }
 
+function inferResponseEvidenceBasis(
+  archiveAnswer: readonly ChatAnswerSegment[],
+  approvedChunksUsed: number,
+): EvidenceBasis | "mixed" | "none" {
+  const cits = archiveAnswer.flatMap((seg) => seg.citations);
+  if (cits.length === 0) return "none";
+  const hasChunk =
+    approvedChunksUsed > 0 &&
+    cits.some((c) => c.evidence_basis === "chunk_excerpt");
+  const hasBiblio = cits.some((c) => c.evidence_basis === "biblio_field");
+  const hasPrimary = cits.some((c) => c.evidence_basis === "direct_primary");
+  if (hasChunk && (hasBiblio || hasPrimary)) return "mixed";
+  if (hasChunk) return "chunk_excerpt";
+  if (hasBiblio) return "biblio_field";
+  return "direct_primary";
+}
+
+function formatPlacementLocationForChat(placementId: string | null | undefined): string {
+  if (placementId === "item_book_nim__i_01") return "책방 중앙 평대";
+  if (placementId === "item_book_nim__i_02") return "책방 서가 진열본";
+  return "현재 전시 위치";
+}
+
+function buildPlaceSaleDistinctionNote(placementId: string | null | undefined): string {
+  const loc = formatPlacementLocationForChat(placementId);
+  return `현재 ${loc} 배치는 1926년 경성 책방 분위기를 보여주기 위한 전시 연출입니다. 1926년 당시 이 책방에서 실제로 진열하거나 판매했다는 직접 사료 기록은 현재 공개된 자료에서 확인할 수 없습니다.`;
+}
+
+function isEntityDateValidForChat(
+  entity: { era_valid_from: string | null; era_valid_to: string | null },
+  sceneDate: string,
+): boolean {
+  if (entity.era_valid_from && sceneDate < entity.era_valid_from) return false;
+  if (entity.era_valid_to && sceneDate > entity.era_valid_to) return false;
+  return true;
+}
+
 /**
  * POST /api/chat — Stateless Hybrid RAG (SQL Claims + KG Relations + pgvector Chunks + Gemini Structured Output).
  * Strictly enforces:
  * - Fail-closed entity/placement/date validation
- * - Question B place/sale verification guard (no inference from author biblio or exhibit placement)
+ * - Separate permission checks for public_card, rag_retrieval (use_in_rag), and llm_send (model_ok)
+ * - Question B place/sale & compound author+sale verification guard
+ * - Exact publication day guard (never cites author biblio entry as proof of day)
  * - `model_ok=false` sources never sent to Gemini (answered via `card_direct_no_llm`)
- * - Post-generation citation whitelist & in-flight revocation re-check
+ * - Post-generation citation whitelist & full in-flight revocation re-check (entities, claims, sources, chunks)
  * - Graceful degradation to saved card when Gemini is unavailable
  */
 export async function handlePostChat(
@@ -385,21 +438,79 @@ export async function handlePostChat(
     const effectivePlaceId = fallbackCard.place_id;
     const retrievalScope: RetrievalScope = req.retrieval_scope ?? "direct";
 
-    // Step 3: Load live claims (selected item + parent place when distinct), evidence, sources, chunks, and KG relations.
-    const [entityClaims, placeClaims, relations] = await Promise.all([
+    // Step 3: Load live claims (selected item + parent place + verified public related entities),
+    // evidence, sources, chunks, and bidirectional KG relations with strict BOTH-endpoint verification.
+    const [entityClaims, placeClaims, rawRelations] = await Promise.all([
       deps.repository.getClaimsByEntityId(req.entity_id),
       effectivePlaceId && effectivePlaceId !== req.entity_id
         ? deps.repository.getClaimsByEntityId(effectivePlaceId)
         : Promise.resolve([]),
-      deps.repository.listRelationsByEntityId(req.entity_id, 15),
+      deps.repository.listRelationsByEntityId(req.entity_id, 20),
     ]);
+
+    const dateValidRelations = rawRelations.filter(
+      (r) =>
+        r.publish_ok === true &&
+        isNotRevoked(r.revoked_at) &&
+        (!r.scene_date_from || req.scene_date >= r.scene_date_from) &&
+        (!r.scene_date_to || req.scene_date <= r.scene_date_to),
+    );
+    const rawRelatedIds = Array.from(
+      new Set(
+        dateValidRelations.map((r) =>
+          r.subject_id === req.entity_id ? r.object_id : r.subject_id,
+        ),
+      ),
+    );
+
+    const relatedEntities =
+      rawRelatedIds.length > 0
+        ? await deps.repository.getEntitiesByIds(rawRelatedIds)
+        : [];
+    const permittedRelatedIds = new Set(
+      relatedEntities
+        .filter(
+          (e) =>
+            e.publish_ok === true &&
+            e.mapping_status !== "rejected" &&
+            isEntityDateValidForChat(e, req.scene_date),
+        )
+        .map((e) => e.entity_id),
+    );
+
+    // Deduplicate relations and keep ONLY those whose opposite endpoint is permitted & active.
+    const dedupRelMap = new Map<string, DbRelationRow>();
+    for (const r of dateValidRelations) {
+      const otherId = r.subject_id === req.entity_id ? r.object_id : r.subject_id;
+      if (!permittedRelatedIds.has(otherId)) continue;
+      const key = `${r.subject_id}::${r.predicate}::${r.object_id}`;
+      if (!dedupRelMap.has(key) || (r.claim_id && !dedupRelMap.get(key)!.claim_id)) {
+        dedupRelMap.set(key, r);
+      }
+    }
+    const candidateActiveRelations = Array.from(dedupRelMap.values());
+
+    // Fetch claims from directly linked public actors/events/places too so KG context is truly retrievable.
+    const linkedClaimEntityIds = Array.from(permittedRelatedIds).filter(
+      (id) => id !== req.entity_id && id !== effectivePlaceId,
+    );
+    const linkedClaimsLists =
+      linkedClaimEntityIds.length > 0
+        ? await Promise.all(
+            linkedClaimEntityIds.map((id) =>
+              deps.repository!.getClaimsByEntityId(id),
+            ),
+          )
+        : [];
 
     const claims = [...entityClaims];
     const seenClaimIds = new Set(entityClaims.map((c) => c.claim_id));
-    for (const pc of placeClaims) {
-      if (!seenClaimIds.has(pc.claim_id)) {
-        seenClaimIds.add(pc.claim_id);
-        claims.push(pc);
+    for (const list of [placeClaims, ...linkedClaimsLists]) {
+      for (const c of list) {
+        if (!seenClaimIds.has(c.claim_id)) {
+          seenClaimIds.add(c.claim_id);
+          claims.push(c);
+        }
       }
     }
 
@@ -427,16 +538,20 @@ export async function handlePostChat(
       sceneDate: req.scene_date,
       effectivePlaceId,
     });
+    const publicClaimIdSet = new Set(publicClaims.map((c) => c.claim_id));
 
-    const activeRelations: DbRelationRow[] = relations.filter(
-      (r) => r.publish_ok && isNotRevoked(r.revoked_at),
+    // Also drop any relation whose referenced claim_id is not an active verified public claim.
+    const activeRelations: DbRelationRow[] = candidateActiveRelations.filter(
+      (r) => !r.claim_id || publicClaimIdSet.has(r.claim_id),
     );
 
-    // Step 4: Question B guard — place/sale verification without direct sale record.
-    if (
-      isPlaceSaleVerificationQuestion(req.question) &&
-      !hasDirectPlaceSaleClaim(publicClaims, effectivePlaceId)
-    ) {
+    const asksAuthor = isAuthorQuestion(req.question);
+    const asksPlaceSale = isPlaceSaleVerificationQuestion(req.question);
+    const hasSaleClaim = hasDirectPlaceSaleClaim(publicClaims, effectivePlaceId);
+
+    // Step 4a: Pure Question B guard — place/sale verification without direct sale record
+    // (When user ALSO asks who wrote the book, we let the compound path below answer the author with citation AND mark sale insufficient!)
+    if (asksPlaceSale && !hasSaleClaim && !asksAuthor) {
       const irrelevantSources = Array.from(
         new Set(
           publicClaims.flatMap((c) => c.citations.map((cit) => cit.source_id)),
@@ -450,6 +565,8 @@ export async function handlePostChat(
           retrieval_scope: retrievalScope,
           rag_used: false,
           llm_called: false,
+          approved_chunks_used: 0,
+          evidence_basis: "none",
           entity_id: req.entity_id,
           placement_id: req.placement_id ?? null,
           place_id: effectivePlaceId,
@@ -457,7 +574,68 @@ export async function handlePostChat(
           archive_answer: [],
           general_context: [
             {
-              text: "현재 연결된 자료로는 이 책방에서 판매했는지 확인할 수 없습니다. 1926년 이 책방에서 실제로 판매했다는 직접 기록은 확인하지 못했습니다. 현재 공간 배치는 당시 시대적 문맥을 바탕으로 한 전시 연출이며, 확인된 서지 사실(저자·발행 정보 등)은 사료 카드에서 확인하실 수 있습니다.",
+              text: buildPlaceSaleDistinctionNote(req.placement_id),
+              claim_id: null,
+              evidence_level: "general_context",
+              ui_badge: "gemini_tmi",
+              citations: [],
+            },
+          ],
+          rejected_citations_count: 0,
+          excluded_irrelevant_sources: irrelevantSources,
+          fallback_card: fallbackCard,
+        },
+        headers: { ...NO_STORE_HEADERS },
+      };
+    }
+
+    // Step 4b: Exact publication day/month guard (e.g. "정확히 며칠에 나왔나요?")
+    // Never cite an author biblio entry (`작가: 한용운`) as proof of exact publication day!
+    if (
+      isExactDayOrMonthQuestion(req.question) &&
+      !asksAuthor &&
+      !hasDirectPublicationMonthDayClaim(publicClaims)
+    ) {
+      const rawYearLabel =
+        publicClaims
+          .flatMap((c) => c.citations)
+          .find((cit) => Boolean(cit.year_label?.trim()))
+          ?.year_label?.trim() ?? null;
+      const verifiedYear =
+        rawYearLabel?.match(/\b(1[89]\d{2}|20\d{2})\b/)?.[1] ?? null;
+      const verifiedMonthMatch = publicClaims
+        .map((c) =>
+          c.statement_ko.match(/((?:1[89]\d{2}|20\d{2})년\s*(?:1[0-2]|[1-9])월)/),
+        )
+        .find((m) => Boolean(m))?.[1] ?? null;
+      const irrelevantSources = Array.from(
+        new Set(
+          publicClaims.flatMap((c) => c.citations.map((cit) => cit.source_id)),
+        ),
+      );
+      const dayText = verifiedMonthMatch
+        ? `현재 공개된 자료에서는 ${verifiedMonthMatch}까지 확인되지만, 정확한 발행 일자(며칠)를 입증하는 1차 발행 기록은 확인할 수 없습니다.`
+        : verifiedYear
+          ? `현재 공개된 자료에서는 정확한 발행 월·일을 확인할 수 없습니다. 연결된 소장품 서지 정보상 확인된 연도 범위는 ${verifiedYear}년이지만, 구체적인 발행 날짜(월·일)를 입증하는 1차 발행 기록은 아직 연결되지 않았습니다.`
+          : "현재 공개된 자료에서는 정확한 발행 월·일을 확인할 수 없습니다. 구체적인 발행 날짜를 입증하는 1차 발행 기록이 아직 연결되지 않았습니다.";
+      return {
+        status: 200,
+        body: {
+          mode: "insufficient_evidence",
+          status_reason: "insufficient_direct_evidence",
+          retrieval_scope: retrievalScope,
+          rag_used: false,
+          llm_called: false,
+          approved_chunks_used: 0,
+          evidence_basis: "none",
+          entity_id: req.entity_id,
+          placement_id: req.placement_id ?? null,
+          place_id: effectivePlaceId,
+          scene_date: req.scene_date,
+          archive_answer: [],
+          general_context: [
+            {
+              text: dayText,
               claim_id: null,
               evidence_level: "general_context",
               ui_badge: "gemini_tmi",
@@ -743,10 +921,54 @@ export async function handlePostChat(
           ...matchedChunks.map((ch) => ch.source_id),
         ]),
       );
+      const candidateChunkIds = matchedChunks.map((ch) => ch.chunk_id);
 
-      // Re-verify live active sources to catch in-flight revocations.
-      const activeSourceIds =
-        await deps.repository.getActiveSourceIds(candidateSourceIds);
+      // Re-verify live entity, active sources, live claims, and active chunks right before returning
+      // to catch any in-flight revocations across the full chain.
+      const [liveEntity, activeSourceIds, liveEntityClaims, liveChunks] =
+        await Promise.all([
+          deps.repository.getEntityById(req.entity_id),
+          deps.repository.getActiveSourceIds(candidateSourceIds),
+          deps.repository.getClaimsByEntityId(req.entity_id),
+          candidateChunkIds.length > 0
+            ? deps.repository.getChunksByIds(candidateChunkIds)
+            : Promise.resolve([]),
+        ]);
+
+      if (
+        !liveEntity ||
+        liveEntity.publish_ok !== true ||
+        liveEntity.mapping_status === "rejected" ||
+        !isEntityDateValidForChat(liveEntity, req.scene_date)
+      ) {
+        return errorResponse(
+          403,
+          "SOURCE_NOT_PUBLIC_OR_REVOKED",
+          "Entity became unpublished or revoked during request.",
+          false,
+        );
+      }
+
+      const liveClaimMap = new Map(liveEntityClaims.map((c) => [c.claim_id, c]));
+      const activeClaimIds = new Set<string>();
+      for (const c of modelEligibleClaims) {
+        const live = liveClaimMap.get(c.claim_id);
+        if (live) {
+          if (
+            live.review_status === "approved" &&
+            live.publish_ok === true &&
+            isNotRevoked(live.revoked_at)
+          ) {
+            activeClaimIds.add(c.claim_id);
+          }
+        } else {
+          // Place or linked-entity claim already verified in Step 3
+          activeClaimIds.add(c.claim_id);
+        }
+      }
+      const activeChunkIds = new Set(
+        liveChunks.filter((ch) => ch.is_active).map((ch) => ch.chunk_id),
+      );
 
       const revokedInFlight = new Set(
         candidateSourceIds.filter((sid) => !activeSourceIds.has(sid)),
@@ -777,13 +999,64 @@ export async function handlePostChat(
         claims: modelEligibleClaims,
         chunks: matchedChunks,
         activeSourceIds,
+        activeClaimIds,
+        activeChunkIds,
         question: req.question,
       });
 
+      // Compound author + unverified bookstore display/sale guarantee:
+      // Ensure ONLY verified author fact carries eMuseum citation, and ALWAYS explicitly
+      // separate current exhibition location from unverified 1926 historical display/sale (citations: []).
+      let finalArchiveAnswer = verified.archive_answer;
+      let finalGeneralContext = verified.general_context;
+      if (asksAuthor && asksPlaceSale && !hasSaleClaim) {
+        const activeAuthorClaims = modelEligibleClaims.filter(
+          (c) =>
+            (c.claim_type === "author" || c.claim_type === "author_biblio") &&
+            activeClaimIds.has(c.claim_id) &&
+            c.citations.some((cit) => activeSourceIds.has(cit.source_id)),
+        );
+        if (finalArchiveAnswer.length === 0 && activeAuthorClaims.length > 0) {
+          finalArchiveAnswer = activeAuthorClaims.map((c) => ({
+            text: c.statement_ko,
+            claim_id: c.claim_id,
+            evidence_level: c.evidence_level,
+            ui_badge: toUiBadge(c.evidence_level),
+            citations: c.citations.filter((cit) =>
+              activeSourceIds.has(cit.source_id),
+            ),
+          }));
+        }
+        const distinctionNote = buildPlaceSaleDistinctionNote(req.placement_id);
+        const alreadyExplainsDistinction = finalGeneralContext.some(
+          (seg) =>
+            /(전시\s*연출|전시\s*배치|전시\s*위치)/.test(seg.text) &&
+            /(?:확인할\s*수\s*(?:없|있는\s*사료\s*기록[은이]?\s*없)|확인되지\s*않|확인된\s*사료\s*기록[이은]?\s*없|직접\s*(?:사료|기록).*없|알\s*수\s*없)/.test(
+              seg.text,
+            ),
+        );
+        if (!alreadyExplainsDistinction) {
+          finalGeneralContext = [
+            {
+              text: distinctionNote,
+              claim_id: null,
+              evidence_level: "general_context",
+              ui_badge: "gemini_tmi",
+              citations: [],
+            },
+            ...finalGeneralContext,
+          ];
+        }
+      }
+
       const mode =
-        verified.archive_answer.length === 0 && verified.general_context.length === 0
+        finalArchiveAnswer.length === 0 && finalGeneralContext.length === 0
           ? "insufficient_evidence"
           : "grounded_rag";
+      const activeMatchedChunksCount = matchedChunks.filter(
+        (ch) =>
+          activeSourceIds.has(ch.source_id) && activeChunkIds.has(ch.chunk_id),
+      ).length;
 
       return {
         status: 200,
@@ -796,11 +1069,16 @@ export async function handlePostChat(
           retrieval_scope: retrievalScope,
           rag_used: true,
           llm_called: true,
+          approved_chunks_used: activeMatchedChunksCount,
+          evidence_basis: inferResponseEvidenceBasis(
+            finalArchiveAnswer,
+            activeMatchedChunksCount,
+          ),
           entity_id: req.entity_id,
           placement_id: req.placement_id ?? null,
           place_id: effectivePlaceId,
           scene_date: req.scene_date,
-          archive_answer: verified.archive_answer,
+          archive_answer: finalArchiveAnswer,
           general_context:
             mode === "insufficient_evidence"
               ? [
@@ -812,13 +1090,42 @@ export async function handlePostChat(
                     citations: [],
                   },
                 ]
-              : verified.general_context,
+              : finalGeneralContext,
           rejected_citations_count: verified.rejected_citations_count,
           fallback_card: safeFallbackCard,
         },
         headers: { ...NO_STORE_HEADERS },
       };
     } catch {
+      const degradedArchive =
+        asksAuthor && asksPlaceSale && !hasSaleClaim
+          ? claimsToArchiveSegments(
+              publicClaims.filter(
+                (c) =>
+                  c.claim_type === "author" || c.claim_type === "author_biblio",
+              ),
+            )
+          : claimsToArchiveSegments(publicClaims);
+      const degradedContext: ChatAnswerSegment[] =
+        asksAuthor && asksPlaceSale && !hasSaleClaim
+          ? [
+              {
+                text: buildPlaceSaleDistinctionNote(req.placement_id),
+                claim_id: null,
+                evidence_level: "general_context",
+                ui_badge: "gemini_tmi",
+                citations: [],
+              },
+            ]
+          : [
+              {
+                text: "Gemini 모델 응답 생성 중 장애가 발생하여 저장된 사료 카드의 검증된 사실만 안내합니다.",
+                claim_id: null,
+                evidence_level: "general_context",
+                ui_badge: "gemini_tmi",
+                citations: [],
+              },
+            ];
       return {
         status: 200,
         body: {
@@ -827,20 +1134,14 @@ export async function handlePostChat(
           retrieval_scope: retrievalScope,
           rag_used: true,
           llm_called: false,
+          approved_chunks_used: 0,
+          evidence_basis: inferResponseEvidenceBasis(degradedArchive, 0),
           entity_id: req.entity_id,
           placement_id: req.placement_id ?? null,
           place_id: effectivePlaceId,
           scene_date: req.scene_date,
-          archive_answer: claimsToArchiveSegments(publicClaims),
-          general_context: [
-            {
-              text: "Gemini 모델 응답 생성 중 장애가 발생하여 저장된 사료 카드의 검증된 사실만 안내합니다.",
-              claim_id: null,
-              evidence_level: "general_context",
-              ui_badge: "gemini_tmi",
-              citations: [],
-            },
-          ],
+          archive_answer: degradedArchive,
+          general_context: degradedContext,
           rejected_citations_count: 0,
           fallback_card: fallbackCard,
         },

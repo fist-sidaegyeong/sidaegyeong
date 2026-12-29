@@ -381,7 +381,7 @@ test("4. Question B (sold at bookstore?) returns insufficient_evidence and exclu
   assert.equal(body.general_context[0].ui_badge, "gemini_tmi");
   assert.match(
     body.general_context[0].text,
-    /1926년 이 책방에서 실제로 판매했다는 직접 기록은 확인하지 못했습니다/,
+    /1926년 당시 이 책방에서 실제로 진열하거나 판매했다는 직접 사료 기록은 현재 공개된 자료에서 확인할 수 없습니다/,
   );
   assert.deepEqual(body.excluded_irrelevant_sources, [SRC_NIM]);
 });
@@ -854,4 +854,294 @@ test("16. confirms verified source year_label (1926) on publication-date questio
   assert.match(body.archive_answer[0].text, /1926년/);
   assert.doesNotMatch(body.archive_answer[0].text, /5월|20일/);
   assert.equal(body.general_context.length, 1);
+});
+
+test("17. compound author+sale question on i_01 and i_02 cites eMuseum ONLY for author, marks biblio_field when chunks=0, and separates exhibition from 1926 sale", async () => {
+  const repo = createFakeChatRepo({ modelOk: true, matchedChunks: [] });
+  // Add i_02 placement and live author-only claim shape
+  const origGetPlacement = repo.getPlacementById.bind(repo);
+  repo.getPlacementById = async (id) => {
+    if (id === "item_book_nim__i_02") {
+      return {
+        placement_id: "item_book_nim__i_02",
+        entity_id: "item_book_nim",
+        scene_id: "seoul_danseongsa_1926_10_01",
+        scene_date: "1926-10-01",
+        place_id: "place_bookstore",
+        era_variant: "1926-10",
+        spatial_tier: "tier_1_enterable",
+        placement_scope: "interior",
+        position_json: { x: 1.8, y: 1.35, z: -1.2 },
+        rotation_json: { x: 0, y: 90, z: 0 },
+        scale_json: { x: 1, y: 1, z: 1 },
+        interactive: true,
+        display_role: "exhibit_prop",
+        selectable_node_names: ["item_book_nim__i_02"],
+        interaction_functions: ["inspect", "chat"],
+        glb_media_id: null,
+        publish_ok: true,
+      };
+    }
+    return origGetPlacement(id);
+  };
+  const origGetClaims = repo.getClaimsByEntityId.bind(repo);
+  repo.getClaimsByEntityId = async (id) => {
+    const rows = await origGetClaims(id);
+    return rows.map((r) =>
+      r.claim_id === "cl_nim_author_01"
+        ? {
+            ...r,
+            claim_type: "author",
+            statement_ko: "이 시집의 작가는 한용운입니다.",
+          }
+        : r,
+    );
+  };
+  repo.getApprovedChunksCount = async () => 0;
+
+  const mockGemini: GeminiChatClient = {
+    async embedQuery() {
+      return [0.1];
+    },
+    async generateGroundedAnswer(): Promise<StructuredLlmOutput> {
+      return {
+        segments: [
+          {
+            text: "『님의 침묵』의 지은이는 한용운입니다.",
+            claim_id: "cl_nim_author_01",
+            source_ids: [SRC_NIM],
+            kind: "archive",
+          },
+          {
+            // Model tries to sneak in an unverified bookstore sale claim with author citation -> MUST be blocked
+            text: "1926년 이 책방에서도 널리 팔렸습니다.",
+            claim_id: "cl_nim_author_01",
+            source_ids: [SRC_NIM],
+            kind: "archive",
+          },
+        ],
+      };
+    },
+  };
+
+  for (const [placementId, expectedPlacementLabel] of [
+    ["item_book_nim__i_01", "책방 중앙 평대"],
+    ["item_book_nim__i_02", "책방 서가 진열본"],
+  ] as const) {
+    const res = await handlePostChat(createDeps(repo, mockGemini), {
+      entity_id: "item_book_nim",
+      placement_id: placementId,
+      place_id: "place_bookstore",
+      scene_date: "1926-10-01",
+      question: "이 책은 누가 썼고, 당시 이 책방에 진열하거나 팔았나요?",
+    });
+    assert.equal(res.status, 200);
+    const body = res.body as ChatResponse;
+    assert.equal(body.mode, "grounded_rag");
+    assert.equal(body.approved_chunks_used, 0);
+    assert.equal(body.evidence_basis, "biblio_field");
+    assert.equal(body.archive_answer.length, 1);
+    assert.match(body.archive_answer[0].text, /한용운/);
+    assert.doesNotMatch(body.archive_answer[0].text, /팔렸/);
+    assert.equal(body.archive_answer[0].citations.length, 1);
+    assert.equal(body.archive_answer[0].citations[0].source_id, SRC_NIM);
+    assert.equal(body.archive_answer[0].citations[0].evidence_basis, "biblio_field");
+
+    // General context separates current exhibition from 1926 sale with zero citations
+    assert.ok(body.general_context.length >= 1);
+    const ctxText = body.general_context.map((s) => s.text).join(" ");
+    assert.ok(ctxText.includes(expectedPlacementLabel));
+    assert.match(ctxText, /전시 연출/);
+    assert.match(ctxText, /직접 사료 기록은 현재 공개된 자료에서 확인할 수 없습니다/);
+    for (const seg of body.general_context) {
+      assert.deepEqual(seg.citations, []);
+    }
+  }
+});
+
+test("18. exact publication day question ('정확히 며칠에 나왔나요?') never attaches author biblio source on i_01 or i_02", async () => {
+  const repo = createFakeChatRepo({ modelOk: true, matchedChunks: [] });
+  const origGetPlacement = repo.getPlacementById.bind(repo);
+  repo.getPlacementById = async (id) => {
+    if (id === "item_book_nim__i_02") {
+      return {
+        placement_id: "item_book_nim__i_02",
+        entity_id: "item_book_nim",
+        scene_id: "seoul_danseongsa_1926_10_01",
+        scene_date: "1926-10-01",
+        place_id: "place_bookstore",
+        era_variant: "1926-10",
+        spatial_tier: "tier_1_enterable",
+        placement_scope: "interior",
+        position_json: { x: 1.8, y: 1.35, z: -1.2 },
+        rotation_json: { x: 0, y: 90, z: 0 },
+        scale_json: { x: 1, y: 1, z: 1 },
+        interactive: true,
+        display_role: "exhibit_prop",
+        selectable_node_names: ["item_book_nim__i_02"],
+        interaction_functions: ["inspect", "chat"],
+        glb_media_id: null,
+        publish_ok: true,
+      };
+    }
+    return origGetPlacement(id);
+  };
+  const origGetClaims = repo.getClaimsByEntityId.bind(repo);
+  repo.getClaimsByEntityId = async (id) => {
+    const rows = await origGetClaims(id);
+    return rows.map((r) =>
+      r.claim_id === "cl_nim_author_01"
+        ? {
+            ...r,
+            claim_type: "author",
+            statement_ko: "이 시집의 작가는 한용운입니다.",
+          }
+        : r,
+    );
+  };
+
+  let llmCalled = false;
+  const mockGemini: GeminiChatClient = {
+    async embedQuery() {
+      llmCalled = true;
+      return [0.1];
+    },
+    async generateGroundedAnswer() {
+      llmCalled = true;
+      return { segments: [] };
+    },
+  };
+
+  for (const placementId of ["item_book_nim__i_01", "item_book_nim__i_02"]) {
+    const res = await handlePostChat(createDeps(repo, mockGemini), {
+      entity_id: "item_book_nim",
+      placement_id: placementId,
+      place_id: "place_bookstore",
+      scene_date: "1926-10-01",
+      question: "정확히 며칠에 나왔나요?",
+    });
+    assert.equal(res.status, 200);
+    const body = res.body as ChatResponse;
+    assert.equal(body.mode, "insufficient_evidence");
+    assert.equal(body.llm_called, false);
+    assert.equal(llmCalled, false);
+    assert.deepEqual(body.archive_answer, []);
+    assert.deepEqual(body.excluded_irrelevant_sources, [SRC_NIM]);
+    assert.equal(body.general_context.length, 1);
+    assert.deepEqual(body.general_context[0].citations, []);
+    assert.match(body.general_context[0].text, /1926년/);
+    assert.match(body.general_context[0].text, /정확한 발행 월·일/);
+  }
+});
+
+test("19. RAG retrieval includes directly linked public actor relations while strictly excluding unpublished endpoints", async () => {
+  const repo = createFakeChatRepo({ modelOk: true });
+  const origGetEntities = repo.getEntitiesByIds.bind(repo);
+  repo.getEntitiesByIds = async (ids) => {
+    const base = await origGetEntities(ids);
+    const candidates: DbEntityRow[] = [
+      {
+        entity_id: "actor_han_yongun",
+        kind: "actor",
+        category: null,
+        label_ko: "한용운",
+        label_en: "Han Yong-un",
+        mapping_status: "confirmed",
+        evidence_tier: "verified_primary",
+        ontology_uri: null,
+        pr5_uri: null,
+        era_valid_from: "1879-08-29",
+        era_valid_to: "1944-06-29",
+        era_note: null,
+        publish_ok: true,
+      },
+      {
+        entity_id: "actor_secret_draft",
+        kind: "actor",
+        category: null,
+        label_ko: "비공개 인물",
+        label_en: null,
+        mapping_status: "pending_review",
+        evidence_tier: "curated_only",
+        ontology_uri: null,
+        pr5_uri: null,
+        era_valid_from: null,
+        era_valid_to: null,
+        era_note: null,
+        publish_ok: false,
+      },
+    ];
+    const extras = candidates.filter((e) => ids.includes(e.entity_id));
+    return [...base, ...extras];
+  };
+  repo.listRelationsByEntityId = async () => [
+    {
+      relation_id: "rel_public_han",
+      subject_id: "actor_han_yongun",
+      predicate: "created",
+      object_id: "item_book_nim",
+      scene_date_from: "1926-01-01",
+      scene_date_to: null,
+      origin_type: "raw_fact",
+      confidence: 1.0,
+      claim_id: "cl_nim_author_01",
+      publish_ok: true,
+      revoked_at: null,
+    },
+    {
+      relation_id: "rel_private_actor",
+      subject_id: "actor_secret_draft",
+      predicate: "created",
+      object_id: "item_book_nim",
+      scene_date_from: null,
+      scene_date_to: null,
+      origin_type: "raw_fact",
+      confidence: 1.0,
+      claim_id: "cl_nim_author_01",
+      publish_ok: true,
+      revoked_at: null,
+    },
+  ];
+
+  let seenAllowedEntities: string[] = [];
+  let seenRelations: string[] = [];
+  const origMatch = repo.matchRagChunks.bind(repo);
+  repo.matchRagChunks = async (params) => {
+    seenAllowedEntities = params.allowedEntityIds ?? [];
+    return origMatch(params);
+  };
+  const mockGemini: GeminiChatClient = {
+    async embedQuery() {
+      return [0.1];
+    },
+    async generateGroundedAnswer(input): Promise<StructuredLlmOutput> {
+      seenRelations = input.relations.map(
+        (r) => `${r.subject_id}:${r.predicate}:${r.object_id}`,
+      );
+      return {
+        segments: [
+          {
+            text: "한용운이 지은 시집입니다.",
+            claim_id: "cl_nim_author_01",
+            source_ids: [SRC_NIM],
+            kind: "archive",
+          },
+        ],
+      };
+    },
+  };
+
+  const res = await handlePostChat(createDeps(repo, mockGemini), {
+    entity_id: "item_book_nim",
+    placement_id: "item_book_nim__i_01",
+    place_id: "place_bookstore",
+    scene_date: "1926-10-01",
+    question: "이 책과 관련된 인물은 누구인가요?",
+  });
+  assert.equal(res.status, 200);
+  assert.ok(seenAllowedEntities.includes("item_book_nim"));
+  assert.ok(seenAllowedEntities.includes("place_bookstore"));
+  assert.ok(seenAllowedEntities.includes("actor_han_yongun"));
+  assert.equal(seenAllowedEntities.includes("actor_secret_draft"), false);
+  assert.deepEqual(seenRelations, ["actor_han_yongun:created:item_book_nim"]);
 });
