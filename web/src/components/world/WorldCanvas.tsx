@@ -370,6 +370,9 @@ function CameraController({
     const zoneChanged = prevZoneRef.current !== preset.zone;
     prevZoneRef.current = preset.zone;
     targetFovRef.current = DEFAULT_CAMERA_FOV;
+    // Any explicit preset or zone teleport (e.g. Historical Map -> GGC or Danseongsa)
+    // invalidates the pre-modal camera snapshot so closing the map never snaps back to the old zone.
+    savedModalPoseRef.current = null;
 
     if (!initializedRef.current || zoneChanged) {
       initializedRef.current = true;
@@ -806,10 +809,10 @@ function CameraController({
       const speed = sprint ? baseSpeed * 1.9 : baseSpeed;
       moveDelta.multiplyScalar(speed * clampedDelta);
 
-      const minX = preset.zone === "ggc" ? -30 : -144;
-      const maxX = preset.zone === "ggc" ? 30 : 144;
-      const minZ = preset.zone === "ggc" ? 33 : -144;
-      const maxZ = preset.zone === "ggc" ? 66 : 144;
+      const minX = preset.zone === "ggc" ? -40 : -144;
+      const maxX = preset.zone === "ggc" ? 40 : 144;
+      const minZ = preset.zone === "ggc" ? 36 : -144;
+      const maxZ = preset.zone === "ggc" ? 82 : 144;
 
       let nextX = Math.max(minX, Math.min(maxX, camera.position.x + moveDelta.x));
       let nextZ = Math.max(minZ, Math.min(maxZ, camera.position.z + moveDelta.z));
