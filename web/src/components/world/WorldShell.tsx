@@ -111,6 +111,18 @@ function formatPlacementChipLabel(
 }
 
 const CORE_ASSET_IDS = JONGNO_FIRST_VIEW_ASSET_IDS;
+const PLACE_RECORD_ENTITY_MAP: Readonly<Record<string, { entity_id: string; label_ko: string }>> = {
+  place_bookstore: { entity_id: "place_bookstore", label_ko: "책방 (대(태)□서림)" },
+  place_danseongsa: { entity_id: "place_danseongsa", label_ko: "단성사 (團成社)" },
+  place_seolleongtang: { entity_id: "place_seolleongtang", label_ko: "설렁탕집" },
+  place_pawnshop: { entity_id: "place_pawnshop", label_ko: "전당포 (典當舖)" },
+  place_myeongwolgwan: { entity_id: "place_myeongwolgwan", label_ko: "명월관 본점" },
+  place_hanok_modest: { entity_id: "place_home", label_ko: "민가" },
+  place_hanok_intellectual: { entity_id: "place_intellectual_home", label_ko: "지식인 집" },
+  place_police_box_nw: { entity_id: "place_police_box", label_ko: "단성사 앞 파출소" },
+  place_police_box_se: { entity_id: "place_police_box", label_ko: "단성사 앞 파출소" },
+};
+
 const ESSENTIAL_ASSET_IDS = ["world_terrain", "place_bookstore"] as const;
 
 export function WorldShell({ renderSidePanel }: WorldShellProps) {
@@ -797,6 +809,11 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
   }, [assetStatuses, manifestModelStatuses, manifest, loadManifest]);
 
   const isInBookstore = activePlaceId === "place_bookstore";
+  const currentPlaceRecord =
+    PLACE_RECORD_ENTITY_MAP[activePlaceId ?? cameraPreset.place_id ?? ""] ??
+    (!activePlaceId && !cameraPreset.place_id
+      ? { entity_id: "place_street", label_ko: "단성사 앞 거리" }
+      : null);
   const totalEmbeddedSelectableCount = Object.values(embeddedByAsset).reduce(
     (acc, list) =>
       acc +
@@ -1065,11 +1082,37 @@ export function WorldShell({ renderSidePanel }: WorldShellProps) {
                       </button>
                     ),
                   )}
+                  {currentPlaceRecord && (
+                    <button
+                      type="button"
+                      className={`world-quick-chip ${
+                        selected?.entity_id === currentPlaceRecord.entity_id &&
+                        !selected?.placement_id
+                          ? "active"
+                          : ""
+                      }`}
+                      data-place-record-id={currentPlaceRecord.entity_id}
+                      onClick={() =>
+                        openModalWithSelection({
+                          entity_id: currentPlaceRecord.entity_id,
+                          placement_id: "",
+                          place_id: currentPlaceRecord.entity_id,
+                          label_ko: currentPlaceRecord.label_ko,
+                          scene_date: manifest?.scene_date ?? DEFAULT_SCENE_DATE,
+                          display_role: "confirmed_site",
+                          clicked_node_name: currentPlaceRecord.entity_id,
+                          resolved_via: "extras_parent_walk",
+                        })
+                      }
+                    >
+                      📖 {currentPlaceRecord.label_ko} 사료
+                    </button>
+                  )}
                 </div>
 
                 {/* Server-verified inspectable placements ONLY (active placement + public reviewed card) */}
                 {inspectablePlacements.length > 0 && (
-                  <div className="world-quickbar-row">
+                  <div className="world-quickbar-row world-quickbar-row--scroll">
                     <span className="world-quickbar-label">
                       {isInBookstore ? "책방 사물:" : "연결 사물:"}
                     </span>

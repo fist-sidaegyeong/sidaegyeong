@@ -596,19 +596,28 @@ export async function handlePostChat(
       !asksAuthor &&
       !hasDirectPublicationMonthDayClaim(publicClaims)
     ) {
-      const verifiedYear =
+      const rawYearLabel =
         publicClaims
           .flatMap((c) => c.citations)
           .find((cit) => Boolean(cit.year_label?.trim()))
           ?.year_label?.trim() ?? null;
+      const verifiedYear =
+        rawYearLabel?.match(/\b(1[89]\d{2}|20\d{2})\b/)?.[1] ?? null;
+      const verifiedMonthMatch = publicClaims
+        .map((c) =>
+          c.statement_ko.match(/((?:1[89]\d{2}|20\d{2})년\s*(?:1[0-2]|[1-9])월)/),
+        )
+        .find((m) => Boolean(m))?.[1] ?? null;
       const irrelevantSources = Array.from(
         new Set(
           publicClaims.flatMap((c) => c.citations.map((cit) => cit.source_id)),
         ),
       );
-      const dayText = verifiedYear
-        ? `현재 공개된 자료에서는 정확한 발행 월·일을 확인할 수 없습니다. 연결된 소장품 서지 정보상 확인된 연도 범위는 ${verifiedYear}년이지만, 구체적인 발행 날짜(월·일)를 입증하는 1차 발행 기록은 아직 연결되지 않았습니다.`
-        : "현재 공개된 자료에서는 정확한 발행 월·일을 확인할 수 없습니다. 구체적인 발행 날짜를 입증하는 1차 발행 기록이 아직 연결되지 않았습니다.";
+      const dayText = verifiedMonthMatch
+        ? `현재 공개된 자료에서는 ${verifiedMonthMatch}까지 확인되지만, 정확한 발행 일자(며칠)를 입증하는 1차 발행 기록은 확인할 수 없습니다.`
+        : verifiedYear
+          ? `현재 공개된 자료에서는 정확한 발행 월·일을 확인할 수 없습니다. 연결된 소장품 서지 정보상 확인된 연도 범위는 ${verifiedYear}년이지만, 구체적인 발행 날짜(월·일)를 입증하는 1차 발행 기록은 아직 연결되지 않았습니다.`
+          : "현재 공개된 자료에서는 정확한 발행 월·일을 확인할 수 없습니다. 구체적인 발행 날짜를 입증하는 1차 발행 기록이 아직 연결되지 않았습니다.";
       return {
         status: 200,
         body: {

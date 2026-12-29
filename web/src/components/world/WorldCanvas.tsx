@@ -948,10 +948,13 @@ export function WorldCanvas({
   const isDay = diurnalPhase === "day";
   const npcCollidersRef = useRef<NpcColliderBody[]>([]);
 
-  // Never double-place a standalone book GLB when that placement_id is already embedded inside a loaded building GLB.
+  // Never double-place a standalone book GLB when that placement_id is already embedded inside a loaded building GLB,
+  // and never mount a standalone PlacementMesh for embedded-only placements that have no standalone GLB URL.
   const standalonePlacements = useMemo(
     () =>
-      placements.filter((p) => !embeddedPlacementIds.has(p.placement_id)),
+      placements.filter(
+        (p) => Boolean(p.glb_url) && !embeddedPlacementIds.has(p.placement_id),
+      ),
     [placements, embeddedPlacementIds],
   );
 

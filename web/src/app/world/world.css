@@ -300,6 +300,18 @@
   gap: 0.42rem;
 }
 
+.world-quickbar-row--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0.1rem;
+}
+
+.world-quickbar-row--scroll .world-quick-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .world-quickbar-label {
   font-size: 0.76rem;
   color: var(--muted);
